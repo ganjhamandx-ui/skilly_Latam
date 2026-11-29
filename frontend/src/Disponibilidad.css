@@ -116,7 +116,7 @@
 }
 
 .dp-pagina .dp-eliminar { background: var(--sk-error); }
-.dp-pagina .dp-eliminar:hover:not(:disabled) { background: #7f1d1d; }
+.dp-pagina .dp-eliminar:hover:not(:disabled) { background: var(--sk-error-hover); }
 
 .dp-nota {
   margin: 18px 0 0;

@@ -10,12 +10,12 @@
 .sk-agenda-e3-formulario{display:grid;gap:15px}
 .sk-agenda-e3-formulario label{display:grid;gap:7px;font-size:14px;font-weight:700}
 .sk-agenda-e3-formulario select,.sk-agenda-e3-formulario textarea{width:100%;box-sizing:border-box;border:1px solid #afc8bc;border-radius:10px;background:#fff;color:var(--sk-texto);padding:11px;font:inherit;font-weight:400}
-.sk-agenda-e3-formulario label>small{font-weight:400;color:#64786d}
+.sk-agenda-e3-formulario label>small{font-weight:400;color:var(--sk-texto-secundario)}
 .sk-agenda-e3-acciones{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
 .sk-agenda-e3-acciones .adm-accion{margin:0}
 .sk-agenda-e3-alerta{border-left:4px solid #ac6449;background:#fff4ed;padding:13px;border-radius:8px;font-size:14px;line-height:1.55}
-.sk-agenda-e3-aviso{font-size:13px;color:#64786d;line-height:1.5}
+.sk-agenda-e3-aviso{font-size:13px;color:var(--sk-texto-secundario);line-height:1.5}
 @media(max-width:660px){.sk-agenda-e3{padding:14px}.sk-agenda-e3-resumen{grid-template-columns:1fr}.sk-agenda-e3-acciones{display:grid}.sk-agenda-e3-acciones button{width:100%}}
-.sk-agenda-e3-acciones .adm-accion{display:inline-flex;justify-content:center;align-items:center;padding:12px 18px;border:1px solid #315f50;border-radius:10px;background:#315f50;color:#fff;font:inherit;font-weight:700;cursor:pointer}
-.sk-agenda-e3-acciones .adm-accion:hover:not(:disabled){background:#254b3f}
+.sk-agenda-e3-acciones .adm-accion{display:inline-flex;justify-content:center;align-items:center;padding:12px 18px;border:1px solid var(--sk-primario);border-radius:10px;background:var(--sk-primario);color:#fff;font:inherit;font-weight:700;cursor:pointer}
+.sk-agenda-e3-acciones .adm-accion:hover:not(:disabled){background:var(--sk-primario-hover)}
 .sk-agenda-e3-acciones .adm-accion:disabled{opacity:.6;cursor:not-allowed}

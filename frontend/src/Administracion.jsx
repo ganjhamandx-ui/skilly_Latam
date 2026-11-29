@@ -968,10 +968,15 @@ function Administracion() {
       {usuario && <AdminNavegacion activo="solicitudes" />}
 
       <main className="adm-contenedor">
-        <div className="adm-intro">
+        <div className="adm-intro adm-intro-con-accion">
+          <div>
           <span className="adm-eyebrow">BACK-OFFICE / SKILLY LATAM</span>
           <h1>Gestión de solicitudes</h1>
           <p>Control interno de solicitudes empresariales y responsables administrativos.</p>
+          </div>
+          {usuario && <a href="/administracion/indicadores" className="sk-boton sk-boton--secundario">
+            Ver indicadores <span aria-hidden="true">↗</span>
+          </a>}
         </div>
 
         {error && <div className="adm-error" role="alert">{error}</div>}
@@ -1210,7 +1215,7 @@ function Administracion() {
                           padding: '18px 20px',
                           border: '1px solid #d7e4dc',
                           borderRadius: 14,
-                          background: '#f7faf8',
+                          background: 'var(--sk-fondo-secundario)',
                         }}
                       >
                         <strong>Comprobante de transferencia</strong>
@@ -1226,9 +1231,9 @@ function Administracion() {
                               width: 'fit-content',
                               minHeight: 46,
                               padding: '12px 20px',
-                              border: '1px solid #285845',
+                              border: '1px solid var(--sk-primario)',
                               borderRadius: 11,
-                              background: '#285845',
+                              background: 'var(--sk-primario)',
                               color: '#fff',
                               font: 'inherit',
                               fontWeight: 700,
@@ -1298,7 +1303,7 @@ function Administracion() {
                                 padding: '14px 16px',
                                 border: '1px solid #d7e4dc',
                                 borderRadius: 10,
-                                background: '#f7faf8',
+                                background: 'var(--sk-fondo-secundario)',
                                 lineHeight: 1.5,
                                 cursor: 'pointer',
                               }}
@@ -1350,7 +1355,7 @@ function Administracion() {
                               padding: '20px',
                               border: '1px solid #d7e4dc',
                               borderRadius: 14,
-                              background: '#f7faf8',
+                              background: 'var(--sk-fondo-secundario)',
                             }}
                           >
                             <h4 style={{ margin: 0 }}>Liberación del pago al profesional</h4>
@@ -1786,9 +1791,9 @@ function Administracion() {
                     style={{
                       marginTop: 24,
                       padding: '18px 20px',
-                      border: '1px solid #dce8df',
+                      border: '1px solid var(--sk-borde)',
                       borderRadius: 16,
-                      background: '#f7faf8',
+                      background: 'var(--sk-fondo-secundario)',
                     }}
                   >
                     <h3 style={{ marginTop: 0 }}>Seguimiento del servicio</h3>
@@ -1817,7 +1822,7 @@ function Administracion() {
                         padding: '20px 22px',
                         border: '1px solid #dfe9e3',
                         borderRadius: 16,
-                        background: '#f7faf8',
+                        background: 'var(--sk-fondo-secundario)',
                         display: 'grid',
                         gap: 14,
                       }}
@@ -1844,9 +1849,9 @@ function Administracion() {
                             gap: 9,
                             minHeight: 44,
                             padding: '11px 20px',
-                            border: '1px solid #315f50',
+                            border: '1px solid var(--sk-primario)',
                             borderRadius: 11,
-                            background: '#315f50',
+                            background: 'var(--sk-primario)',
                             color: '#fff',
                             font: 'inherit',
                             fontWeight: 700,

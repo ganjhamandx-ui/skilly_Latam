@@ -11,7 +11,7 @@
   background: #eef6f2;
   border-left: 4px solid #317b64;
   border-radius: 8px;
-  color: #285d55;
+  color: var(--sk-verde-oscuro);
   line-height: 1.6;
 }
 
@@ -51,7 +51,7 @@
 
 .dr-precio {
   border-color: #94cbb1;
-  background: #eff8f2;
+  background: var(--sk-fondo-secundario);
 }
 
 .dr-observacion {

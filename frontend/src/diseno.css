@@ -1,21 +1,21 @@
 /* Base visual de SKILLY. Los módulos conservan sus composiciones y estados propios. */
 :root {
-  --sk-texto: #0f172a;
+  --sk-texto: #131b33;
   --sk-texto-secundario: #475569;
   --sk-texto-auxiliar: #56657b;
-  --sk-noche: #0f172a;
-  --sk-primario: #1d4ed8;
-  --sk-primario-hover: #1e40af;
-  --sk-primario-suave: #edf3ff;
+  --sk-noche: #111a34;
+  --sk-primario: #284dcc;
+  --sk-primario-hover: #223ca1;
+  --sk-primario-suave: #edf1ff;
   --sk-indigo: #4338ca;
   --sk-verde: #0f766e;
-  --sk-verde-oscuro: #115e59;
-  --sk-verde-suave: #e8f6f2;
-  --sk-oro-marca: #eebd71;
-  --sk-fondo: #f8fafc;
-  --sk-fondo-secundario: #f1f5f9;
+  --sk-verde-oscuro: #095f59;
+  --sk-verde-suave: #e7f5f2;
+  --sk-acento-marca: #177e74;
+  --sk-fondo: #f6f8fc;
+  --sk-fondo-secundario: #eef2f8;
   --sk-superficie: #fff;
-  --sk-borde: #dce4ee;
+  --sk-borde: #dee5f1;
   --sk-borde-control: #7989a0;
   --sk-foco: #2563eb;
   --sk-exito: #166534;
@@ -23,6 +23,7 @@
   --sk-advertencia: #854d0e;
   --sk-advertencia-fondo: #fef6e6;
   --sk-error: #991b1b;
+  --sk-error-hover: #7f1d1d;
   --sk-error-fondo: #fff1f2;
   --sk-info: #1e40af;
   --sk-info-fondo: #edf3ff;
@@ -43,6 +44,7 @@
   --sk-radio-etiqueta: 999px;
   --sk-sombra-panel: 0 1px 2px #0f172a08, 0 14px 36px -22px #17244a35;
   --sk-sombra-dialogo: 0 24px 72px #0b163a38;
+  --sk-velo: #101831ab;
   --sk-control: 44px;
   --sk-transicion: 150ms ease;
   --sk-capa-cabecera: 20;
@@ -62,19 +64,10 @@
 }
 
 .sk-marca__icono {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
+  display: block;
+  flex: none;
   width: 36px;
   height: 36px;
-  color: #fff;
-  background: var(--sk-verde-oscuro);
-  border-radius: var(--sk-radio-control);
-  font-size: 23px;
-  line-height: 1;
-  font-weight: 800;
-  letter-spacing: -.1em;
-  padding-inline-end: 2px;
 }
 
 .sk-marca__nombre {
@@ -85,7 +78,7 @@
   letter-spacing: -.075em;
 }
 
-.sk-marca__punto { color: var(--sk-oro-marca); }
+.sk-marca__punto { color: var(--sk-acento-marca); }
 
 .sk-panel {
   border: 1px solid var(--sk-borde);

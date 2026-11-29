@@ -131,7 +131,7 @@
   border: 1px solid #b5cfc0;
   border-radius: 9px;
   background: transparent;
-  color: #285d55;
+  color: var(--sk-verde-oscuro);
   padding: 10px 15px;
   font: inherit;
   font-weight: 700;
@@ -181,7 +181,7 @@
 
 .pp-servicio h3 {
   margin: 0 0 10px;
-  color: #285d55;
+  color: var(--sk-verde-oscuro);
 }
 
 .pp-servicio p {
@@ -213,7 +213,7 @@
 .pp-datos-perfil dt {
   font-weight: 700;
   text-transform: capitalize;
-  color: #285d55;
+  color: var(--sk-verde-oscuro);
   margin-bottom: 6px;
 }
 
@@ -241,7 +241,7 @@
 }
 
 .pp-resultado-validacion h3 {
-  color: #285d55;
+  color: var(--sk-verde-oscuro);
 }
 
 .pp-resultado-validacion pre {
@@ -265,7 +265,7 @@
 
 .pp-resultado-entrevista h3 {
   margin-top: 0;
-  color: #285d55;
+  color: var(--sk-verde-oscuro);
 }
 
 .pp-dato-entrevista {
@@ -309,7 +309,7 @@
 
 .pp-formulario-reserva label {
   font-weight: 700;
-  color: #285d55;
+  color: var(--sk-verde-oscuro);
 }
 
 .pp-formulario-reserva select {
@@ -356,12 +356,12 @@
 
 .pp-formulario-entrega h3 {
   margin: 0;
-  color: #285d55;
+  color: var(--sk-verde-oscuro);
 }
 
 .pp-formulario-entrega label {
   font-weight: 700;
-  color: #285d55;
+  color: var(--sk-verde-oscuro);
 }
 
 .pp-formulario-entrega input {
@@ -421,7 +421,7 @@
 }
 
 .pp-datos-detalle strong {
-  color: #285d55;
+  color: var(--sk-verde-oscuro);
 }
 
 .pp-datos-detalle p {
@@ -444,7 +444,7 @@
 
 .pp-acciones-comerciales h3 {
   margin-top: 0;
-  color: #285d55;
+  color: var(--sk-verde-oscuro);
 }
 
 .pp-acciones-comerciales .pp-boton {
@@ -502,7 +502,7 @@
   background: #fff;
   padding: 8px 0 16px;
   margin-bottom: 16px;
-  border-bottom: 1px solid #dce6df;
+  border-bottom: 1px solid var(--sk-borde);
 }
 
 .pp-modal-cabecera h2 { margin: 0; }
@@ -513,8 +513,8 @@
   flex-shrink: 0;
   border: 0;
   border-radius: 50%;
-  background: #e6f0ea;
-  color: #285d55;
+  background: var(--sk-fondo-secundario);
+  color: var(--sk-verde-oscuro);
   font: inherit;
   font-size: 27px;
   cursor: pointer;
@@ -721,7 +721,7 @@
 .pp-centro-descripcion { margin: 0 0 20px; color: var(--sk-texto-secundario); line-height: 1.6; }
 .pp-centro-acciones { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
 .pp-centro-acciones .pp-opcion-seccion { min-height: 158px; padding: 20px; }
-.pp-volver-centro { display: inline-flex; align-items: center; margin: 0 0 18px; padding: 10px 14px; border: 1px solid var(--sk-borde); border-radius: 10px; background: #e8f2eb; color: #285d55; font: inherit; font-weight: 700; cursor: pointer; }
+.pp-volver-centro { display: inline-flex; align-items: center; margin: 0 0 18px; padding: 10px 14px; border: 1px solid var(--sk-borde); border-radius: 10px; background: var(--sk-fondo-secundario); color: var(--sk-verde-oscuro); font: inherit; font-weight: 700; cursor: pointer; }
 .pp-volver-centro:hover, .pp-volver-centro:focus-visible { background: #d9e9df; outline-offset: 2px; }
 @media (max-width: 640px) { .pp-centro-acciones { grid-template-columns: minmax(0, 1fr); } }
 

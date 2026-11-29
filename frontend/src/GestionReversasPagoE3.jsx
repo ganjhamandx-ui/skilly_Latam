@@ -35,7 +35,7 @@ async function obtenerCsrf() {
 }
 
 const campos = { width: '100%', padding: 10, borderRadius: 8,
-  border: '1px solid #abc7b9', boxSizing: 'border-box', font: 'inherit' }
+  border: '1px solid var(--sk-borde)', boxSizing: 'border-box', font: 'inherit' }
 
 /**
  * Reinicia el estado de reversas al cambiar el identificador del pago seleccionado.
@@ -156,7 +156,7 @@ function GestionReversasPago({ pago, alActualizar }) {
     pago?.metodo_pago === 'TRANSFERENCIA'
 
   return (
-    <section aria-label="Resolución de reversas E3" style={{ padding: 18, border: '1px solid #c6dcd1', borderRadius: 12, margin: '22px 0', background: '#f7faf8' }}>
+    <section aria-label="Resolución de reversas E3" style={{ padding: 18, border: '1px solid var(--sk-borde)', borderRadius: 12, margin: '22px 0', background: 'var(--sk-fondo-secundario)' }}>
       <h4 style={{ marginTop: 0 }}>Reclamos económicos y reversas</h4>
       <p style={{ fontSize: 14 }}><strong>Modo académico:</strong> una reversa SOLICITADA no devuelve fondos. La opción de simulación deja constancia sin movimientos bancarios.</p>
       <button type="button" className="adm-secundario" disabled={cargando || procesando} onClick={() => void cargar()}>

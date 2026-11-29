@@ -14,7 +14,7 @@
 
 .re-encabezado h3 {
   margin: 0;
-  color: #285d55;
+  color: var(--sk-verde-oscuro);
 }
 
 .re-estado {

@@ -3,6 +3,7 @@
 from decimal import Decimal, InvalidOperation
 
 from django.db import connection, transaction
+from django.db.models import Count, Sum
 from django.utils import timezone
 
 from rest_framework import status
@@ -11,6 +12,12 @@ from rest_framework.views import APIView
 
 from acceso.authentication import SesionSkillyAuthentication
 from acceso.permissions import EsAdministracionSkilly
+from coordinacion.models import PrestacionServicio
+from marketplace.models import Servicio
+from pagos.models import Pago
+from profesionales.models import Profesional, SolicitudValidacion
+from seguimiento.expedientes_cancelacion_e3 import ExpedienteCancelacion
+from solicitudes.models import SolicitudServicio
 
 from .models import (
     EventoTrazabilidad,
@@ -25,12 +32,6 @@ from .serializers import (
     ParametroSistemaSerializer,
 )
 
-
-from django.db.models import Count, Sum
-from coordinacion.models import PrestacionServicio
-from pagos.models import Pago
-from profesionales.models import Profesional
-from solicitudes.models import SolicitudServicio
 
 class PanelIndicadoresView(APIView):
     """Resume indicadores operativos para administración sin efectuar cambios."""
@@ -50,9 +51,8 @@ class PanelIndicadoresView(APIView):
             request: Petición administrativa autenticada.
 
         Returns:
-            Response: 200 con indicadores, agrupaciones por estado, resumen de
-            pagos RETENIDO/LIBERADO y detalle de retenciones. Las sumas usan los
-            importes almacenados, sin ejecutar cobros ni verificar saldos bancarios.
+            Response: 200 con indicadores, agrupaciones por estado, carga de
+            bandejas y resumen de pagos. resumen=1 omite el detalle de retenciones.
         """
         def agrupar_estados(modelo, campo):
             """Cuenta registros de modelo por los valores de campo.
@@ -83,13 +83,6 @@ class PanelIndicadoresView(APIView):
             """Devuelve valor con dos decimales como texto, usando cero cuando es None."""
             return format(valor if valor is not None else 0, ".2f")
 
-        indicadores = {
-            "profesionales": Profesional.objects.count(),
-            "solicitudes": SolicitudServicio.objects.count(),
-            "prestaciones": PrestacionServicio.objects.count(),
-            "pagos": Pago.objects.count(),
-        }
-
         estados = {
             "profesionales": agrupar_estados(
                 Profesional,
@@ -103,6 +96,18 @@ class PanelIndicadoresView(APIView):
                 PrestacionServicio,
                 "estado",
             ),
+        }
+
+        carga_operativa = {
+            "validaciones_abiertas": SolicitudValidacion.objects.filter(
+                estado__in=("PENDIENTE", "EN_REVISION"),
+            ).count(),
+            "propuestas_en_revision": Servicio.objects.filter(
+                estado_publicacion="EN_REVISION",
+            ).count(),
+            "cancelaciones_abiertas": ExpedienteCancelacion.objects.filter(
+                estado__in=("PENDIENTE", "EN_REVISION"),
+            ).count(),
         }
 
         resumen_pagos = (
@@ -159,7 +164,8 @@ class PanelIndicadoresView(APIView):
 
         # Desglose de solo lectura; usa el mismo criterio del indicador.
         # No modifica pagos, retenciones ni la distribución económica.
-        pagos_retenidos = (
+        solo_resumen = request.query_params.get("resumen") == "1"
+        pagos_retenidos = () if solo_resumen else (
             Pago.objects
             .filter(estado_pago="RETENIDO")
             .select_related(
@@ -190,6 +196,10 @@ class PanelIndicadoresView(APIView):
             })
 
         estados["pagos"] = pagos_por_estado
+        indicadores = {
+            clave: sum(fila["cantidad"] for fila in filas)
+            for clave, filas in estados.items()
+        }
 
         resumen_financiero = {
             "moneda": "CLP",
@@ -207,15 +217,15 @@ class PanelIndicadoresView(APIView):
             ),
         }
 
-        return Response(
-            {
-                "indicadores": indicadores,
-                "estados": estados,
-                "resumen_financiero": resumen_financiero,
-                "detalle_retenciones": detalle_retenciones,
-            },
-            status=status.HTTP_200_OK,
-        )
+        contenido = {
+            "indicadores": indicadores,
+            "estados": estados,
+            "resumen_financiero": resumen_financiero,
+            "carga_operativa": carga_operativa,
+        }
+        if not solo_resumen:
+            contenido["detalle_retenciones"] = detalle_retenciones
+        return Response(contenido, status=status.HTTP_200_OK, headers={"Cache-Control": "no-store"})
 
 
 class ConfiguracionComisionAdministracionView(APIView):

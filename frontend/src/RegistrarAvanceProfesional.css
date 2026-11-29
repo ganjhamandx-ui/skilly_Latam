@@ -29,7 +29,7 @@
 
 .rap-campo label {
   font-weight: 700;
-  color: #285d55;
+  color: var(--sk-verde-oscuro);
 }
 
 .rap-campo input,

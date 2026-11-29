@@ -33,7 +33,7 @@
 
 .svp-dato span {
   font-size: 18px;
-  color: #285d55;
+  color: var(--sk-verde-oscuro);
 }
 
 .svp-estado,
@@ -47,7 +47,7 @@
 
 .svp-estado h3 {
   margin-top: 0;
-  color: #285d55;
+  color: var(--sk-verde-oscuro);
 }
 
 .svp-exito {

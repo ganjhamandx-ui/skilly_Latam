@@ -930,14 +930,8 @@ function App() {
                 servicios y conectar con organizaciones que necesitan
                 tu talento.
               </p>
-              <a className="proximamente" href={rolSesionActiva === 'PROFESIONAL' ? '/portal-profesional' : '/acceso-profesional'}>{rolSesionActiva === 'PROFESIONAL' ? 'Volver a mi portal profesional' : 'Ingresar al portal profesional'}</a>
             </div>
-
-            <div className="profesionales-arte" aria-hidden="true">
-              <div className="arte-circulo arte-circulo-1" />
-              <div className="arte-circulo arte-circulo-2" />
-              <span>✳</span>
-            </div>
+            <a className="proximamente sk-boton" href={rolSesionActiva === 'PROFESIONAL' ? '/portal-profesional' : '/acceso-profesional'}>{rolSesionActiva === 'PROFESIONAL' ? 'Volver a mi portal profesional' : 'Ingresar al portal profesional'} <span aria-hidden="true">↗</span></a>
           </div>
         </section>
       </main>
@@ -1005,7 +999,7 @@ function App() {
               </div>
             ) : servicioActivo && (
               <>
-                <div className="modal-encabezado tono-verde">
+                <div className="modal-encabezado">
                   <span className="modal-icono">✦</span>
                   <span>
                     {servicioActivo.categoria?.nombre || 'Servicio'}

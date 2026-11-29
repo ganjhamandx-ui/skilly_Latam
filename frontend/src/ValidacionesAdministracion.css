@@ -164,7 +164,7 @@
 .va-detalle > div {
   display: grid;
   gap: 8px;
-  border: 1px solid #e2eae5;
+  border: 1px solid var(--sk-borde);
   border-radius: 12px;
   padding: 14px;
   overflow-wrap: anywhere;
@@ -174,7 +174,7 @@
 
 .va-detalle strong {
   text-transform: capitalize;
-  color: #315c50;
+  color: var(--sk-verde-oscuro);
 }
 
 .va-documentos {
@@ -210,9 +210,9 @@
   display: inline-block;
   padding: 10px 14px;
   border-radius: 10px;
-  color: #285d55;
+  color: var(--sk-verde-oscuro);
   font-weight: 700;
-  background: #e6f0ea;
+  background: var(--sk-fondo-secundario);
   text-decoration: none;
 }
 .va-documento-acciones a:hover { text-decoration: underline; background: #d7e8df; }
@@ -235,7 +235,7 @@
 .va-detalle > div span {white-space: pre-wrap; overflow-wrap: anywhere;}
 .va-detalle > .va-detalle-entrevista {grid-column: 1 / -1;}
 .va-detalle > .va-detalle-entrevista span {font-size: 13px; line-height: 1.7;}
-.va-revision {border-top: 1px solid #e2eae5; margin-top: 22px; padding-top: 18px;}
+.va-revision {border-top: 1px solid var(--sk-borde); margin-top: 22px; padding-top: 18px;}
 .va-revision p {line-height: 1.65; overflow-wrap: anywhere;}
 
 /* Datos de entrevista: lectura accesible de los campos ya devueltos por la API. */
@@ -244,9 +244,9 @@
 }
 .va-entrevista-campo {
   display: flex; flex-direction: column; gap: 5px; min-width: 0;
-  padding: 12px; border: 1px solid #e2eae5; border-radius: 10px; background: #fff;
+  padding: 12px; border: 1px solid var(--sk-borde); border-radius: 10px; background: #fff;
 }
-.va-entrevista-campo strong { font-size: 12px; color: #315c50; }
+.va-entrevista-campo strong { font-size: 12px; color: var(--sk-verde-oscuro); }
 .va-entrevista-campo span { overflow-wrap: anywhere; font-size: 14px; line-height: 1.4; }
 @media (max-width: 700px) {
   .va-cabecera { padding: 16px; flex-wrap: wrap; }

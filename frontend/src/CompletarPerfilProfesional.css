@@ -5,7 +5,7 @@
 }
 
 .cpp-panel h2 {
-  color: #285d55;
+  color: var(--sk-verde-oscuro);
 }
 
 .cpp-formulario {
@@ -30,7 +30,7 @@
 }
 
 .cpp-campo label {
-  color: #285d55;
+  color: var(--sk-verde-oscuro);
   font-weight: 700;
 }
 

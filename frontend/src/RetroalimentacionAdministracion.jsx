@@ -680,7 +680,7 @@ export default function RetroalimentacionAdministracion() {
               maxHeight: '88vh',
               overflowY: 'auto',
               background: '#fff',
-              color: '#203a38',
+              color: 'var(--sk-texto-secundario)',
               borderRadius: 22,
               padding: 26,
             }}

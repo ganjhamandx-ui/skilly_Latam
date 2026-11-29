@@ -36,7 +36,7 @@
 .np-campo label,
 .np-competencias legend {
   font-weight: 700;
-  color: #285d55;
+  color: var(--sk-verde-oscuro);
 }
 
 .np-campo input,
@@ -95,8 +95,8 @@
 }
 
 .np-error {
-  background: #fff4f4;
-  color: #812f2f;
+  background: var(--sk-error-fondo);
+  color: var(--sk-error);
 }
 
 .np-exito {

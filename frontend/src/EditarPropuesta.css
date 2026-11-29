@@ -17,7 +17,7 @@
 }
 
 .ep-cabecera h3 {
-  color: #285d55;
+  color: var(--sk-verde-oscuro);
   margin: 0;
 }
 
@@ -44,7 +44,7 @@
 
 .ep-campo label,
 .ep-competencias legend {
-  color: #285d55;
+  color: var(--sk-verde-oscuro);
   font-weight: 700;
 }
 
@@ -112,8 +112,8 @@
 }
 
 .ep-error {
-  background: #fff4f4;
-  color: #812f2f;
+  background: var(--sk-error-fondo);
+  color: var(--sk-error);
 }
 
 .ep-exito {

@@ -62,10 +62,10 @@
 }
 
 .rp-boton {
-  background: #345f52;
+  background: var(--sk-primario);
   color: #fff;
   padding: 12px 17px;
-  border: 1px solid #345f52;
+  border: 1px solid var(--sk-borde-control);
   border-radius: 11px;
   cursor: pointer;
   font: inherit;
@@ -147,8 +147,8 @@
 }
 
 .rp-pestanas button.activo {
-  background: #345f52;
-  border-color: #345f52;
+  background: var(--sk-primario);
+  border-color: var(--sk-primario);
   color: #fff;
 }
 
@@ -166,10 +166,10 @@
 .rp-formulario select {
   font: inherit;
   width: 100%;
-  border: 1px solid #d4e2d8;
+  border: 1px solid var(--sk-borde-control);
   border-radius: 11px;
   background: #fff;
-  color: #233f34;
+  color: var(--sk-texto-secundario);
   padding: 12px;
   min-width: 0;
 }
@@ -185,8 +185,8 @@
 }
 
 .rp-tarjeta {
-  background: #f7faf8;
-  border: 1px solid #e1ebe4;
+  background: var(--sk-fondo-secundario);
+  border: 1px solid var(--sk-borde);
   border-radius: 17px;
   padding: 19px;
   display: flex;
@@ -232,7 +232,7 @@
   border-radius: 12px;
   padding: 14px 16px;
   margin: 14px 0;
-  background: #fff0f0;
+  background: var(--sk-error-fondo);
   color: #8d2929;
   border: 1px solid #f1d5d5;
 }
@@ -271,7 +271,7 @@
   overflow-y: auto;
   padding: 26px;
   box-shadow: 0 22px 70px #0004;
-  color: #233f34;
+  color: var(--sk-texto-secundario);
 }
 
 .rp-modal-cabecera {
@@ -311,7 +311,7 @@
 .rp-datos > div {
   border-radius: 13px;
   border: 1px solid #e2ebe5;
-  background: #f8faf8;
+  background: var(--sk-fondo-secundario);
   padding: 15px;
   display: grid;
   gap: 10px;
@@ -350,7 +350,7 @@
   display: grid;
   gap: 7px;
   font-weight: 700;
-  color: #355d4f;
+  color: var(--sk-verde-oscuro);
 }
 
 .rp-formulario label small {
@@ -361,10 +361,10 @@
 .rp-formulario textarea {
   font: inherit;
   width: 100%;
-  border: 1px solid #d4e2d8;
+  border: 1px solid var(--sk-borde-control);
   border-radius: 11px;
   background: #fff;
-  color: #233f34;
+  color: var(--sk-texto-secundario);
   padding: 12px;
   min-width: 0;
   resize: vertical;
@@ -377,7 +377,7 @@
 }
 
 .rp-competencias {
-  border: 1px solid #dfe9e2;
+  border: 1px solid var(--sk-borde);
   border-radius: 12px;
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -387,7 +387,7 @@
 
 .rp-competencias legend {
   font-weight: 700;
-  color: #355d4f;
+  color: var(--sk-verde-oscuro);
 }
 
 .rp-competencias label {
@@ -398,7 +398,7 @@
 }
 
 .rp-competencias input {
-  accent-color: #345f52;
+  accent-color: var(--sk-primario);
 }
 
 .rp-acciones {
@@ -430,7 +430,7 @@
 
 /* Etapa 2: claridad en estado de historial, sin transformar su valor. */
 .rp-estado-etiqueta {display:inline-flex; align-items:center; vertical-align:middle; padding:3px 9px; border-radius:999px; background:#edf1ee; color:#36594d; font-size:12px; font-weight:750; overflow-wrap:anywhere;}
-.rp-estado-etiqueta--aprobada,.rp-estado-etiqueta--aprobado {background:#e2f0e8;color:#245b40;}
+.rp-estado-etiqueta--aprobada,.rp-estado-etiqueta--aprobado {background:var(--sk-fondo-secundario);color:#245b40;}
 .rp-estado-etiqueta--rechazada,.rp-estado-etiqueta--rechazado {background:#fbe7e5;color:#8f3530;}
 .rp-estado-etiqueta--pendiente {background:#fbf0d9;color:#77511d;}
 

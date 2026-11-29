@@ -2,7 +2,7 @@
 export default function MarcaSkilly({ href = '/', etiqueta = 'Skilly, ir al inicio' }) {
   return (
     <a className="sk-marca" href={href} aria-label={etiqueta}>
-      <span className="sk-marca__icono" aria-hidden="true">s<span className="sk-marca__punto">.</span></span>
+      <img className="sk-marca__icono" src="/skilly.png" alt="" width="36" height="36" />
       <span className="sk-marca__nombre" aria-hidden="true">skilly<span className="sk-marca__punto">.</span></span>
     </a>
   )

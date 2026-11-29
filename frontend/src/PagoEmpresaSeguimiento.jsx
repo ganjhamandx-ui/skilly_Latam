@@ -9,7 +9,7 @@ import './CuentaReceptoraOrganizacion.css'
 const estiloCampo = {
   width: '100%',
   padding: '13px',
-  border: '1px solid #d5e0da',
+  border: '1px solid var(--sk-borde)',
   borderRadius: '10px',
   boxSizing: 'border-box',
 }
@@ -18,7 +18,7 @@ const estiloBoton = {
   padding: '13px 18px',
   border: 'none',
   borderRadius: '10px',
-  background: '#285d55',
+  background: 'var(--sk-primario)',
   color: '#fff',
   fontWeight: 700,
   cursor: 'pointer',

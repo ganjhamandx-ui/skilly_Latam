@@ -1,465 +1,251 @@
-import MarcaSkilly from './MarcaSkilly.jsx'
-import { mensajeApi as mensajeError, mensajeExcepcion } from './mensajesApi.mjs'
-
-// Consolida indicadores administrativos de solo lectura y descarta respuestas obsoletas.
-import { useEffect, useRef, useState } from 'react'
-import { createPortal } from 'react-dom'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import AdminNavegacion from './AdminNavegacion.jsx'
-import useDialogoAccesible from './useDialogoAccesible.js'
+import MarcaSkilly from './MarcaSkilly.jsx'
+import VentanaAdministracion from './VentanaAdministracion.jsx'
+import { etiquetaEstado, numeroIndicador, prepararIndicadores, segmentosIndicador } from './indicadoresDatos.mjs'
+import { mensajeApi, mensajeExcepcion } from './mensajesApi.mjs'
+import useCargaAsincrona from './useCargaAsincrona.js'
 import './Administracion.css'
+import './IndicadoresAdministracion.css'
 
-const TARJETAS = [
-  {
-    clave: 'profesionales',
-    titulo: 'Profesionales',
-    descripcion: 'Estados de validación',
-  },
-  {
-    clave: 'solicitudes',
-    titulo: 'Solicitudes',
-    descripcion: 'Estados de solicitudes',
-  },
-  {
-    clave: 'prestaciones',
-    titulo: 'Prestaciones',
-    descripcion: 'Estados de prestaciones',
-  },
-  {
-    clave: 'pagos',
-    titulo: 'Pagos',
-    descripcion: 'Estados y montos de pagos',
-  },
+const rutaIndicadores = '/api/backoffice/indicadores/'
+const periodo = 60_000
+const reloj = new Intl.DateTimeFormat('es-CL', { hour: '2-digit', minute: '2-digit', second: '2-digit' })
+const tarjetas = [
+  { clave: 'profesionales', titulo: 'Profesionales', detalle: 'Validación' },
+  { clave: 'solicitudes', titulo: 'Solicitudes', detalle: 'Estados de solicitud' },
+  { clave: 'prestaciones', titulo: 'Prestaciones', detalle: 'Estados del servicio' },
+  { clave: 'pagos', titulo: 'Pagos', detalle: 'Estados y montos' },
 ]
+const vistas = {
+  validaciones: '/administracion/validaciones',
+  propuestas: '/administracion/propuestas',
+  cancelaciones: '/administracion/expedientes-cancelacion',
+}
+const formatear = valor => numeroIndicador.format(valor)
+const moneda = valor => formatear(valor) + ' CLP'
 
-/**
- * Presenta un importe de los indicadores en CLP con hasta dos decimales.
- * @param {number|string|null} valor Dato numérico; null o undefined se representan como cero.
- * @returns {string} Importe regional o «No disponible» si no es finito.
- */
-function monto(valor) {
-  const numero = Number(valor ?? 0)
-
-  if (!Number.isFinite(numero)) {
-    return 'No disponible'
+async function leerIndicadores(ruta, signal) {
+  const respuesta = await fetch(ruta, {
+    credentials: 'same-origin', cache: 'no-store', signal,
+    headers: { Accept: 'application/json' },
+  })
+  const dato = await respuesta.json().catch(() => null)
+  if (!respuesta.ok) {
+    const fallo = new Error(mensajeApi(dato, respuesta.status))
+    fallo.estado = respuesta.status
+    throw fallo
   }
-
-  return `${new Intl.NumberFormat('es-CL', {
-    maximumFractionDigits: 2,
-  }).format(numero)} CLP`
+  return dato
 }
 
-/**
- * Consulta conteos, estados e importes calculados por el backend y permite explorar su detalle.
- * @returns {import('react').ReactElement} Panel de indicadores de solo lectura con diálogo accesible.
- */
-export default function IndicadoresAdministracion() {
+const consultarResumen = async signal => prepararIndicadores(await leerIndicadores(rutaIndicadores + '?resumen=1', signal))
+
+async function consultarRetenciones(signal) {
+  const datos = await leerIndicadores(rutaIndicadores, signal)
+  if (!Array.isArray(datos?.detalle_retenciones)) throw new Error('No pudimos leer el desglose de fondos retenidos.')
+  return datos
+}
+
+function DetalleRetenciones() {
   const [datos, setDatos] = useState(null)
+  const [error, setError] = useState('')
+  const mostrarError = useCallback(fallo => setError(mensajeExcepcion(fallo)), [])
+  const recargar = useCargaAsincrona(consultarRetenciones, setDatos, mostrarError)
+
+  if (error) return <div className="ind-aviso">
+    <p role="alert">{error}</p>
+    <button className="sk-boton sk-boton--secundario" type="button" onClick={() => {
+      setError('')
+      void recargar()
+    }}>Volver a consultar</button>
+  </div>
+  if (!datos) return <p role="status">Consultando fondos retenidos…</p>
+  return <>
+    <p className="adm-nota">Solo pagos con estado retenido. El neto del profesional se muestra por separado de los fondos liberados.</p>
+    <dl className="ind-pie-financiero">
+      <div><dt>Total retenido</dt><dd>{moneda(datos.resumen_financiero.monto_retenido_clp)}</dd></div>
+      <div><dt>Operaciones retenidas</dt><dd>{formatear(datos.detalle_retenciones.length)}</dd></div>
+    </dl>
+    {datos.detalle_retenciones.length ? <ul className="ind-lista">
+      {datos.detalle_retenciones.map(pago => <li key={pago.id_pago}>
+        <strong>Pago #{pago.id_pago} · Prestación #{pago.id_prestacion}</strong>
+        <span>Solicitud #{pago.id_solicitud} · Profesional #{pago.id_profesional}: {pago.profesional}</span>
+        <span>Retenido: {moneda(pago.monto_total_clp)} · Comisión aplicada: {moneda(pago.monto_comision_clp)}</span>
+        <span>Neto del profesional: {moneda(pago.monto_neto_profesional_clp)}</span>
+      </li>)}
+    </ul> : <p className="adm-vacio">No hay pagos retenidos.</p>}
+  </>
+}
+
+function Anillo({ filas, total }) {
+  const segmentos = segmentosIndicador(filas)
+  return <>
+    <div className="ind-anillo" style={segmentos.length ? { '--ind-segmentos': segmentos.join(', ') } : undefined} aria-hidden="true">
+      <div><strong>{formatear(total)}</strong><span>registrados</span></div>
+    </div>
+    {filas.length ? <dl className="ind-leyenda">
+      {filas.map(({ id, etiqueta, valor, tono }) => <div key={id}>
+        <dt><span className="ind-muestra" data-tono={tono} aria-hidden="true" />{etiqueta}</dt><dd>{formatear(valor)}</dd>
+      </div>)}
+    </dl> : <p className="ind-vacio">Aún no hay profesionales registrados.</p>}
+  </>
+}
+
+function Barras({ filas, formato = formatear, vacio }) {
+  const maximo = Math.max(0, ...filas.map(({ valor }) => valor))
+  return <>
+    <dl className="ind-barras">
+      {filas.map(({ id, etiqueta, valor, tono }) => <div key={id}>
+        <dt>{vistas[id] ? <a href={vistas[id]}>{etiqueta} <span aria-hidden="true">↗</span></a> : etiqueta}</dt>
+        <dd>{formato(valor)}</dd>
+        <dd className="ind-pista" aria-hidden="true"><span data-tono={tono} style={{ width: (maximo ? valor / maximo * 100 : 0) + '%' }} /></dd>
+      </div>)}
+    </dl>
+    {maximo === 0 && <p className="ind-vacio">{vacio}</p>}
+  </>
+}
+
+export default function IndicadoresAdministracion() {
+  const [lectura, setLectura] = useState(null)
   const [cargando, setCargando] = useState(true)
   const [error, setError] = useState('')
   const [detalle, setDetalle] = useState(null)
-  const [revision, setRevision] = useState(0)
+  const consulta = useRef(null)
+  const accesoDenegado = useRef(false)
 
-  useEffect(() => {
-    // Descarta el resultado cuando cambia la revisión o se desmonta esta consulta.
-    let activo = true
-
-    /**
-     * Exige indicadores, estados y resumen_financiero antes de aplicar la respuesta vigente.
-     * @returns {Promise<void>} Presenta los errores de consulta sin inventar cifras ausentes.
-     */
-    async function consultar() {
-      try {
-        const respuesta = await fetch(
-          '/api/backoffice/indicadores/',
-          {
-            method: 'GET',
-            credentials: 'same-origin',
-            cache: 'no-store',
-            headers: {
-              Accept: 'application/json',
-            },
-          },
-        )
-
-        const contenido = await respuesta
-          .json()
-          .catch(() => ({}))
-
-        if (!respuesta.ok) {
-          throw new Error(
-            mensajeError(contenido, respuesta.status),
-          )
-        }
-
-        if (
-          !contenido.indicadores ||
-          !contenido.estados ||
-          !contenido.resumen_financiero
-        ) {
-          throw new Error(
-            'La API devolvió datos de indicadores incompletos.',
-          )
-        }
-
-        if (activo) {
-          setDatos(contenido)
-        }
-      } catch (error) {
-        if (activo) {
-          setError(
-            mensajeExcepcion(error, 'Error al consultar indicadores.'),
-          )
-        }
-      } finally {
-        if (activo) {
-          setCargando(false)
-        }
+  const recargar = useCallback(async (manual = false) => {
+    if (consulta.current || (accesoDenegado.current && !manual)) return
+    const control = new AbortController()
+    consulta.current = control
+    setCargando(true)
+    try {
+      const datos = await consultarResumen(control.signal)
+      if (control.signal.aborted) return
+      accesoDenegado.current = false
+      setLectura({ datos, fecha: new Date() })
+      setError('')
+    } catch (fallo) {
+      if (control.signal.aborted) return
+      if ([401, 403].includes(fallo.estado)) {
+        accesoDenegado.current = true
+        setLectura(null)
+        setDetalle(null)
+      }
+      setError(mensajeExcepcion(fallo))
+    } finally {
+      if (consulta.current === control) {
+        consulta.current = null
+        setCargando(false)
       }
     }
+  }, [])
 
-    void consultar()
-
-    return () => {
-      activo = false
+  useEffect(() => {
+    let vigente = true
+    const consultarVisible = () => {
+      if (document.visibilityState !== 'hidden') void recargar()
     }
-  }, [revision])
+    queueMicrotask(() => { if (vigente) void recargar() })
+    const intervalo = window.setInterval(consultarVisible, periodo)
+    document.addEventListener('visibilitychange', consultarVisible)
+    return () => {
+      vigente = false
+      window.clearInterval(intervalo)
+      document.removeEventListener('visibilitychange', consultarVisible)
+      consulta.current?.abort()
+      consulta.current = null
+    }
+  }, [recargar])
 
-  /**
-   * Inicia otra consulta de indicadores mediante el contador de revisión.
-   * @returns {void} Limpia el error y activa el estado de carga.
-   */
-  function recargar() {
-    setError('')
-    setCargando(true)
-    setRevision((actual) => actual + 1)
-  }
-
-  const detalleRef = useRef(null)
-  useDialogoAccesible(Boolean(detalle), detalleRef, () => setDetalle(null))
-
-  const finanzas = datos?.resumen_financiero
-
-  const tarjetaActiva = TARJETAS.find(
-    (item) => item.clave === detalle,
-  )
-
-  const filas = tarjetaActiva
-    ? datos?.estados?.[tarjetaActiva.clave]
-    : []
+  const datos = lectura?.datos
+  const tarjeta = tarjetas.find(item => item.clave === detalle)
+  const esRetencion = detalle === 'retenciones'
+  const filas = tarjeta ? datos?.estados[tarjeta.clave] : null
 
   return (
-    <div className="adm-pagina">
+    <div className="adm-pagina ind-pagina">
       <header className="adm-header">
         <MarcaSkilly href="/administracion" etiqueta="Skilly, ir a administración" />
-
         <nav aria-label="Enlaces principales">
           <a href="/administracion">Administración</a>
           <a href="/">Marketplace</a>
         </nav>
       </header>
-
       <AdminNavegacion activo="indicadores" />
-
-      <main className="adm-contenedor">
-        <div className="adm-intro">
-          <span className="adm-eyebrow">
-            BACK-OFFICE · CONSULTA
-          </span>
-
-          <h1>Indicadores de SKILLY</h1>
-
-          <p>
-            Resumen del sistema. Presiona una tarjeta
-            para consultar el desglose por estado.
-          </p>
-        </div>
-
-        <section
-          className="adm-panel"
-          aria-label="Resumen de indicadores"
-        >
-          <div className="adm-panel-header">
-            <h2>Resumen general</h2>
-
-            <button
-              className="adm-secundario"
-              type="button"
-              disabled={cargando}
-              onClick={recargar}
-            >
-              {cargando
-                ? 'Consultando…'
-                : '↻ Recargar datos'}
-            </button>
+      <main className="adm-contenedor ind-contenido">
+        <section className="ind-cabecera" aria-labelledby="ind-titulo">
+          <div>
+            <span className="sk-etiqueta">Administración</span>
+            <h1 id="ind-titulo">Indicadores de SKILLY</h1>
+            <p>Consulta el estado de los profesionales, la carga de revisión y los fondos registrados.</p>
           </div>
-
-          {error && (
-            <p className="adm-error" role="alert">
-              {error}
+          <div className="ind-actualizacion">
+            <button type="button" className="sk-boton" disabled={cargando} onClick={() => void recargar(true)}>
+              {cargando ? 'Actualizando…' : 'Actualizar datos'}
+            </button>
+            <p role="status">
+              {lectura ? <time dateTime={lectura.fecha.toISOString()}>Actualizado a las {reloj.format(lectura.fecha)}</time>
+                : cargando ? 'Consultando datos…' : 'Sin datos disponibles'}
             </p>
-          )}
-
-          {cargando && (
-            <p>
-              <output aria-live="polite" aria-atomic="true">Consultando información del servidor…</output>
-            </p>
-          )}
-
-          {datos && (
-            <div
-              className="adm-resumen"
-              style={{
-                gridTemplateColumns:
-                  'repeat(auto-fit, minmax(190px, 1fr))',
-              }}
-            >
-              {TARJETAS.map((item) => (
-                <button
-                  key={item.clave}
-                  type="button"
-                  onClick={() => setDetalle(item.clave)}
-                  style={{
-                    background: '#fff',
-                    border: '1px solid #dce8df',
-                    borderRadius: 20,
-                    padding: 24,
-                    textAlign: 'left',
-                    color: '#203a38',
-                    cursor: 'pointer',
-                    display: 'grid',
-                    gap: 12,
-                    minWidth: 0,
-                  }}
-                >
-                  <span style={{ color: '#68817b' }}>
-                    {item.titulo}
-                  </span>
-
-                  <strong style={{ fontSize: 34 }}>
-                    {datos.indicadores[item.clave] ?? 0}
-                  </strong>
-
-                  <small style={{ color: '#306455' }}>
-                    {item.descripcion} →
-                  </small>
-                </button>
-              ))}
-            </div>
-          )}
+          </div>
         </section>
 
-        {finanzas && (
-          <section
-            className="adm-panel"
-            aria-label="Resumen financiero"
-          >
-            <h2>Resumen financiero</h2>
+        {error && <p className="ind-aviso" role="alert">{error}{lectura && ' Se muestran los datos de la última consulta completada.'}</p>}
 
-            <div className="adm-datos">
-              {[
-                [
-                  'Pagos retenidos',
-                  finanzas.monto_retenido_clp,
-                ],
-                [
-                  'Pagos liberados',
-                  finanzas.monto_liberado_clp,
-                ],
-                [
-                  'Comisión de pagos liberados',
-                  finanzas.comision_pagos_liberados_clp,
-                ],
-                [
-                  'Neto de pagos liberados',
-                  finanzas.neto_pagos_liberados_clp,
-                ],
-              ].map(([titulo, valor]) => (
-                <div key={titulo}>
-                  <small>{titulo}</small>
-                  <strong>{monto(valor)}</strong>
-                </div>
-              ))}
-            </div>
-
-            <button
-              className="adm-secundario"
-              type="button"
-              onClick={() => setDetalle('retenciones')}
-              disabled={cargando || !!error}
-              style={{ marginTop: 16 }}
-            >
-              Ver desglose de fondos retenidos →
-            </button>
-
-            <p className="adm-nota">
-              Solo lectura. Estos importes corresponden
-              a los estados registrados; no se liberan
-              ni modifican pagos desde esta pantalla.
-            </p>
+        {datos && <>
+          <section className="ind-kpis" aria-label="Resumen general">
+            {tarjetas.map(({ clave, titulo, detalle: descripcion }) => (
+              <button className="ind-kpi sk-panel" key={clave} type="button" onClick={() => setDetalle(clave)}>
+                <span>{titulo}</span>
+                <strong>{formatear(datos.indicadores[clave])}</strong>
+                <small>{descripcion} <span aria-hidden="true">↗</span></small>
+              </button>
+            ))}
           </section>
-        )}
+
+          <div className="ind-graficos">
+            <section className="ind-grafico sk-panel" aria-labelledby="ind-profesionales">
+              <h2 id="ind-profesionales">Validación profesional</h2>
+              <p>Perfiles registrados por estado de validación.</p>
+              <Anillo filas={datos.profesionales} total={datos.indicadores.profesionales} />
+            </section>
+
+            <section className="ind-grafico sk-panel" aria-labelledby="ind-operaciones">
+              <h2 id="ind-operaciones">Carga de revisión</h2>
+              <p>Casos abiertos por bandeja administrativa.</p>
+              <Barras filas={datos.operaciones} vacio="No hay casos abiertos en estas bandejas." />
+            </section>
+
+            <section className="ind-grafico sk-panel" aria-labelledby="ind-finanzas">
+              <h2 id="ind-finanzas">Estado financiero</h2>
+              <p>Importes por estado de pago, en pesos chilenos.</p>
+              <Barras filas={datos.pagos} formato={moneda} vacio="No se registran fondos retenidos o liberados." />
+              <dl className="ind-pie-financiero">
+                <div><dt>Comisión de pagos liberados</dt><dd>{moneda(datos.resumen_financiero.comision_pagos_liberados_clp)}</dd></div>
+                <div><dt>Neto de pagos liberados</dt><dd>{moneda(datos.resumen_financiero.neto_pagos_liberados_clp)}</dd></div>
+              </dl>
+              <button className="sk-boton sk-boton--secundario" type="button" onClick={() => setDetalle('retenciones')}>
+                Ver desglose de fondos retenidos <span aria-hidden="true">↗</span>
+              </button>
+            </section>
+          </div>
+        </>}
+
+        {!datos && cargando && <div className="ind-espera" aria-hidden="true"><span /><span /><span /></div>}
       </main>
 
-      {detalle === 'retenciones' && createPortal(
-        <div
-          role="presentation"
-          onMouseDown={(evento) => {
-            if (evento.target === evento.currentTarget) setDetalle(null)
-          }}
-          style={{ position: 'fixed', inset: 0, zIndex: 2000,
-            background: 'rgba(11,30,25,.75)', display: 'grid',
-            placeItems: 'center', padding: 18 }}
-        >
-          <section
-            ref={detalleRef}
-            tabIndex={-1}
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="sk-retenciones-titulo"
-            style={{ background: '#fff', color: '#203a38',
-              borderRadius: 22, width: 'min(750px, 100%)',
-              maxHeight: '86vh', overflowY: 'auto', padding: 26 }}
-          >
-            <div className="adm-panel-header">
-              <h2 id="sk-retenciones-titulo">Detalle de fondos retenidos</h2>
-              <button className="adm-secundario" type="button"
-                onClick={() => setDetalle(null)} aria-label="Cerrar desglose">
-                ✕ Cerrar
-              </button>
+      <VentanaAdministracion abierta={!!detalle} titulo={esRetencion ? 'Detalle de fondos retenidos' : (tarjeta?.titulo || '') + ' por estado'}
+        onCerrar={() => setDetalle(null)}>
+        {esRetencion ? <DetalleRetenciones /> : filas?.length ? <ul className="ind-lista">
+          {filas.map(fila => <li key={fila.estado ?? 'sin-estado'}>
+            <div className="ind-fila-detalle">
+              <strong>{etiquetaEstado(fila.estado)}</strong><span className="sk-estado sk-estado--info">{formatear(fila.cantidad)}</span>
             </div>
-            <p className="adm-nota">
-              Solo pagos con estado RETENIDO. El importe total es dinero
-              custodiado por SKILLY; el neto del profesional se muestra
-              por separado y no representa fondos ya liberados.
-            </p>
-            <div className="adm-datos" style={{ marginBottom: 16 }}>
-              <div>
-                <small>Total retenido</small>
-                <strong>{monto(finanzas?.monto_retenido_clp)}</strong>
-              </div>
-              <div>
-                <small>Operaciones retenidas</small>
-                <strong>{datos?.detalle_retenciones?.length ?? 0}</strong>
-              </div>
-            </div>
-            {Array.isArray(datos?.detalle_retenciones) &&
-              datos.detalle_retenciones.length > 0 ? (
-              <div className="adm-lista">
-                {datos.detalle_retenciones.map((pago) => (
-                  <article className="adm-item" key={pago.id_pago}>
-                    <div className="adm-item-cuerpo"
-                      style={{ display: 'grid', gap: 8 }}>
-                      <strong>Pago #{pago.id_pago} · Prestación #{pago.id_prestacion}</strong>
-                      <span>Solicitud #{pago.id_solicitud}</span>
-                      <span>Profesional #{pago.id_profesional}: {pago.profesional}</span>
-                      <span><b>Retenido:</b> {monto(pago.monto_total_clp)}</span>
-                      <span><b>Comisión aplicada:</b> {monto(pago.monto_comision_clp)}</span>
-                      <span><b>Neto del profesional:</b> {monto(pago.monto_neto_profesional_clp)}</span>
-                    </div>
-                    <span className="adm-estado">{pago.estado_pago}</span>
-                  </article>
-                ))}
-              </div>
-            ) : (
-              <p className="adm-vacio">No hay pagos retenidos.</p>
-            )}
-          </section>
-        </div>,
-        document.body,
-      )}
-
-      {tarjetaActiva && createPortal(
-        <div
-          role="presentation"
-          onMouseDown={(evento) => {
-            if (evento.target === evento.currentTarget) {
-              setDetalle(null)
-            }
-          }}
-          style={{
-            position: 'fixed',
-            inset: 0,
-            zIndex: 2000,
-            background: 'rgba(11,30,25,.75)',
-            display: 'grid',
-            placeItems: 'center',
-            padding: 18,
-          }}
-        >
-          <section
-            ref={detalleRef}
-            tabIndex={-1}
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="sk-indicadores-modal-titulo"
-            style={{
-              background: '#fff',
-              color: '#203a38',
-              borderRadius: 22,
-              width: 'min(620px, 100%)',
-              maxHeight: '86vh',
-              overflowY: 'auto',
-              padding: 26,
-            }}
-          >
-            <div className="adm-panel-header">
-              <h2 id="sk-indicadores-modal-titulo">
-                {tarjetaActiva.titulo} por estado
-              </h2>
-
-              <button
-                type="button"
-                className="adm-secundario"
-                onClick={() => setDetalle(null)}
-                aria-label="Cerrar detalle"
-              >
-                ✕ Cerrar
-              </button>
-            </div>
-
-            {Array.isArray(filas) && filas.length > 0 ? (
-              <div className="adm-lista">
-                {filas.map((fila, indice) => (
-                  <div
-                    className="adm-item"
-                    key={`${fila.estado}-${indice}`}
-                    style={{ cursor: 'default' }}
-                  >
-                    <div className="adm-item-cuerpo">
-                      <strong>
-                        {fila.estado || 'Sin estado'}
-                      </strong>
-
-                      {detalle === 'pagos' && (
-                        <small>
-                          Total: {monto(fila.monto_total_clp)}
-                          {' · '}
-                          Comisión: {monto(
-                            fila.comision_calculada_clp,
-                          )}
-                          {' · '}
-                          Neto: {monto(
-                            fila.neto_profesional_calculado_clp,
-                          )}
-                        </small>
-                      )}
-                    </div>
-
-                    <span className="adm-estado">
-                      {fila.cantidad ?? 0}
-                    </span>
-                  </div>
-                ))}
-              </div>
-            ) : (
-              <p className="adm-vacio">
-                No hay registros en esta categoría.
-              </p>
-            )}
-          </section>
-        </div>,
-        document.body,
-      )}
+            {detalle === 'pagos' && <span>Total: {moneda(fila.monto_total_clp)} · Comisión: {moneda(fila.comision_calculada_clp)} · Neto: {moneda(fila.neto_profesional_calculado_clp)}</span>}
+          </li>)}
+        </ul> : <p className="adm-vacio">No hay registros en esta categoría.</p>}
+      </VentanaAdministracion>
     </div>
   )
 }

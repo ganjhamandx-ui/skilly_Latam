@@ -13,7 +13,7 @@
 
 .dsp-seccion h3 {
   margin: 0 0 14px;
-  color: #285d55;
+  color: var(--sk-verde-oscuro);
 }
 
 .dsp-campos {
@@ -54,7 +54,7 @@
 
 .dsp-grupo h4 {
   margin: 10px 0 12px;
-  color: #285d55;
+  color: var(--sk-verde-oscuro);
 }
 
 .dsp-listado {

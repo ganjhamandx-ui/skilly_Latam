@@ -18,7 +18,7 @@
 .bancos-cuenta h3 { font-size: 18px; color: var(--sk-texto); }
 .bancos-cuenta p { color: var(--sk-texto-secundario); }
 .bancos-titulo { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
-.bancos-error { background: #fff0f0; color: #8c2525; padding: 12px; border-radius: 10px; }
+.bancos-error { background: var(--sk-error-fondo); color: var(--sk-error); padding: 12px; border-radius: 10px; }
 @media (max-width:650px) {
   .bancos-root { padding: 16px; }
   .bancos-panel { padding: 22px 18px; }
