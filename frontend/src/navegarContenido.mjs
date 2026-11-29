@@ -9,8 +9,8 @@ export function enfocarContenido(destino, { soloFueraDeVista = false } = {}) {
   })
 }
 
-export function enfocarPrimerError(formulario) {
+export function enfocarPrimerError(formulario, { soloFueraDeVista = true } = {}) {
   window.requestAnimationFrame(() => enfocarContenido(
-    formulario?.querySelector('[aria-invalid="true"]'), { soloFueraDeVista: true },
+    formulario?.querySelector('[aria-invalid="true"]'), { soloFueraDeVista },
   ))
 }

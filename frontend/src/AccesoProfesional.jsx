@@ -386,8 +386,6 @@ export default function AccesoProfesional() {
                 <button
                   type="button"
                   className="rp-boton-alternar"
-                  aria-expanded={mostrarRegistro}
-                  aria-controls={mostrarRegistro ? 'registro-profesional' : undefined}
                   onClick={() => {
                     setCorreoRecuperacion(correo)
                     cambiarVista('solicitar')
@@ -406,6 +404,8 @@ export default function AccesoProfesional() {
                 <button
                   type="button"
                   className="rp-boton-alternar"
+                  aria-expanded={mostrarRegistro}
+                  aria-controls={mostrarRegistro ? 'registro-profesional' : undefined}
                   onClick={() => {
                     setMostrarRegistro(
                       (actual) => !actual,

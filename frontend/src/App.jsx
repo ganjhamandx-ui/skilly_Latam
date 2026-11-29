@@ -5,6 +5,7 @@ import { enfocarContenido, enfocarPrimerError } from './navegarContenido.mjs'
 import MarcaSkilly from './MarcaSkilly.jsx'
 import colaboracion from './colaboracion-skilly.jpg'
 import './App.css'
+import './SolicitudServicio.css'
 
 const API_SERVICIOS = '/api/marketplace/servicios/'
 
@@ -190,6 +191,8 @@ function App() {
   const devolverFocoAlCerrar = useRef(false)
   const busquedaRef = useRef(null)
   const formularioSolicitudRef = useRef(null)
+  const botonSolicitudRef = useRef(null)
+  const confirmacionSolicitudRef = useRef(null)
   const [errorSolicitud, setErrorSolicitud] = useState('')
   const [erroresSolicitud, setErroresSolicitud] = useState({})
   const [solicitudCreada, setSolicitudCreada] = useState(null)
@@ -382,9 +385,14 @@ function App() {
     if (erroresSolicitud[name]) setErroresSolicitud((actual) => ({ ...actual, [name]: '' }))
   }
 
+  function volverAlDetalle() {
+    setMostrarFormulario(false)
+    window.requestAnimationFrame(() => botonSolicitudRef.current?.focus())
+  }
+
   function mostrarErroresSolicitud(campos) {
     setErroresSolicitud(campos)
-    enfocarPrimerError(formularioSolicitudRef.current)
+    enfocarPrimerError(formularioSolicitudRef.current, { soloFueraDeVista: false })
   }
 
   const atributosSolicitud = (campo) => erroresSolicitud[campo]
@@ -486,6 +494,7 @@ function App() {
         estado: solicitud.estado || 'RECIBIDA',
       })
       setMostrarFormulario(false)
+      window.requestAnimationFrame(() => confirmacionSolicitudRef.current?.focus())
       // El único horario puede haberse ocupado: refrescar catálogo y detalle
       // inmediatamente, sin borrar la referencia entregada a la organización.
       setRecargar((anterior) => anterior + 1)
@@ -952,7 +961,7 @@ function App() {
 
       {modalVisible && (
         <div
-          className="modal-fondo"
+          className="sk-dialogo-fondo"
           onMouseDown={(evento) => {
             if (evento.target === evento.currentTarget) {
               cerrarDetalle()
@@ -960,33 +969,196 @@ function App() {
           }}
         >
           <section
-            className="modal-detalle"
+            className={mostrarFormulario ? "modal-detalle modal-detalle--solicitud sk-dialogo" : "modal-detalle sk-dialogo"}
             ref={modalPanelRef}
             tabIndex={-1}
             role="dialog"
             aria-modal="true"
             aria-labelledby="titulo-detalle"
           >
-            <button
-              className="modal-cerrar"
-              type="button"
-              data-dialogo-foco-inicial
-              disabled={enviandoSolicitud}
-              onClick={cerrarDetalle}
-              aria-label="Cerrar detalle"
-            >
-              ✕
-            </button>
+            <header className="sk-dialogo-cabecera">
+              <div>
+                <span className="sk-etiqueta">{mostrarFormulario ? "Contratación" : servicioActivo?.categoria?.nombre || "Marketplace"}</span>
+                <h2 id="titulo-detalle">
+                  {mostrarFormulario ? "Solicitar servicio a Skilly" : servicioActivo?.nombre ||
+                    (errorDetalle ? "No se pudo abrir el servicio" : "Cargando detalle")}
+                </h2>
+                {mostrarFormulario && <p>{servicioActivo?.nombre}</p>}
+              </div>
+              <button
+                className="sk-dialogo-cerrar"
+                type="button"
+                data-dialogo-foco-inicial
+                disabled={enviandoSolicitud}
+                onClick={cerrarDetalle}
+                aria-label={mostrarFormulario ? "Cerrar solicitud" : "Cerrar detalle"}
+              >
+                ✕
+              </button>
+            </header>
 
-            {cargandoDetalle ? (
+            {mostrarFormulario && servicioActivo ? (
+              <form className="formulario-solicitud" ref={formularioSolicitudRef} tabIndex={-1} onSubmit={enviarSolicitud}>
+                <div className="solicitud-desplazamiento">
+                  <div className="solicitud-distribucion">
+                    <div className="solicitud-campos">
+                      <fieldset className="solicitud-grupo">
+                        <legend>Organización</legend>
+                        <div className="formulario-dos-columnas">
+                          <label>
+                            Organización *
+                            <input name="nombre_organizacion" {...atributosSolicitud('nombre_organizacion')}
+                              value={datosSolicitud.nombre_organizacion}
+                              onChange={actualizarSolicitud}
+                              maxLength={180} required />
+                            {mostrarErrorSolicitud('nombre_organizacion')}
+                          </label>
+                          <label>
+                            RUT de la organización *
+                            <input name="rut" {...atributosSolicitud('rut')} value={datosSolicitud.rut}
+                              onChange={actualizarSolicitud}
+                              placeholder="Ej.: 12.345.678-5"
+                              maxLength={20} required />
+                            {mostrarErrorSolicitud('rut')}
+                          </label>
+                          <label>
+                            Rubro (opcional)
+                            <input name="rubro" {...atributosSolicitud('rubro')} value={datosSolicitud.rubro}
+                              onChange={actualizarSolicitud}
+                              maxLength={120} />
+                            {mostrarErrorSolicitud('rubro')}
+                          </label>
+                          <label>
+                            Sitio web (opcional)
+                            <input name="sitio_web" {...atributosSolicitud('sitio_web')}
+                              value={datosSolicitud.sitio_web}
+                              onChange={actualizarSolicitud}
+                              maxLength={255} />
+                            {mostrarErrorSolicitud('sitio_web')}
+                          </label>
+                        </div>
+                      </fieldset>
+                      <fieldset className="solicitud-grupo">
+                        <legend>Persona de contacto</legend>
+                        <div className="formulario-dos-columnas">
+                          <label>
+                            Nombre de contacto *
+                            <input name="nombre_contacto" {...atributosSolicitud('nombre_contacto')}
+                              value={datosSolicitud.nombre_contacto}
+                              onChange={actualizarSolicitud}
+                              maxLength={150} required />
+                            {mostrarErrorSolicitud('nombre_contacto')}
+                          </label>
+                          <label>
+                            Cargo (opcional)
+                            <input name="cargo_contacto" {...atributosSolicitud('cargo_contacto')}
+                              value={datosSolicitud.cargo_contacto}
+                              onChange={actualizarSolicitud}
+                              maxLength={120} />
+                            {mostrarErrorSolicitud('cargo_contacto')}
+                          </label>
+                          <label>
+                            Correo de contacto *
+                            <input type="email" name="correo_contacto" {...atributosSolicitud('correo_contacto')}
+                              value={datosSolicitud.correo_contacto}
+                              onChange={actualizarSolicitud}
+                              maxLength={150} required />
+                            {mostrarErrorSolicitud('correo_contacto')}
+                          </label>
+                          <label>
+                            Teléfono (opcional)
+                            <input type="tel" name="telefono_contacto" {...atributosSolicitud('telefono_contacto')}
+                              value={datosSolicitud.telefono_contacto}
+                              onChange={actualizarSolicitud}
+                              maxLength={30} />
+                            {mostrarErrorSolicitud('telefono_contacto')}
+                          </label>
+                        </div>
+                      </fieldset>
+                      <fieldset className="solicitud-grupo">
+                        <legend>Información de la solicitud</legend>
+                        <div className="formulario-dos-columnas solicitud-descripcion">
+                          <label>
+                            Objetivo de la solicitud *
+                            <input name="objetivo" {...atributosSolicitud('objetivo')} value={datosSolicitud.objetivo}
+                              onChange={actualizarSolicitud}
+                              maxLength={250} required />
+                            {mostrarErrorSolicitud('objetivo')}
+                          </label>
+                          <label>
+                            Describe lo que necesita tu empresa *
+                            <textarea name="descripcion_necesidad" {...atributosSolicitud('descripcion_necesidad')}
+                              value={datosSolicitud.descripcion_necesidad}
+                              onChange={actualizarSolicitud}
+                              rows={4} required />
+                            {mostrarErrorSolicitud('descripcion_necesidad')}
+                          </label>
+                          <label>
+                            Urgencia (opcional)
+                            <input name="urgencia" {...atributosSolicitud('urgencia')}
+                              value={datosSolicitud.urgencia}
+                              onChange={actualizarSolicitud}
+                              maxLength={20} />
+                            {mostrarErrorSolicitud('urgencia')}
+                          </label>
+                        </div>
+                      </fieldset>
+                    </div>
+                    <section className="solicitud-resumen" aria-labelledby="solicitud-condiciones">
+                      <h3 id="solicitud-condiciones">Horario y condiciones</h3>
+                      <label>
+                        Horario disponible *
+                        <select
+                          name="id_disponibilidad" {...atributosSolicitud('id_disponibilidad')}
+                          value={datosSolicitud.id_disponibilidad}
+                          onChange={actualizarSolicitud}
+                          required
+                        >
+                          <option value="">Selecciona un horario</option>
+                          {servicioActivo.disponibilidad.map((bloque) => (
+                            <option
+                              key={bloque.id_disponibilidad}
+                              value={bloque.id_disponibilidad}
+                            >
+                              {fechaBloqueChile(bloque.fecha)} - {horaBloqueChile(bloque.hora_inicio)} a {horaBloqueChile(bloque.hora_fin)}
+                            </option>
+                          ))}
+                        </select>
+                        {mostrarErrorSolicitud('id_disponibilidad')}
+                      </label>
+                      <dl className="solicitud-precio">
+                        <dt>Precio publicado de contratación</dt>
+                        <dd>{formatearPrecio(servicioActivo.referencia_precio)}</dd>
+                      </dl>
+                      <p className="solicitud-nota-precio">Precio aprobado por Skilly. No es editable por la organización.</p>
+                      <p className="aviso-solicitud">
+                        Al enviar, se registrará una solicitud real
+                        en Skilly y el bloque quedará reservado
+                        pendiente de pago. No se efectuará un cobro
+                        ni se confirmará la contratación.
+                      </p>
+                    </section>
+                  </div>
+                  {errorSolicitud && (
+                    <p className="error-solicitud" role="alert">
+                      {errorSolicitud}
+                    </p>
+                  )}
+                </div>
+                <footer className="solicitud-acciones">
+                  <button className="sk-boton sk-boton--secundario" type="button" onClick={volverAlDetalle} disabled={enviandoSolicitud}>Cancelar</button>
+                  <button className="sk-boton" type="submit" disabled={enviandoSolicitud}>
+                    {enviandoSolicitud ? 'Enviando solicitud…' : 'Enviar solicitud a Skilly'}
+                  </button>
+                </footer>
+              </form>
+            ) : cargandoDetalle ? (
               <div className="estado-catalogo" role="status">
                 <div className="indicador-carga" />
-                <h2 id="titulo-detalle">Cargando detalle</h2>
                 <p>Consultando la información del servicio.</p>
               </div>
             ) : errorDetalle ? (
               <div className="estado-catalogo" role="alert">
-                <h2 id="titulo-detalle">No se pudo abrir el servicio</h2>
                 <p>{errorDetalle}</p>
                 <button
                   type="button"
@@ -999,19 +1171,7 @@ function App() {
               </div>
             ) : servicioActivo && (
               <>
-                <div className="modal-encabezado">
-                  <span className="modal-icono">✦</span>
-                  <span>
-                    {servicioActivo.categoria?.nombre || 'Servicio'}
-                  </span>
-                </div>
-
-                <div className="modal-contenido">
-                  <span className="etiqueta-seccion">
-                    SERVICIO PUBLICADO
-                  </span>
-                  <h2 id="titulo-detalle">{servicioActivo.nombre}</h2>
-
+                <div className="modal-contenido sk-dialogo-cuerpo">
                   <p>{servicioActivo.descripcion}</p>
 
                   <div className="modal-dato">
@@ -1091,7 +1251,7 @@ function App() {
                   </div>
 
                   {solicitudCreada ? (
-                    <div className="solicitud-exito" role="status">
+                    <div className="solicitud-exito" role="status" ref={confirmacionSolicitudRef} tabIndex={-1}>
                       <h3>Solicitud recibida por Skilly</h3>
                       <p>
                         Tu solicitud fue registrada. Guarda esta referencia
@@ -1128,183 +1288,23 @@ function App() {
                             la solicitud.
                           </p>
                         </div>
-                      ) : !mostrarFormulario ? (
+                      ) : (
                         <button
                           type="button"
                           className="boton boton-primario modal-boton"
+                          ref={botonSolicitudRef}
                           onClick={() => {
                             setErroresSolicitud({})
                             setErrorSolicitud('')
                             setMostrarFormulario(true)
-                            window.requestAnimationFrame(() => enfocarContenido(formularioSolicitudRef.current))
+                            window.requestAnimationFrame(() => {
+                              if (modalPanelRef.current) modalPanelRef.current.scrollTop = 0
+                              formularioSolicitudRef.current?.focus({ preventScroll: true })
+                            })
                           }}
                         >
                           Solicitar este servicio
                         </button>
-                      ) : (
-                        <form
-                          className="formulario-solicitud"
-                          ref={formularioSolicitudRef}
-                          tabIndex={-1}
-                          data-destino-navegacion
-                          onSubmit={enviarSolicitud}
-                        >
-                          <h3>Solicitud de servicio</h3>
-                          <p>
-                            Completa los datos de tu organización.
-                            No necesitas crear una cuenta permanente.
-                          </p>
-
-                          <label>
-                            Horario disponible *
-                            <select
-                              name="id_disponibilidad" {...atributosSolicitud('id_disponibilidad')}
-                              value={datosSolicitud.id_disponibilidad}
-                              onChange={actualizarSolicitud}
-                              required
-                            >
-                              <option value="">Selecciona un horario</option>
-                              {servicioActivo.disponibilidad.map((bloque) => (
-                                <option
-                                  key={bloque.id_disponibilidad}
-                                  value={bloque.id_disponibilidad}
-                                >
-                                  {fechaBloqueChile(bloque.fecha)} - {horaBloqueChile(bloque.hora_inicio)} a {horaBloqueChile(bloque.hora_fin)}
-                                </option>
-                              ))}
-                            </select>
-                            {mostrarErrorSolicitud('id_disponibilidad')}
-                          </label>
-
-                          <div className="formulario-dos-columnas">
-                            <label>
-                              Organización *
-                              <input name="nombre_organizacion" {...atributosSolicitud('nombre_organizacion')}
-                                value={datosSolicitud.nombre_organizacion}
-                                onChange={actualizarSolicitud}
-                                maxLength={180} required />
-                              {mostrarErrorSolicitud('nombre_organizacion')}
-                            </label>
-                            <label>
-                              RUT de la organización *
-                              <input name="rut" {...atributosSolicitud('rut')} value={datosSolicitud.rut}
-                                onChange={actualizarSolicitud}
-                                placeholder="Ej.: 12.345.678-5"
-                                maxLength={20} required />
-                              {mostrarErrorSolicitud('rut')}
-                            </label>
-                            <label>
-                              Rubro (opcional)
-                              <input name="rubro" {...atributosSolicitud('rubro')} value={datosSolicitud.rubro}
-                                onChange={actualizarSolicitud}
-                                maxLength={120} />
-                              {mostrarErrorSolicitud('rubro')}
-                            </label>
-                            <label>
-                              Sitio web (opcional)
-                              <input name="sitio_web" {...atributosSolicitud('sitio_web')}
-                                value={datosSolicitud.sitio_web}
-                                onChange={actualizarSolicitud}
-                                maxLength={255} />
-                              {mostrarErrorSolicitud('sitio_web')}
-                            </label>
-                            <label>
-                              Nombre de contacto *
-                              <input name="nombre_contacto" {...atributosSolicitud('nombre_contacto')}
-                                value={datosSolicitud.nombre_contacto}
-                                onChange={actualizarSolicitud}
-                                maxLength={150} required />
-                              {mostrarErrorSolicitud('nombre_contacto')}
-                            </label>
-                            <label>
-                              Cargo (opcional)
-                              <input name="cargo_contacto" {...atributosSolicitud('cargo_contacto')}
-                                value={datosSolicitud.cargo_contacto}
-                                onChange={actualizarSolicitud}
-                                maxLength={120} />
-                              {mostrarErrorSolicitud('cargo_contacto')}
-                            </label>
-                            <label>
-                              Correo de contacto *
-                              <input type="email" name="correo_contacto" {...atributosSolicitud('correo_contacto')}
-                                value={datosSolicitud.correo_contacto}
-                                onChange={actualizarSolicitud}
-                                maxLength={150} required />
-                              {mostrarErrorSolicitud('correo_contacto')}
-                            </label>
-                            <label>
-                              Teléfono (opcional)
-                              <input type="tel" name="telefono_contacto" {...atributosSolicitud('telefono_contacto')}
-                                value={datosSolicitud.telefono_contacto}
-                                onChange={actualizarSolicitud}
-                                maxLength={30} />
-                              {mostrarErrorSolicitud('telefono_contacto')}
-                            </label>
-                          </div>
-
-                          <label>
-                            Objetivo de la solicitud *
-                            <input name="objetivo" {...atributosSolicitud('objetivo')} value={datosSolicitud.objetivo}
-                              onChange={actualizarSolicitud}
-                              maxLength={250} required />
-                            {mostrarErrorSolicitud('objetivo')}
-                          </label>
-                          <label>
-                            Describe lo que necesita tu empresa *
-                            <textarea name="descripcion_necesidad" {...atributosSolicitud('descripcion_necesidad')}
-                              value={datosSolicitud.descripcion_necesidad}
-                              onChange={actualizarSolicitud}
-                              rows={4} required />
-                            {mostrarErrorSolicitud('descripcion_necesidad')}
-                          </label>
-                          <div className="formulario-dos-columnas">
-                            <div>
-                              <strong>Precio publicado de contratación</strong>
-                              <p>{formatearPrecio(servicioActivo.referencia_precio)}</p>
-                              <small>Precio aprobado por Skilly. No es editable por la organización.</small>
-                            </div>
-                            <label>
-                              Urgencia (opcional)
-                              <input name="urgencia" {...atributosSolicitud('urgencia')}
-                                value={datosSolicitud.urgencia}
-                                onChange={actualizarSolicitud}
-                                maxLength={20} />
-                              {mostrarErrorSolicitud('urgencia')}
-                            </label>
-                          </div>
-
-                          {errorSolicitud && (
-                            <p className="error-solicitud" role="alert">
-                              {errorSolicitud}
-                            </p>
-                          )}
-
-                          <p className="aviso-solicitud">
-                            Al enviar, se registrará una solicitud real
-                            en Skilly y el bloque quedará reservado
-                            pendiente de pago. No se efectuará un cobro
-                            ni se confirmará la contratación.
-                          </p>
-
-                          <button
-                            className="boton boton-primario modal-boton"
-                            type="submit"
-                            disabled={enviandoSolicitud}
-                          >
-                            {enviandoSolicitud
-                              ? 'Enviando solicitud...'
-                              : 'Enviar solicitud a Skilly'}
-                          </button>
-
-                          <button
-                            className="boton-cancelar-solicitud"
-                            type="button"
-                            onClick={() => setMostrarFormulario(false)}
-                            disabled={enviandoSolicitud}
-                          >
-                            Cancelar
-                          </button>
-                        </form>
                       )}
                     </>
                   )}
@@ -1319,7 +1319,7 @@ function App() {
 
                   <button
                     type="button"
-                    className="boton boton-primario modal-boton"
+                    className="sk-boton sk-boton--secundario modal-boton"
                     disabled={enviandoSolicitud}
                     onClick={cerrarDetalle}
                   >

@@ -12,11 +12,11 @@
 
 .boton { display: inline-flex; align-items: center; justify-content: center; min-height: var(--sk-control); gap: 12px; border: 1px solid transparent; border-radius: var(--sk-radio-control); padding: 11px 17px; font-size: .875rem; line-height: 1.35; font-weight: 700; text-align: center; transition: background-color var(--sk-transicion), border-color var(--sk-transicion), box-shadow var(--sk-transicion); }
 .boton-oscuro { background: var(--sk-noche); color: #fff; }
-.boton-oscuro:hover:not(:disabled) { background: #27364f; }
+.boton-oscuro:hover:not(:disabled) { background: var(--sk-noche-hover); }
 .boton-primario { background: var(--sk-primario); color: #fff; }
 .boton-primario:hover:not(:disabled) { background: var(--sk-primario-hover); }
 
-.hero-section { background: radial-gradient(ellipse at 93% 17%, #e9f3ff 0, transparent 55%), linear-gradient(180deg, #fcfdff, #fff 90%); padding: clamp(42px, 6vw, 92px) 0 clamp(48px, 6vw, 90px); }
+.hero-section { background: linear-gradient(180deg, var(--sk-fondo), var(--sk-superficie)); padding: clamp(42px, 6vw, 92px) 0 clamp(48px, 6vw, 90px); }
 .hero-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.04fr); align-items: center; gap: clamp(24px, 5vw, 76px); }
 .hero-etiqueta { display: inline-flex; align-items: center; gap: 8px; letter-spacing: .095em; }
 .hero-etiqueta::before { content: ""; width: 16px; height: 2px; background: var(--sk-verde); flex: none; }
@@ -164,7 +164,7 @@
 }
 
 .servicio-card { min-width: 0; background: var(--sk-superficie); border: 1px solid var(--sk-borde); border-radius: var(--sk-radio-panel); box-shadow: var(--sk-sombra-panel); transition: border-color var(--sk-transicion), box-shadow var(--sk-transicion); }
-.servicio-card:hover, .servicio-card:focus-within { border-color: #a5baf6; box-shadow: 0 18px 32px -23px #1e40af72; }
+.servicio-card:hover, .servicio-card:focus-within { border-color: var(--sk-primario); box-shadow: var(--sk-sombra-panel); }
 
 .servicio-cuerpo { height: 100%; display: flex; flex-direction: column; align-items: start; gap: 14px; padding: var(--sk-espacio-5); }
 .servicio-cuerpo h3 { color: var(--sk-texto); font-size: 1.21875rem; line-height: 1.35; letter-spacing: -.025em; margin: 2px 0 0; overflow-wrap: anywhere; }
@@ -266,7 +266,7 @@
 
 .profesionales-panel {
   min-height: unset;
-  background: radial-gradient(ellipse at 95% 0, #30488b, transparent 75%), var(--sk-noche);
+  background: var(--sk-noche);
   border-radius: var(--sk-radio-destacado);
   color: white;
   display: flex;
@@ -287,7 +287,7 @@
 }
 
 .etiqueta-clara {
-  color: #a9e3de;
+  color: var(--sk-jade-claro);
   font-size: .75rem;
   letter-spacing: 1.5px;
   font-weight: 800;
@@ -303,7 +303,7 @@
 .profesionales-contenido p {
   font-size: .9375rem;
   line-height: 1.65;
-  color: #dce5f9;
+  color: var(--sk-texto-inverso-suave);
   margin: 0;
 }
 
@@ -311,12 +311,12 @@
   display: inline-flex;
   margin-top: 0;
   color: var(--sk-noche);
-  border: 1px solid #dbe6ff;
+  border: 1px solid var(--sk-primario-suave);
   padding: 11px 16px;
   border-radius: var(--sk-radio-control);
   font-size: .875rem;
   font-weight: 700;
-  background: #dbe6ff;
+  background: var(--sk-primario-suave);
 }
 
 .footer {
@@ -345,71 +345,9 @@
   text-align: right;
 }
 
-.modal-fondo {
-  position: fixed;
-  z-index: var(--sk-capa-dialogo);
-  inset: 0;
-  background: var(--sk-velo);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 20px;
-  overflow: auto;
-}
-
-.modal-detalle {
-  width: min(600px, 100%);
-  max-height: min(90dvh, 900px);
-  overflow-y: auto;
-  background: #fff;
-  border-radius: var(--sk-radio-destacado);
-  position: relative;
-  box-shadow: var(--sk-sombra-dialogo);
-}
-
-.modal-cerrar {
-  position: absolute;
-  z-index: 2;
-  right: 17px;
-  top: 17px;
-  border: none;
-  background: #ffffffee;
-  color: var(--sk-texto-secundario);
-  border-radius: 10px;
-  width: 38px;
-  height: 38px;
-  font-size: 16px;
-}
-
-.modal-encabezado {
-  height: 100px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 18px;
-  font-weight: 800;
-  background: linear-gradient(110deg, var(--sk-primario-suave), var(--sk-verde-suave));
-  color: var(--sk-noche);
-}
-
-.modal-icono {
-  font-size: 34px;
-}
-
-.modal-contenido {
-  padding: 35px;
-}
-
-.modal-contenido h2 {
-  color: var(--sk-texto);
-  font-size: 27px;
-  line-height: 1.3;
-  margin: 0 0 13px;
-}
-
 .modal-contenido > p {
   color: var(--sk-texto-secundario);
-  font-size: 14px;
+  font-size: 1rem;
   line-height: 1.8;
 }
 
@@ -421,11 +359,11 @@
   border-bottom: 1px solid var(--sk-borde);
   padding: 17px 0;
   margin: 23px 0;
-  font-size: 13px;
+  font-size: .925rem;
 }
 
 .modal-dato span {
-  color: #6c8981;
+  color: var(--sk-texto-secundario);
 }
 
 .modal-contenido h3 {
@@ -435,14 +373,14 @@
 
 .modal-contenido ul {
   padding-left: 21px;
-  color: #728981;
+  color: var(--sk-texto-secundario);
   font-size: 13px;
   line-height: 2.2;
 }
 
 .modal-aviso {
-  background: #f5f6f1;
-  color: #7b8a83;
+  background: var(--sk-fondo);
+  color: var(--sk-texto-secundario);
   font-size: 12px;
   line-height: 1.7;
   padding: 15px;
@@ -484,7 +422,6 @@
   .barra-busqueda input { width: calc(100% - 45px); flex: auto; }
   .buscar-boton { width: 100%; }
   .resultados-cabecera span { display: none; }
-  .modal-contenido { padding: 22px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -684,66 +621,13 @@
 }
 
 
-/* Formulario empresarial Skilly - Paso 80D */
-.formulario-solicitud {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-  border: 1px solid #dce8e2;
-  background: #f9fbf8;
-  padding: 22px;
-  border-radius: 15px;
-  margin-top: 20px;
-}
-
-.formulario-solicitud h3 {
-  margin: 0;
-  font-size: 19px;
-  color: #285456;
-}
-
-.formulario-solicitud > p {
-  font-size: 12px;
-  line-height: 1.8;
-  color: #738982;
-  margin: 0;
-}
-
-.formulario-solicitud label {
-  display: flex;
-  flex-direction: column;
-  gap: 7px;
-  color: #3d5d56;
-  font-size: 12px;
-  font-weight: 700;
-}
-
-.formulario-solicitud input,
-.formulario-solicitud select,
-.formulario-solicitud textarea {
-  width: 100%;
-  min-width: 0;
-  padding: 12px;
-  border: 1px solid #d5e3dd;
-  border-radius: 9px;
-  background: white;
-  color: #293e3d;
-  font-size: 13px;
-}
-
-.formulario-dos-columnas {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 15px;
-}
-
 .solicitud-sin-horarios {
   margin-top: 20px;
   padding: 18px;
-  background: #f8f0e6;
-  border: 1px solid #e9d5b9;
+  background: var(--sk-advertencia-fondo);
+  border: 1px solid var(--sk-borde);
   border-radius: 12px;
-  color: #836236;
+  color: var(--sk-advertencia);
 }
 
 .solicitud-sin-horarios strong {
@@ -757,46 +641,17 @@
   font-size: 12px;
 }
 
-.formulario-solicitud .error-solicitud {
-  color: #9a302e;
-  background: #fff0ee;
-  border: 1px solid #efcbc5;
-  border-radius: 8px;
-  padding: 12px;
-  overflow-wrap: anywhere;
-}
-
-.formulario-solicitud .error-solicitud-campo {
-  color: #922a29;
-  overflow-wrap: anywhere;
-}
-
-.formulario-solicitud .aviso-solicitud {
-  padding: 14px;
-  background: var(--sk-fondo-secundario);
-  border-radius: 9px;
-  color: #527268;
-}
-
-.boton-cancelar-solicitud {
-  background: transparent;
-  border: 0;
-  padding: 11px;
-  color: #53716b;
-  font-weight: 700;
-}
-
 .solicitud-exito {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
   gap: 12px;
   background: var(--sk-fondo-secundario);
-  border: 1px solid #cce8d5;
+  border: 1px solid var(--sk-borde);
   border-radius: 13px;
   padding: 20px;
   margin-top: 20px;
-  color: #2e7355;
+  color: var(--sk-exito);
 }
 
 .solicitud-exito h3,
@@ -819,16 +674,6 @@
   padding: 13px;
   border-radius: 8px;
   user-select: all;
-}
-
-@media (max-width: 600px) {
-  .formulario-dos-columnas {
-    grid-template-columns: 1fr;
-  }
-
-  .formulario-solicitud {
-    padding: 15px;
-  }
 }
 
 .barra-busqueda:focus-within { outline: 2px solid var(--sk-foco); outline-offset: 2px; }

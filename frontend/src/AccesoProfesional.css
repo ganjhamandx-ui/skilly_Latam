@@ -54,7 +54,7 @@
   justify-content: center;
   min-height: 430px;
   color: #fff;
-  background: radial-gradient(ellipse at 100% 0, #2855a7, transparent 58%), linear-gradient(143deg, #0f172a, #152955 70%, #115e59);
+  background: var(--sk-noche);
   border-radius: var(--sk-radio-destacado);
 }
 
