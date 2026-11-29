@@ -1,5 +1,6 @@
 import { mensajeApi as mensajeDeApi, mensajeExcepcion } from './mensajesApi.mjs'
 import { enfocarContenido } from './navegarContenido.mjs'
+import MarcaSkilly from './MarcaSkilly.jsx'
 
 import { useState } from 'react'
 import './Seguimiento.css'
@@ -595,25 +596,7 @@ function Seguimiento() {
   return (
     <div className="sg-pagina">
       <header className="sg-cabecera">
-        <a href="/" className="sg-marca">
-          <svg
-            width="25"
-            height="25"
-            viewBox="0 0 24 24"
-            fill="none"
-            aria-hidden="true"
-            style={{
-              verticalAlign: 'middle',
-              marginRight: 9,
-            }}
-          >
-            <path
-              d="M12 1L14.7 9.3L23 12L14.7 14.7L12 23L9.3 14.7L1 12L9.3 9.3L12 1Z"
-              fill="#447D69"
-            />
-          </svg>
-          SKILLY
-        </a>
+        <MarcaSkilly />
 
         <a href="/#marketplace" className="sg-volver">
           Volver al marketplace
@@ -636,8 +619,8 @@ function Seguimiento() {
 
       <main className="sg-contenido">
         <div className="sg-intro">
-          <span className="sg-etiqueta">
-            SKILLY LATAM
+          <span className="sg-etiqueta sk-etiqueta">
+            Seguimiento privado
           </span>
 
           <h1>Seguimiento de solicitudes</h1>
@@ -649,7 +632,7 @@ function Seguimiento() {
           </p>
         </div>
 
-        <section className="sg-tarjeta">
+        <section className="sg-tarjeta sg-buscar sk-panel">
           <h2>Buscar una solicitud</h2>
 
           <form onSubmit={consultar}>
@@ -672,7 +655,7 @@ function Seguimiento() {
                 required
               />
 
-              <button
+              <button className="sk-boton"
                 type="submit"
                 disabled={cargando}
               >
@@ -695,10 +678,10 @@ function Seguimiento() {
 
         {solicitud && (
           <nav className="sg-navegacion-resumen" aria-label="Secciones del seguimiento">
-            <a href="#sg-solicitud">01 · Solicitud</a>
-            <a href="#sg-servicio">02 · Servicio</a>
-            <a href="#sg-ayuda">03 · Ayuda y opinión</a>
-            <a href="#sg-pago">04 · Pago</a>
+            <a href="#sg-solicitud">Solicitud</a>
+            <a href="#sg-servicio">Servicio</a>
+            <a href="#sg-pago">Pago</a>
+            <a href="#sg-ayuda">Ayuda y opinión</a>
           </nav>
         )}
 

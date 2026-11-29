@@ -1,30 +1,30 @@
 /* SKILLY E3 - Unificacion visual del modulo de reagendamientos.
    Alcance exclusivo: estilos .rea-*; sin afectar componentes ni procesos.
    Paleta del proyecto: verde institucional, blancos y fondos neutros suaves. */
-.rea-panel { margin: 1.25rem 0; padding: 1.25rem; border: 1px solid #dce8e0; background: #ffffff; border-radius: 14px; color: #203a38; }
-.rea-panel h2, .rea-panel h3 { margin: 0; color: #224642; }
-.rea-panel p { line-height: 1.5; color: #52675b; }
+.rea-panel { margin: 1.25rem 0; padding: 1.25rem; border: 1px solid var(--sk-borde); background: var(--sk-superficie); border-radius: var(--sk-radio-panel); color: var(--sk-texto); box-shadow: var(--sk-sombra-panel); }
+.rea-panel h2, .rea-panel h3 { margin: 0; color: var(--sk-texto); }
+.rea-panel p { line-height: 1.5; color: var(--sk-texto-secundario); }
 .rea-titulo { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .8rem; margin-bottom: .8rem; }
-.rea-estado, .rea-caso { border: 1px solid #dce8e0; border-radius: 10px; padding: 1rem; margin: 1rem 0; background: #f7faf7; }
+.rea-estado, .rea-caso { border: 1px solid var(--sk-borde); border-radius: 10px; padding: 1rem; margin: 1rem 0; background: var(--sk-fondo-secundario); }
 .rea-estado { margin: 0; }
 .rea-estado p { margin: .45rem 0; }
 .rea-panel label { display: flex; flex-direction: column; gap: .35rem; margin: .75rem 0; font-weight: 600; color: #395b51; }
-.rea-panel input, .rea-panel select, .rea-panel textarea { padding: .7rem; border: 1px solid #cbdad1; border-radius: 7px; background: #ffffff; color: #243f3b; width: 100%; box-sizing: border-box; font: inherit; }
-.rea-panel button { cursor: pointer; border: 1px solid #285d55; border-radius: 7px; background: #285d55; color: #ffffff; font: inherit; padding: .55rem .85rem; margin: .3rem .35rem .3rem 0; }
-.rea-panel button:hover:not(:disabled) { background: #224d45; border-color: #224d45; }
-.rea-panel .rea-titulo button { border-color: #b9ccc3; background: #ffffff; color: #285d55; }
-.rea-panel .rea-titulo button:hover:not(:disabled) { background: #edf5ef; border-color: #83aa95; }
-.rea-panel button:focus-visible, .rea-panel input:focus-visible, .rea-panel select:focus-visible, .rea-panel textarea:focus-visible { outline: 2px solid #40856d; outline-offset: 2px; }
+.rea-panel input, .rea-panel select, .rea-panel textarea { padding: .7rem; border: 1px solid var(--sk-borde-control); border-radius: 7px; background: #ffffff; color: var(--sk-texto); width: 100%; box-sizing: border-box; font: inherit; }
+.rea-panel button { cursor: pointer; border: 1px solid var(--sk-primario); border-radius: var(--sk-radio-control); background: var(--sk-primario); color: #fff; font: inherit; padding: .55rem .85rem; margin: .3rem .35rem .3rem 0; }
+.rea-panel button:hover:not(:disabled) { background: var(--sk-primario-hover); border-color: var(--sk-primario-hover); }
+.rea-panel .rea-titulo button { border-color: #b9ccc3; background: var(--sk-superficie); color: var(--sk-primario); border: 1px solid var(--sk-borde-control); border-radius: var(--sk-radio-control); }
+.rea-panel .rea-titulo button:hover:not(:disabled) { background: var(--sk-fondo-secundario); border-color: #83aa95; }
+.rea-panel button:focus-visible, .rea-panel input:focus-visible, .rea-panel select:focus-visible, .rea-panel textarea:focus-visible { outline: 2px solid var(--sk-foco); outline-offset: 2px; }
 .rea-panel button:disabled { opacity: .55; cursor: not-allowed; }
 .rea-controles { margin-top: .75rem; }
 .rea-estado details { margin-top: .6rem; }
 .rea-estado ol { padding-left: 1.4rem; }
-.rea-panel .rea-exito { color: #276247; }
-.rea-panel .rea-error { color: #913b36; }
+.rea-panel .rea-exito { color: var(--sk-exito); }
+.rea-panel .rea-error { color: var(--sk-error); }
 @media(max-width:650px) { .rea-panel { padding: .85rem; } }
 
 /* Avisos coherentes con restricciones de agenda; sin sustituir el estado del backend. */
-.rea-panel .rea-advertencia { border-left: 3px solid #a47a38; background: #faf6ec; color: #71562d; padding: .75rem .9rem; border-radius: 5px; }
+.rea-panel .rea-advertencia { border-left: 3px solid #a47a38; background: #faf6ec; color: var(--sk-advertencia); padding: .75rem .9rem; border-radius: 5px; }
 .rea-cierre { margin-top: .85rem; padding: .6rem .2rem; }
 .rea-cierre summary { cursor: pointer; font-weight: 600; color: #395b51; }
 
@@ -44,21 +44,21 @@
   max-height: calc(100vh - 2rem);
   overflow: auto;
   padding: 1.35rem;
-  border: 1px solid #c6d8ce;
-  border-radius: 14px;
-  background: #ffffff;
-  box-shadow: 0 18px 48px rgb(14 44 36 / 28%);
+  border: 1px solid var(--sk-borde);
+  border-radius: var(--sk-radio-panel);
+  background: var(--sk-superficie);
+  box-shadow: var(--sk-sombra-dialogo);
 }
 .rea-modal h3 { margin: 0 0 .8rem; color: #224642; }
-.rea-modal p { color: #425e55; line-height: 1.55; }
-.rea-panel .rea-secundario { background: #ffffff; color: #285d55; }
-.rea-panel .rea-secundario:hover:not(:disabled) { background: #edf5ef; }
+.rea-modal p { color: var(--sk-texto-secundario); line-height: 1.55; }
+.rea-panel .rea-secundario { background: var(--sk-superficie); color: var(--sk-primario); border: 1px solid var(--sk-borde-control); border-radius: var(--sk-radio-control); }
+.rea-panel .rea-secundario:hover:not(:disabled) { background: var(--sk-fondo-secundario); }
 
 /* Selección de múltiples bloques existentes o nuevos. */
 .rea-alternativas {
   margin: 1rem 0;
   padding: 1rem;
-  border: 1px solid #cbdad1;
+  border: 1px solid var(--sk-borde);
   border-radius: 10px;
 }
 .rea-alternativas legend { padding: 0 .35rem; font-weight: 700; color: #2d554c; }
@@ -86,7 +86,7 @@
   margin: .75rem 0;
   padding: .75rem;
   border-radius: 8px;
-  background: #f4f8f5;
+  background: var(--sk-fondo-secundario);
 }
 .rea-bloque-nuevo label { margin: 0; }
 .rea-bloque-nuevo button { margin-bottom: 0; }
