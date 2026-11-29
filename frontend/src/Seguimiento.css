@@ -41,7 +41,7 @@
   flex-direction: column;
   justify-content: center;
   min-height: 236px;
-  background: radial-gradient(ellipse at 94% 5%, #2c54a1, transparent 58%), linear-gradient(120deg, #0f172a, #18315b);
+  background: var(--sk-noche);
   border-radius: var(--sk-radio-destacado);
 }
 

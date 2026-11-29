@@ -14,7 +14,7 @@
 .bancos-root button { border: 1px solid var(--sk-borde-control); background: var(--sk-superficie); color: var(--sk-primario); border-radius: var(--sk-radio-control); padding: 10px 14px; font: inherit; font-weight: 600; cursor: pointer; }
 .bancos-root button:disabled { opacity: .5; cursor: default; }
 .bancos-form .bancos-acciones > button:first-child { background: var(--sk-primario); border-color: var(--sk-primario); color: #fff; border-radius: var(--sk-radio-control); }
-.bancos-cuenta { padding: 22px 0; border-top: 1px solid #e6eae7; overflow-wrap: anywhere; }
+.bancos-cuenta { padding: var(--sk-espacio-5) 0; border-top: 1px solid var(--sk-borde); overflow-wrap: anywhere; }
 .bancos-cuenta h3 { font-size: 18px; color: var(--sk-texto); }
 .bancos-cuenta p { color: var(--sk-texto-secundario); }
 .bancos-titulo { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }

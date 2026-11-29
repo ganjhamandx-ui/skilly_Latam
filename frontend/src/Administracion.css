@@ -24,7 +24,7 @@
 .adm-panel h2{margin:8px 0 20px;font-size:23px;letter-spacing:-.02em}
 .adm-pestanas{display:flex;gap:9px;flex-wrap:wrap;margin:16px 0 22px}
 .adm-pestanas button{border:1px solid var(--sk-borde);background:var(--sk-fondo);color:var(--sk-texto-secundario);border-radius:999px;padding:11px 16px;cursor:pointer;font-weight:700}
-.adm-pestanas button.activa{background:var(--sk-primario-suave);color:var(--sk-primario-hover);border-color:#afc2ff}
+.adm-pestanas button.activa{background:var(--sk-primario-suave);color:var(--sk-primario-hover);border-color:var(--sk-primario)}
 .adm-busqueda{width:100%;box-sizing:border-box;border:1px solid var(--sk-borde-control);border-radius:var(--sk-radio-control);background:var(--sk-superficie);color:var(--sk-texto);padding:15px;font:inherit;margin-bottom:20px}
 .adm-lista{display:grid;gap:11px}
 .adm-item{display:flex;justify-content:space-between;align-items:center;gap:16px;text-align:left;background:var(--sk-superficie);border:1px solid var(--sk-borde);border-radius:var(--sk-radio-panel);padding:19px;cursor:pointer;color:inherit}
@@ -39,8 +39,8 @@
 .adm-detalle h3{margin:22px 0 7px}
 .adm-detalle p{line-height:1.65}
 .adm-nota{background:var(--sk-info-fondo);border:1px solid var(--sk-borde);border-radius:12px;padding:16px;color:var(--sk-info);line-height:1.6}
-.adm-error{padding:16px;border-radius:12px;margin:20px 0;background:var(--sk-error-fondo);color:var(--sk-error);border:1px solid #edc5bd;border-left:4px solid #a34237}
-.adm-aviso{padding:16px;border-radius:12px;margin:20px 0;background:#ecf5ee;color:var(--sk-exito);border:1px solid #c5dfca;border-left:4px solid #3b7b4f}
+.adm-error{padding:16px;border-radius:var(--sk-radio-control);margin:20px 0;background:var(--sk-error-fondo);color:var(--sk-error);border-inline-start:4px solid var(--sk-error)}
+.adm-aviso{padding:16px;border-radius:var(--sk-radio-control);margin:20px 0;background:var(--sk-exito-fondo);color:var(--sk-exito);border-inline-start:4px solid var(--sk-exito)}
 .adm-vacio{padding:32px;text-align:center;color:var(--sk-texto-secundario);line-height:1.6;background:var(--sk-fondo);border-radius:var(--sk-radio-panel)}
 .adm-coordinacion .adm-accion {
   display: inline-flex;

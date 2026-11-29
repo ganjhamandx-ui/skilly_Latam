@@ -2,7 +2,7 @@ import MarcaSkilly from './MarcaSkilly.jsx'
 import { mensajeExcepcion, mensajeApi } from './mensajesApi.mjs'
 
 import { useEffect, useState } from 'react'
-import { createPortal } from 'react-dom'
+import VentanaSkilly from './VentanaSkilly.jsx'
 import AdminNavegacion from './AdminNavegacion.jsx'
 import './Administracion.css'
 
@@ -197,33 +197,6 @@ export default function RetroalimentacionAdministracion() {
       vigente = false
     }
   }, [idSeleccionado, versionDetalle])
-
-  // Bloqueo del desplazamiento al abrir una ventana.
-  useEffect(() => {
-    // Mantiene el fondo inmóvil durante la apertura del detalle.
-    if (idSeleccionado === null) return undefined
-
-    const anterior = document.body.style.overflow
-    document.body.style.overflow = 'hidden'
-
-    /**
-     * Cierra el detalle con Escape cuando no se está guardando una recomendación.
-     * @param {KeyboardEvent} evento Pulsación recibida por el documento.
-     * @returns {void}
-     */
-    function alPresionar(evento) {
-      if (evento.key === 'Escape' && !guardando) {
-        setIdSeleccionado(null)
-      }
-    }
-
-    document.addEventListener('keydown', alPresionar)
-
-    return () => {
-      document.body.style.overflow = anterior
-      document.removeEventListener('keydown', alPresionar)
-    }
-  }, [idSeleccionado, guardando])
 
   /**
    * Solicita una nueva lectura de la bandeja conservando la búsqueda local.
@@ -651,132 +624,131 @@ export default function RetroalimentacionAdministracion() {
         </section>
       </main>
 
-      {idSeleccionado !== null && createPortal(
-        <div
-          role="presentation"
-          onMouseDown={(evento) => {
-            if (
-              evento.target === evento.currentTarget
-            ) {
-              cerrar()
-            }
-          }}
-          style={{
-            position: 'fixed',
-            inset: 0,
-            zIndex: 2100,
-            background: 'rgba(11,30,25,.75)',
-            display: 'grid',
-            placeItems: 'center',
-            padding: 18,
-          }}
-        >
-          <section
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="feedback-titulo"
-            style={{
-              width: 'min(760px, 100%)',
-              maxHeight: '88vh',
-              overflowY: 'auto',
-              background: '#fff',
-              color: 'var(--sk-texto-secundario)',
-              borderRadius: 22,
-              padding: 26,
-            }}
-          >
-            <div className="adm-panel-header">
-              <h2 id="feedback-titulo">
-                Retroalimentación #{idSeleccionado}
-              </h2>
+      <VentanaSkilly abierta={idSeleccionado !== null} titulo={`Retroalimentación #${idSeleccionado}`}
+        seccion="Administración" onCerrar={cerrar} bloqueado={guardando}>
+        {cargandoDetalle && (
+          <p role="status">
+            Actualizando detalle…
+          </p>
+        )}
 
-              <button
-                type="button"
-                className="adm-secundario"
-                onClick={cerrar}
-                disabled={guardando}
-              >
-                ✕ Cerrar
-              </button>
+        {errorDetalle && (
+          <p
+            className="adm-error"
+            role="alert"
+          >
+            {errorDetalle}
+          </p>
+        )}
+
+        {avisoDetalle && (
+          <p
+            className="adm-aviso"
+            role="status"
+          >
+            {avisoDetalle}
+          </p>
+        )}
+
+        {feedbackActual && (
+          <>
+            <div className="adm-datos">
+              <div>
+                <small>Estado</small>
+                <strong>
+                  {feedbackActual.estado}
+                </strong>
+              </div>
+
+              <div>
+                <small>Visibilidad</small>
+                <strong>
+                  {feedbackActual.visibilidad}
+                </strong>
+              </div>
+
+              <div>
+                <small>Prestación</small>
+                <strong>
+                  #{feedbackActual.id_prestacion}
+                </strong>
+              </div>
+
+              <div>
+                <small>Profesional</small>
+                <strong>
+                  #
+                  {detalle.profesional?.id_profesional ?? '—'}
+                </strong>
+              </div>
+
+              <div>
+                <small>Contacto empresarial</small>
+                <strong>
+                  #{feedbackActual.id_contacto}
+                </strong>
+              </div>
+
+              <div>
+                <small>Fecha de registro</small>
+                <strong>
+                  {fecha(
+                    feedbackActual.fecha_registro,
+                  )}
+                </strong>
+              </div>
             </div>
 
-            {cargandoDetalle && (
-              <p role="status">
-                Actualizando detalle…
-              </p>
-            )}
+            <div className="adm-detalle">
+              <h3>
+                Comentario privado de la empresa
+              </h3>
 
-            {errorDetalle && (
               <p
-                className="adm-error"
-                role="alert"
+                style={{
+                  whiteSpace: 'pre-wrap',
+                  overflowWrap: 'anywhere',
+                }}
               >
-                {errorDetalle}
+                {feedbackActual.contenido}
               </p>
-            )}
+            </div>
 
-            {avisoDetalle && (
-              <p
-                className="adm-aviso"
-                role="status"
-              >
-                {avisoDetalle}
-              </p>
-            )}
+            <div className="adm-nota">
+              Este comentario se mantiene privado
+              para Skilly. Crear una recomendación
+              no la comunica automáticamente.
+            </div>
 
-            {feedbackActual && (
-              <>
-                <div className="adm-datos">
-                  <div>
-                    <small>Estado</small>
+            <div className="adm-detalle">
+              <h3>
+                Recomendaciones de desarrollo
+                {' ('}{recomendaciones.length}{')'}
+              </h3>
+
+              {recomendaciones.length === 0 && (
+                <p>
+                  No hay recomendaciones asociadas todavía.
+                </p>
+              )}
+
+              {recomendaciones.map((recomendacion) => (
+                <article
+                  className="adm-nota"
+                  key={recomendacion.id_recomendacion}
+                  style={{ marginTop: 14 }}
+                >
+                  <div className="adm-panel-header">
                     <strong>
-                      {feedbackActual.estado}
+                      #{recomendacion.id_recomendacion}
+                      {' — '}
+                      {recomendacion.titulo}
                     </strong>
-                  </div>
 
-                  <div>
-                    <small>Visibilidad</small>
-                    <strong>
-                      {feedbackActual.visibilidad}
-                    </strong>
+                    <span className="adm-estado">
+                      {recomendacion.estado}
+                    </span>
                   </div>
-
-                  <div>
-                    <small>Prestación</small>
-                    <strong>
-                      #{feedbackActual.id_prestacion}
-                    </strong>
-                  </div>
-
-                  <div>
-                    <small>Profesional</small>
-                    <strong>
-                      #
-                      {detalle.profesional?.id_profesional ?? '—'}
-                    </strong>
-                  </div>
-
-                  <div>
-                    <small>Contacto empresarial</small>
-                    <strong>
-                      #{feedbackActual.id_contacto}
-                    </strong>
-                  </div>
-
-                  <div>
-                    <small>Fecha de registro</small>
-                    <strong>
-                      {fecha(
-                        feedbackActual.fecha_registro,
-                      )}
-                    </strong>
-                  </div>
-                </div>
-
-                <div className="adm-detalle">
-                  <h3>
-                    Comentario privado de la empresa
-                  </h3>
 
                   <p
                     style={{
@@ -784,200 +756,151 @@ export default function RetroalimentacionAdministracion() {
                       overflowWrap: 'anywhere',
                     }}
                   >
-                    {feedbackActual.contenido}
+                    {recomendacion.descripcion}
                   </p>
-                </div>
 
-                <div className="adm-nota">
-                  Este comentario se mantiene privado
-                  para Skilly. Crear una recomendación
-                  no la comunica automáticamente.
-                </div>
+                  <small>
+                    Creación:{' '}
+                    {fecha(recomendacion.fecha_creacion)}
 
-                <div className="adm-detalle">
-                  <h3>
-                    Recomendaciones de desarrollo
-                    {' ('}{recomendaciones.length}{')'}
-                  </h3>
-
-                  {recomendaciones.length === 0 && (
-                    <p>
-                      No hay recomendaciones asociadas todavía.
-                    </p>
-                  )}
-
-                  {recomendaciones.map((recomendacion) => (
-                    <article
-                      className="adm-nota"
-                      key={recomendacion.id_recomendacion}
-                      style={{ marginTop: 14 }}
-                    >
-                      <div className="adm-panel-header">
-                        <strong>
-                          #{recomendacion.id_recomendacion}
-                          {' — '}
-                          {recomendacion.titulo}
-                        </strong>
-
-                        <span className="adm-estado">
-                          {recomendacion.estado}
-                        </span>
-                      </div>
-
-                      <p
-                        style={{
-                          whiteSpace: 'pre-wrap',
-                          overflowWrap: 'anywhere',
-                        }}
-                      >
-                        {recomendacion.descripcion}
-                      </p>
-
-                      <small>
-                        Creación:{' '}
-                        {fecha(recomendacion.fecha_creacion)}
-
-                        {recomendacion.fecha_comunicacion && (
-                          <>
-                            {' · '}
-                            Comunicación:{' '}
-                            {fecha(
-                              recomendacion.fecha_comunicacion,
-                            )}
-                          </>
+                    {recomendacion.fecha_comunicacion && (
+                      <>
+                        {' · '}
+                        Comunicación:{' '}
+                        {fecha(
+                          recomendacion.fecha_comunicacion,
                         )}
-                      </small>
+                      </>
+                    )}
+                  </small>
 
-                      {recomendacion.estado === 'REGISTRADA' && (
-                        <div style={{ marginTop: 12 }}>
-                          <button
-                            type="button"
-                            className="adm-secundario"
-                            disabled={
-                              guardando ||
-                              cargandoDetalle
-                            }
-                            onClick={() =>
-                              comunicarRecomendacion(
-                                recomendacion,
-                              )
-                            }
-                          >
-                            {guardando
-                              ? 'Procesando…'
-                              : 'Comunicar al profesional'}
-                          </button>
-                        </div>
-                      )}
-                    </article>
-                  ))}
-                </div>
-
-                {!creando ? (
-                  <button
-                    className="adm-secundario"
-                    type="button"
-                    disabled={
-                      guardando ||
-                      cargandoDetalle
-                    }
-                    onClick={() => {
-                      setCreando(true)
-                      setErrorDetalle('')
-                    }}
-                    style={{ marginTop: 22 }}
-                  >
-                    + Registrar recomendación de desarrollo
-                  </button>
-                ) : (
-                  <form
-                    onSubmit={registrarRecomendacion}
-                    style={{
-                      display: 'grid',
-                      gap: 12,
-                      marginTop: 22,
-                    }}
-                  >
-                    <h3>
-                      Nueva recomendación interna
-                    </h3>
-
-                    <label htmlFor="feedback-reco-titulo">
-                      Título
-                    </label>
-
-                    <input
-                      id="feedback-reco-titulo"
-                      className="adm-busqueda"
-                      required
-                      maxLength={150}
-                      value={titulo}
-                      disabled={guardando}
-                      onChange={(evento) =>
-                        setTitulo(evento.target.value)
-                      }
-                      placeholder="Ej.: mejorar la comunicación"
-                    />
-
-                    <label htmlFor="feedback-reco-descripcion">
-                      Descripción
-                    </label>
-
-                    <textarea
-                      id="feedback-reco-descripcion"
-                      className="adm-busqueda"
-                      required
-                      rows={4}
-                      value={descripcion}
-                      disabled={guardando}
-                      onChange={(evento) =>
-                        setDescripcion(
-                          evento.target.value,
-                        )
-                      }
-                      placeholder="Explica el aspecto que debe mejorar el profesional."
-                    />
-
-                    <div
-                      style={{
-                        display: 'flex',
-                        flexWrap: 'wrap',
-                        gap: 10,
-                      }}
-                    >
+                  {recomendacion.estado === 'REGISTRADA' && (
+                    <div style={{ marginTop: 12 }}>
                       <button
+                        type="button"
                         className="adm-secundario"
-                        type="submit"
                         disabled={
                           guardando ||
-                          !titulo.trim() ||
-                          !descripcion.trim()
+                          cargandoDetalle
+                        }
+                        onClick={() =>
+                          comunicarRecomendacion(
+                            recomendacion,
+                          )
                         }
                       >
                         {guardando
-                          ? 'Registrando…'
-                          : 'Confirmar registro'}
-                      </button>
-
-                      <button
-                        className="adm-secundario"
-                        type="button"
-                        disabled={guardando}
-                        onClick={() =>
-                          setCreando(false)
-                        }
-                      >
-                        Cancelar
+                          ? 'Procesando…'
+                          : 'Comunicar al profesional'}
                       </button>
                     </div>
-                  </form>
-                )}
-              </>
+                  )}
+                </article>
+              ))}
+            </div>
+
+            {!creando ? (
+              <button
+                className="adm-secundario"
+                type="button"
+                disabled={
+                  guardando ||
+                  cargandoDetalle
+                }
+                onClick={() => {
+                  setCreando(true)
+                  setErrorDetalle('')
+                }}
+                style={{ marginTop: 22 }}
+              >
+                + Registrar recomendación de desarrollo
+              </button>
+            ) : (
+              <form
+                onSubmit={registrarRecomendacion}
+                style={{
+                  display: 'grid',
+                  gap: 12,
+                  marginTop: 22,
+                }}
+              >
+                <h3>
+                  Nueva recomendación interna
+                </h3>
+
+                <label htmlFor="feedback-reco-titulo">
+                  Título
+                </label>
+
+                <input
+                  id="feedback-reco-titulo"
+                  className="adm-busqueda"
+                  required
+                  maxLength={150}
+                  value={titulo}
+                  disabled={guardando}
+                  onChange={(evento) =>
+                    setTitulo(evento.target.value)
+                  }
+                  placeholder="Ej.: mejorar la comunicación"
+                />
+
+                <label htmlFor="feedback-reco-descripcion">
+                  Descripción
+                </label>
+
+                <textarea
+                  id="feedback-reco-descripcion"
+                  className="adm-busqueda"
+                  required
+                  rows={4}
+                  value={descripcion}
+                  disabled={guardando}
+                  onChange={(evento) =>
+                    setDescripcion(
+                      evento.target.value,
+                    )
+                  }
+                  placeholder="Explica el aspecto que debe mejorar el profesional."
+                />
+
+                <div
+                  style={{
+                    display: 'flex',
+                    flexWrap: 'wrap',
+                    gap: 10,
+                  }}
+                >
+                  <button
+                    className="adm-secundario"
+                    type="submit"
+                    disabled={
+                      guardando ||
+                      !titulo.trim() ||
+                      !descripcion.trim()
+                    }
+                  >
+                    {guardando
+                      ? 'Registrando…'
+                      : 'Confirmar registro'}
+                  </button>
+
+                  <button
+                    className="adm-secundario"
+                    type="button"
+                    disabled={guardando}
+                    onClick={() =>
+                      setCreando(false)
+                    }
+                  >
+                    Cancelar
+                  </button>
+                </div>
+              </form>
             )}
-          </section>
-        </div>,
-        document.body,
-      )}
+          </>
+        )}
+      </VentanaSkilly>
     </div>
   )
 }

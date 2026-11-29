@@ -1,8 +1,8 @@
+import VentanaSkilly from './VentanaSkilly.jsx'
 import { mensajeApi as obtenerError, mensajeExcepcion } from './mensajesApi.mjs'
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import AdminNavegacion from './AdminNavegacion.jsx'
 import MarcaSkilly from './MarcaSkilly.jsx'
-import useDialogoAccesible from './useDialogoAccesible.js'
 import './RevisionPropuestasAdministracion.css'
 
 const API = '/api/marketplace/administracion'
@@ -179,8 +179,6 @@ export default function RevisionPropuestasAdministracion() {
     }
   }, [cargar])
 
-  const detalleRef = useRef(null)
-  useDialogoAccesible(Boolean(seleccionado && formulario), detalleRef, () => setSeleccionado(null), guardando)
 
   /**
    * Selecciona un servicio y reinicia el borrador y los mensajes de revisión.
@@ -609,367 +607,338 @@ export default function RevisionPropuestasAdministracion() {
         </section>
       </main>
 
-      {seleccionado && formulario && (
-        <div className="rp-fondo">
-          <section
-            ref={detalleRef}
-            className="rp-modal"
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="rp-modal-titulo"
-            tabIndex={-1}
-          >
-            <div className="rp-modal-cabecera">
-              <div>
-                <span className="rp-etiqueta">
-                  PROPUESTA #{seleccionado.id_servicio}
-                </span>
-
-                <h2 id="rp-modal-titulo">
-                  {seleccionado.nombre}
-                </h2>
-              </div>
-
-              <button
-                type="button"
-                className="rp-cerrar"
-                disabled={guardando}
-                aria-label="Cerrar detalle"
-                onClick={() => setSeleccionado(null)}
-              >
-                ×
-              </button>
+      <VentanaSkilly abierta={Boolean(seleccionado && formulario)} titulo={seleccionado?.nombre}
+        seccion={`Propuesta #${seleccionado?.id_servicio}`} variante="sk-dialogo--amplio"
+        onCerrar={() => setSeleccionado(null)} bloqueado={guardando} claseCuerpo="rp-modal">
+        {seleccionado && formulario && <>
+          <div className="rp-datos">
+            <div>
+              <strong>Profesional</strong>
+              <span>
+                {[
+                  seleccionado.profesional?.nombres,
+                  seleccionado.profesional?.apellidos,
+                ].filter(Boolean).join(' ')}
+              </span>
             </div>
 
-            <div className="rp-datos">
-              <div>
-                <strong>Profesional</strong>
-                <span>
-                  {[
-                    seleccionado.profesional?.nombres,
-                    seleccionado.profesional?.apellidos,
-                  ].filter(Boolean).join(' ')}
-                </span>
-              </div>
-
-              <div>
-                <strong>Categoría</strong>
-                <span>
-                  {seleccionado.categoria?.nombre ||
-                    'Sin categoría'}
-                </span>
-              </div>
-
-              <div>
-                <strong>Descripción</strong>
-                <span>{seleccionado.descripcion}</span>
-              </div>
-
-              <div>
-                <strong>Alcance</strong>
-                <span>
-                  {seleccionado.alcance ||
-                    'No informado'}
-                </span>
-              </div>
-
-              <div>
-                <strong>Modalidad</strong>
-                <span>
-                  {seleccionado.modalidad ||
-                    'No informada'}
-                </span>
-              </div>
-
-              <div>
-                <strong>Precio referencial</strong>
-                <span>
-                  {seleccionado.referencia_precio ||
-                    'Sin precio propuesto'}
-                </span>
-              </div>
+            <div>
+              <strong>Categoría</strong>
+              <span>
+                {seleccionado.categoria?.nombre ||
+                  'Sin categoría'}
+              </span>
             </div>
 
-            {seleccionado.reconsideracion_comercial && (
-              <section className="rp-nota" style={{ marginTop: 12, padding: 16 }}>
-                <h3>Reconsideración única de condiciones</h3>
-                <p><strong>Motivo del profesional:</strong> {seleccionado.reconsideracion_comercial.categoria}</p>
-                <p>{seleccionado.reconsideracion_comercial.motivo}</p>
-                <p>La administración puede enviar una segunda y última versión final. No se admiten nuevas rondas de correcciones.</p>
-              </section>
+            <div>
+              <strong>Descripción</strong>
+              <span>{seleccionado.descripcion}</span>
+            </div>
+
+            <div>
+              <strong>Alcance</strong>
+              <span>
+                {seleccionado.alcance ||
+                  'No informado'}
+              </span>
+            </div>
+
+            <div>
+              <strong>Modalidad</strong>
+              <span>
+                {seleccionado.modalidad ||
+                  'No informada'}
+              </span>
+            </div>
+
+            <div>
+              <strong>Precio referencial</strong>
+              <span>
+                {seleccionado.referencia_precio ||
+                  'Sin precio propuesto'}
+              </span>
+            </div>
+          </div>
+
+          {seleccionado.reconsideracion_comercial && (
+            <section className="rp-nota" style={{ marginTop: 12, padding: 16 }}>
+              <h3>Reconsideración única de condiciones</h3>
+              <p><strong>Motivo del profesional:</strong> {seleccionado.reconsideracion_comercial.categoria}</p>
+              <p>{seleccionado.reconsideracion_comercial.motivo}</p>
+              <p>La administración puede enviar una segunda y última versión final. No se admiten nuevas rondas de correcciones.</p>
+            </section>
+          )}
+
+          <div className="rp-pestanas rp-decisiones">
+            {!seleccionado.reconsideracion_comercial && (
+            <button
+              type="button"
+              className={
+                decision === 'corregir'
+                  ? 'activo'
+                  : ''
+              }
+              onClick={() => {
+                setDecision('corregir')
+                setError('')
+              }}
+            >
+              Solicitar correcciones
+            </button>
             )}
 
-            <div className="rp-pestanas rp-decisiones">
-              {!seleccionado.reconsideracion_comercial && (
-              <button
-                type="button"
-                className={
-                  decision === 'corregir'
-                    ? 'activo'
-                    : ''
-                }
-                onClick={() => {
-                  setDecision('corregir')
-                  setError('')
-                }}
-              >
-                Solicitar correcciones
-              </button>
-              )}
+            <button
+              type="button"
+              className={
+                decision === 'aprobar'
+                  ? 'activo'
+                  : ''
+              }
+              onClick={() => {
+                setDecision('aprobar')
+                setError('')
+              }}
+            >
+              Preparar versión final
+            </button>
+          </div>
 
-              <button
-                type="button"
-                className={
-                  decision === 'aprobar'
-                    ? 'activo'
-                    : ''
-                }
-                onClick={() => {
-                  setDecision('aprobar')
-                  setError('')
-                }}
-              >
-                Preparar versión final
-              </button>
-            </div>
+          {decision && (
+            <form
+              className="rp-formulario"
+              onSubmit={guardar}
+            >
+              {decision === 'aprobar' && (
+                <>
+                  <p className="rp-nota">
+                    SKILLY propone esta versión al
+                    profesional. No publica el servicio.
+                  </p>
 
-            {decision && (
-              <form
-                className="rp-formulario"
-                onSubmit={guardar}
-              >
-                {decision === 'aprobar' && (
-                  <>
-                    <p className="rp-nota">
-                      SKILLY propone esta versión al
-                      profesional. No publica el servicio.
-                    </p>
+                  <label>
+                    Nombre del servicio *
+                    <input
+                      value={formulario.nombre}
+                      maxLength={150}
+                      required
+                      onChange={(evento) =>
+                        cambiar(
+                          'nombre',
+                          evento.target.value
+                        )
+                      }
+                    />
+                  </label>
+
+                  <label>
+                    Descripción *
+                    <textarea
+                      rows={3}
+                      required
+                      value={formulario.descripcion}
+                      onChange={(evento) =>
+                        cambiar(
+                          'descripcion',
+                          evento.target.value
+                        )
+                      }
+                    />
+                  </label>
+
+                  <div className="rp-fila">
+                    <label>
+                      Categoría *
+                      <select
+                        required
+                        value={formulario.id_categoria}
+                        onChange={(evento) =>
+                          cambiar(
+                            'id_categoria',
+                            evento.target.value
+                          )
+                        }
+                      >
+                        <option value="">
+                          Selecciona una categoría
+                        </option>
+
+                        {categorias.map((categoria) => (
+                          <option
+                            key={categoria.id_categoria}
+                            value={categoria.id_categoria}
+                          >
+                            {categoria.nombre}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
 
                     <label>
-                      Nombre del servicio *
+                      Modalidad
                       <input
-                        value={formulario.nombre}
-                        maxLength={150}
-                        required
+                        maxLength={30}
+                        value={formulario.modalidad}
                         onChange={(evento) =>
                           cambiar(
-                            'nombre',
+                            'modalidad',
                             evento.target.value
                           )
                         }
                       />
                     </label>
+                  </div>
 
-                    <label>
-                      Descripción *
-                      <textarea
-                        rows={3}
-                        required
-                        value={formulario.descripcion}
-                        onChange={(evento) =>
-                          cambiar(
-                            'descripcion',
-                            evento.target.value
-                          )
-                        }
-                      />
-                    </label>
+                  <label>
+                    Alcance
+                    <textarea
+                      rows={3}
+                      value={formulario.alcance}
+                      onChange={(evento) =>
+                        cambiar(
+                          'alcance',
+                          evento.target.value
+                        )
+                      }
+                    />
+                  </label>
 
-                    <div className="rp-fila">
-                      <label>
-                        Categoría *
-                        <select
-                          required
-                          value={formulario.id_categoria}
-                          onChange={(evento) =>
-                            cambiar(
-                              'id_categoria',
-                              evento.target.value
+                  <label>
+                    Precio final en CLP *
+                    <input
+                      value={formulario.referencia_precio}
+                      required
+                      maxLength={120}
+                      placeholder="140000 CLP"
+                      onChange={(evento) =>
+                        cambiar(
+                          'referencia_precio',
+                          evento.target.value
+                        )
+                      }
+                    />
+
+                    <small>
+                      Formato obligatorio: 140000 CLP.
+                      No utilices puntos ni el símbolo $.
+                    </small>
+                  </label>
+
+                  <fieldset className="rp-competencias">
+                    <legend>
+                      Competencias de la versión final
+                    </legend>
+
+                    {competencias.map((competencia) => (
+                      <label
+                        key={competencia.id_competencia}
+                      >
+                        <input
+                          type="checkbox"
+                          checked={
+                            formulario.ids_competencias.includes(
+                              Number(
+                                competencia.id_competencia
+                              )
                             )
                           }
-                        >
-                          <option value="">
-                            Selecciona una categoría
-                          </option>
-
-                          {categorias.map((categoria) => (
-                            <option
-                              key={categoria.id_categoria}
-                              value={categoria.id_categoria}
-                            >
-                              {categoria.nombre}
-                            </option>
-                          ))}
-                        </select>
-                      </label>
-
-                      <label>
-                        Modalidad
-                        <input
-                          maxLength={30}
-                          value={formulario.modalidad}
                           onChange={(evento) =>
-                            cambiar(
-                              'modalidad',
-                              evento.target.value
+                            marcarCompetencia(
+                              Number(
+                                competencia.id_competencia
+                              ),
+                              evento.target.checked
                             )
                           }
                         />
+
+                        {competencia.nombre}
                       </label>
-                    </div>
+                    ))}
+                  </fieldset>
 
-                    <label>
-                      Alcance
-                      <textarea
-                        rows={3}
-                        value={formulario.alcance}
-                        onChange={(evento) =>
-                          cambiar(
-                            'alcance',
-                            evento.target.value
-                          )
-                        }
-                      />
-                    </label>
+                  <label>
+                    Resumen de los cambios (opcional)
+                    <textarea
+                      rows={2}
+                      value={
+                        formulario.contenido_revisado
+                      }
+                      onChange={(evento) =>
+                        cambiar(
+                          'contenido_revisado',
+                          evento.target.value
+                        )
+                      }
+                    />
+                  </label>
+                </>
+              )}
 
-                    <label>
-                      Precio final en CLP *
-                      <input
-                        value={formulario.referencia_precio}
-                        required
-                        maxLength={120}
-                        placeholder="140000 CLP"
-                        onChange={(evento) =>
-                          cambiar(
-                            'referencia_precio',
-                            evento.target.value
-                          )
-                        }
-                      />
+              <label>
+                {decision === 'corregir'
+                  ? 'Correcciones solicitadas *'
+                  : 'Observación administrativa (opcional)'}
 
-                      <small>
-                        Formato obligatorio: 140000 CLP.
-                        No utilices puntos ni el símbolo $.
-                      </small>
-                    </label>
+                <textarea
+                  rows={3}
+                  required={decision === 'corregir'}
+                  value={formulario.observacion}
+                  placeholder={
+                    decision === 'corregir'
+                      ? 'Indica qué debe corregir el profesional.'
+                      : 'Comentario para el profesional.'
+                  }
+                  onChange={(evento) =>
+                    cambiar(
+                      'observacion',
+                      evento.target.value
+                    )
+                  }
+                />
+              </label>
 
-                    <fieldset className="rp-competencias">
-                      <legend>
-                        Competencias de la versión final
-                      </legend>
+              {error && (
+                <p className="rp-error" role="alert">
+                  {error}
+                </p>
+              )}
 
-                      {competencias.map((competencia) => (
-                        <label
-                          key={competencia.id_competencia}
-                        >
-                          <input
-                            type="checkbox"
-                            checked={
-                              formulario.ids_competencias.includes(
-                                Number(
-                                  competencia.id_competencia
-                                )
-                              )
-                            }
-                            onChange={(evento) =>
-                              marcarCompetencia(
-                                Number(
-                                  competencia.id_competencia
-                                ),
-                                evento.target.checked
-                              )
-                            }
-                          />
+              <div className="rp-acciones">
+                <button
+                  type="button"
+                  className="rp-boton rp-boton--suave"
+                  disabled={guardando}
+                  onClick={() =>
+                    setSeleccionado(null)
+                  }
+                >
+                  Cancelar
+                </button>
 
-                          {competencia.nombre}
-                        </label>
-                      ))}
-                    </fieldset>
+                <button
+                  type="submit"
+                  className="rp-boton"
+                  disabled={guardando}
+                >
+                  {guardando
+                    ? 'Registrando...'
+                    : decision === 'corregir'
+                      ? 'Enviar correcciones'
+                      : 'Enviar versión al profesional'}
+                </button>
+              </div>
+            </form>
+          )}
 
-                    <label>
-                      Resumen de los cambios (opcional)
-                      <textarea
-                        rows={2}
-                        value={
-                          formulario.contenido_revisado
-                        }
-                        onChange={(evento) =>
-                          cambiar(
-                            'contenido_revisado',
-                            evento.target.value
-                          )
-                        }
-                      />
-                    </label>
-                  </>
-                )}
-
-                <label>
-                  {decision === 'corregir'
-                    ? 'Correcciones solicitadas *'
-                    : 'Observación administrativa (opcional)'}
-
-                  <textarea
-                    rows={3}
-                    required={decision === 'corregir'}
-                    value={formulario.observacion}
-                    placeholder={
-                      decision === 'corregir'
-                        ? 'Indica qué debe corregir el profesional.'
-                        : 'Comentario para el profesional.'
-                    }
-                    onChange={(evento) =>
-                      cambiar(
-                        'observacion',
-                        evento.target.value
-                      )
-                    }
-                  />
-                </label>
-
-                {error && (
-                  <p className="rp-error" role="alert">
-                    {error}
-                  </p>
-                )}
-
-                <div className="rp-acciones">
-                  <button
-                    type="button"
-                    className="rp-boton rp-boton--suave"
-                    disabled={guardando}
-                    onClick={() =>
-                      setSeleccionado(null)
-                    }
-                  >
-                    Cancelar
-                  </button>
-
-                  <button
-                    type="submit"
-                    className="rp-boton"
-                    disabled={guardando}
-                  >
-                    {guardando
-                      ? 'Registrando...'
-                      : decision === 'corregir'
-                        ? 'Enviar correcciones'
-                        : 'Enviar versión al profesional'}
-                  </button>
-                </div>
-              </form>
-            )}
-
-            {!decision && (
-              <p className="rp-nota">
-                {seleccionado.reconsideracion_comercial
-                  ? 'Prepara la segunda versión final; será la última oportunidad de aceptación.'
-                  : 'Selecciona una de las dos decisiones para continuar.'}
-              </p>
-            )}
-          </section>
-        </div>
-      )}
+          {!decision && (
+            <p className="rp-nota">
+              {seleccionado.reconsideracion_comercial
+                ? 'Prepara la segunda versión final; será la última oportunidad de aceptación.'
+                : 'Selecciona una de las dos decisiones para continuar.'}
+            </p>
+          )}
+        </>}
+      </VentanaSkilly>
     </div>
   )
 }

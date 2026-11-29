@@ -1,6 +1,7 @@
 import { mensajeApi, mensajeExcepcion } from './mensajesApi.mjs'
 import { enfocarContenido } from './navegarContenido.mjs'
 import MarcaSkilly from './MarcaSkilly.jsx'
+import VentanaSkilly from './VentanaSkilly.jsx'
 import SolicitarValidacionProfesional from './SolicitarValidacionProfesional'
 import { ReagendamientosProfesional } from './ReagendamientosSkilly.jsx'
 import DocumentosCarga from './DocumentosCarga'
@@ -16,53 +17,16 @@ import DatosValidacion from './DatosValidacion'
 import DetalleRevision from './DetalleRevision'
 import EditarPropuesta from './EditarPropuesta'
 import NuevaPropuesta from './NuevaPropuesta'
-import { useCallback, useEffect, useRef, useState } from 'react'
-import { createPortal } from 'react-dom'
-import useDialogoAccesible from './useDialogoAccesible.js'
+import { useCallback, useEffect, useState } from 'react'
 import { serviciosCoordinadosDeRespuesta } from './serviciosCoordinadosApi.mjs'
 import { entregasDeRespuesta, excedeLimitesDeArchivosEntrega } from './entregasProfesional.mjs'
 import './PortalProfesional.css'
 import './EntregablesPorServicioAdministracionE3.css'
 
 
-/**
- * Monta una ventana accesible en document.body y administra el foco con el hook común.
- * El fondo solicita el cierre solo cuando el clic no procede de sus descendientes.
- * @param {Object} props Propiedades de la ventana.
- * @param {boolean} props.abierta Indica si debe montarse el contenido.
- * @param {string} props.titulo Nombre accesible y encabezado de la ventana.
- * @param {function(): void} props.onCerrar Solicita cerrar; el padre decide si la operación lo permite.
- * @param {import('react').ReactNode} props.children Contenido de la consulta o formulario.
- * @returns {import('react').ReactPortal|null} Ventana montada o null si está cerrada.
- */
-function VentanaProfesional({ abierta, titulo, onCerrar, children }) {
-  const panelRef = useRef(null)
-  useDialogoAccesible(abierta, panelRef, onCerrar)
-
-  if (!abierta) return null
-
-  return createPortal(
-    <div className="pp-modal-fondo pp-modal-accion" role="presentation"
-      onMouseDown={(evento) => {
-        if (evento.target === evento.currentTarget) onCerrar()
-      }}>
-      <div ref={panelRef} tabIndex={-1} className="pp-modal-accion-contenido" role="dialog"
-        aria-modal="true" aria-label={titulo}>
-        <div className="pp-modal-accion-cabecera">
-          <div>
-            <span className="pp-etiqueta">ESPACIO PROFESIONAL</span>
-            <h2>{titulo}</h2>
-          </div>
-          <button type="button" className="pp-modal-cerrar"
-            aria-label={`Cerrar ${titulo}`} onClick={onCerrar} data-dialogo-foco-inicial>
-            &times;
-          </button>
-        </div>
-        <div className="pp-modal-accion-cuerpo">{children}</div>
-      </div>
-    </div>,
-    document.body,
-  )
+function VentanaProfesional(props) {
+  return <VentanaSkilly {...props} seccion="Espacio profesional"
+    variante="sk-dialogo--amplio" claseCuerpo="pp-modal-accion-cuerpo" />
 }
 
 /**
@@ -202,14 +166,6 @@ function PortalProfesional() {
     setIdServicioDetalle(null)
     setVersionRevisada(null)
   }
-
-  const detalleRef = useRef(null)
-  useDialogoAccesible(
-    Boolean(detalleServicio || errorDetalleServicio || cargandoDetalleServicio),
-    detalleRef, cerrarDetalleServicio,
-    Boolean(cargandoDetalleServicio || accionServicio || cargandoVersion),
-  )
-
 
   useEffect(() => {
     // Inicializa la sesión y comprueba vigencia antes de actualizar el portal.
@@ -2211,232 +2167,219 @@ return (
             
             </div>
 
-            {(detalleServicio || errorDetalleServicio ||
-              cargandoDetalleServicio) && createPortal(
-              <div className="pp-modal-fondo" role="presentation" onMouseDown={(e) => {
-                if (e.target === e.currentTarget) cerrarDetalleServicio()
-              }}>
-                <section ref={detalleRef} tabIndex={-1} className="pp-panel pp-detalle-servicio"
-                  role="dialog" aria-modal="true" aria-labelledby="pp-titulo-detalle">
-                  <div className="pp-modal-cabecera">
-                    <h2 id="pp-titulo-detalle">Detalle de mi servicio</h2>
-                    <button type="button" className="pp-modal-cerrar" data-dialogo-foco-inicial
-                      aria-label="Cerrar ventana de detalle"
-                      disabled={cargandoDetalleServicio || Boolean(accionServicio) || cargandoVersion}
-                      onClick={cerrarDetalleServicio}>&times;</button>
-                  </div>
+            <VentanaSkilly abierta={Boolean(detalleServicio || errorDetalleServicio || cargandoDetalleServicio)}
+              titulo="Detalle de mi servicio" seccion="Espacio profesional"
+              variante="sk-dialogo--amplio"
+              bloqueado={Boolean(cargandoDetalleServicio || accionServicio || cargandoVersion)}
+              onCerrar={cerrarDetalleServicio}>
+              {cargandoDetalleServicio && (
+                <p role="status">Consultando servicio...</p>
+              )}
 
-                {cargandoDetalleServicio && (
-                  <p role="status">Consultando servicio...</p>
+              {errorDetalleServicio && (
+                <p role="alert" className="pp-error">
+                  {errorDetalleServicio}
+                </p>
+              )}
+
+              {detalleServicio && (
+                <div className="pp-datos-detalle">
+                  {[
+                    ['Servicio', detalleServicio.nombre ??
+                      detalleServicio.nombre_servicio],
+                    ['Estado', detalleServicio.estado_publicacion ?? detalleServicio.estado],
+                    ['Descripci\u00f3n', detalleServicio.descripcion],
+                    ['Precio', detalleServicio.precio_final ??
+                      detalleServicio.precio],
+                    ['Modalidad', detalleServicio.modalidad],
+                    ['Alcance', detalleServicio.alcance],
+                  ].filter(([, valor]) =>
+                    valor !== undefined &&
+                    valor !== null &&
+                    typeof valor !== 'object'
+                  ).map(([campo, valor]) => (
+                    <div key={campo}>
+                      <strong>{campo}</strong>
+                      <p>{String(valor)}</p>
+                    </div>
+                  ))}
+                </div>
+              )}
+
+
+
+              {detalleServicio && idServicioDetalle &&
+                ['BORRADOR', 'CORRECCION_SOLICITADA'].includes(
+                  detalleServicio.estado_publicacion,
+                ) && (
+                  <EditarPropuesta
+                    key={`${idServicioDetalle}-${detalleServicio.fecha_actualizacion ?? ''}`}
+                    idServicio={idServicioDetalle}
+                    servicio={detalleServicio}
+                    onActualizada={async () => {
+                      await consultarDetalleServicio(idServicioDetalle)
+                      await cargarServicios()
+                    }}
+                  />
                 )}
 
-                {errorDetalleServicio && (
-                  <p role="alert" className="pp-error">
-                    {errorDetalleServicio}
+              {detalleServicio && idServicioDetalle && (
+                <div className="pp-acciones-comerciales">
+                  <h3>Gesti&oacute;n de publicaci&oacute;n</h3>
+                  <p>
+                    Estado:
+                    {' '}
+                    <strong>
+                      {detalleServicio.estado_publicacion ??
+                        'No informado'}
+                    </strong>
                   </p>
-                )}
 
-                {detalleServicio && (
-                  <div className="pp-datos-detalle">
-                    {[
-                      ['Servicio', detalleServicio.nombre ??
-                        detalleServicio.nombre_servicio],
-                      ['Estado', detalleServicio.estado_publicacion ?? detalleServicio.estado],
-                      ['Descripci\u00f3n', detalleServicio.descripcion],
-                      ['Precio', detalleServicio.precio_final ??
-                        detalleServicio.precio],
-                      ['Modalidad', detalleServicio.modalidad],
-                      ['Alcance', detalleServicio.alcance],
-                    ].filter(([, valor]) =>
-                      valor !== undefined &&
-                      valor !== null &&
-                      typeof valor !== 'object'
-                    ).map(([campo, valor]) => (
-                      <div key={campo}>
-                        <strong>{campo}</strong>
-                        <p>{String(valor)}</p>
-                      </div>
-                    ))}
-                  </div>
-                )}
-
-                
-
-                {detalleServicio && idServicioDetalle &&
-                  ['BORRADOR', 'CORRECCION_SOLICITADA'].includes(
+                  {['BORRADOR', 'CORRECCION_SOLICITADA'].includes(
                     detalleServicio.estado_publicacion,
                   ) && (
-                    <EditarPropuesta
-                      key={`${idServicioDetalle}-${detalleServicio.fecha_actualizacion ?? ''}`}
-                      idServicio={idServicioDetalle}
-                      servicio={detalleServicio}
-                      onActualizada={async () => {
-                        await consultarDetalleServicio(idServicioDetalle)
-                        await cargarServicios()
-                      }}
-                    />
+                    <button
+                      type="button"
+                      className="pp-boton"
+                      disabled={Boolean(accionServicio)}
+                      onClick={() => ejecutarAccionServicio('revisar')}
+                    >
+                      Enviar a revisi&oacute;n
+                    </button>
                   )}
 
-                {detalleServicio && idServicioDetalle && (
-                  <div className="pp-acciones-comerciales">
-                    <h3>Gesti&oacute;n de publicaci&oacute;n</h3>
-                    <p>
-                      Estado:
-                      {' '}
-                      <strong>
-                        {detalleServicio.estado_publicacion ??
-                          'No informado'}
-                      </strong>
-                    </p>
-
-                    {['BORRADOR', 'CORRECCION_SOLICITADA'].includes(
-                      detalleServicio.estado_publicacion,
-                    ) && (
+                  {detalleServicio.estado_publicacion ===
+                    'PEND_APROBACION_PROFESIONAL' && (
+                    <div className="pp-grupo-aprobacion">
                       <button
                         type="button"
-                        className="pp-boton"
-                        disabled={Boolean(accionServicio)}
-                        onClick={() => ejecutarAccionServicio('revisar')}
+                        className="pp-boton pp-secundario"
+                        disabled={cargandoVersion || Boolean(accionServicio)}
+                        onClick={() =>
+                          consultarVersionRevisada(idServicioDetalle)
+                        }
                       >
-                        Enviar a revisi&oacute;n
+                        {cargandoVersion
+                          ? 'Consultando...'
+                          : 'Consultar versi\u00f3n revisada'}
                       </button>
-                    )}
 
-                    {detalleServicio.estado_publicacion ===
-                      'PEND_APROBACION_PROFESIONAL' && (
-                      <div className="pp-grupo-aprobacion">
-                        <button
-                          type="button"
-                          className="pp-boton pp-secundario"
-                          disabled={cargandoVersion || Boolean(accionServicio)}
-                          onClick={() =>
-                            consultarVersionRevisada(idServicioDetalle)
-                          }
-                        >
-                          {cargandoVersion
-                            ? 'Consultando...'
-                            : 'Consultar versi\u00f3n revisada'}
-                        </button>
-
-                        {versionRevisada && (
-                          <>
-                            <div className="pp-resultado-validacion">
-                              <h4>Propuesta revisada por Skilly</h4>
-                              <DetalleRevision revision={versionRevisada} />
-                            </div>
+                      {versionRevisada && (
+                        <>
+                          <div className="pp-resultado-validacion">
+                            <h4>Propuesta revisada por Skilly</h4>
+                            <DetalleRevision revision={versionRevisada} />
+                          </div>
+                          <button
+                            type="button"
+                            className="pp-boton"
+                            disabled={Boolean(accionServicio)}
+                            onClick={() => ejecutarAccionServicio('aprobar')}
+                          >
+                            Aceptar versi&oacute;n revisada
+                          </button>
+                          <section className="pp-resultado-validacion" style={{ marginTop: 16 }}>
+                            <h4>¿No estás de acuerdo con las condiciones finales?</h4>
+                            <p>El rechazo requiere justificación. SKILLY podrá reconsiderar las condiciones una única vez; si rechazas esa segunda versión, la propuesta se cerrará sin acuerdo y conservará su historial.</p>
+                            <label style={{ display: 'block', marginTop: 12 }}>
+                              Motivo del rechazo *
+                              <select
+                                required
+                                value={motivoCategoriaComercial}
+                                onChange={(evento) => setMotivoCategoriaComercial(evento.target.value)}
+                                style={{ display: 'block', width: '100%', boxSizing: 'border-box', marginTop: 6 }}
+                              >
+                                <option value="">Selecciona un motivo</option>
+                                <option value="TARIFA_INSUFICIENTE">Tarifa insuficiente</option>
+                                <option value="DESACUERDO_ALCANCE">Desacuerdo con el alcance</option>
+                                <option value="CONDICIONES_EJECUCION">Condiciones de ejecución</option>
+                                <option value="OTRO">Otro</option>
+                              </select>
+                            </label>
+                            <label style={{ display: 'block', marginTop: 12 }}>
+                              Explica el motivo * (10 a 600 caracteres)
+                              <textarea
+                                required
+                                rows={3}
+                                minLength={10}
+                                maxLength={600}
+                                value={motivoDetalleComercial}
+                                onChange={(evento) => setMotivoDetalleComercial(evento.target.value)}
+                                placeholder="Describe por qué no puedes aceptar las condiciones propuestas."
+                                style={{ display: 'block', width: '100%', boxSizing: 'border-box', marginTop: 6 }}
+                              />
+                            </label>
                             <button
                               type="button"
-                              className="pp-boton"
-                              disabled={Boolean(accionServicio)}
-                              onClick={() => ejecutarAccionServicio('aprobar')}
+                              className="pp-boton pp-secundario"
+                              disabled={Boolean(accionServicio) || !motivoCategoriaComercial || motivoDetalleComercial.trim().length < 10}
+                              onClick={() => ejecutarAccionServicio('rechazar_comercial')}
                             >
-                              Aceptar versi&oacute;n revisada
+                              Rechazar condiciones finales
                             </button>
-                            <section className="pp-resultado-validacion" style={{ marginTop: 16 }}>
-                              <h4>¿No estás de acuerdo con las condiciones finales?</h4>
-                              <p>El rechazo requiere justificación. SKILLY podrá reconsiderar las condiciones una única vez; si rechazas esa segunda versión, la propuesta se cerrará sin acuerdo y conservará su historial.</p>
-                              <label style={{ display: 'block', marginTop: 12 }}>
-                                Motivo del rechazo *
-                                <select
-                                  required
-                                  value={motivoCategoriaComercial}
-                                  onChange={(evento) => setMotivoCategoriaComercial(evento.target.value)}
-                                  style={{ display: 'block', width: '100%', boxSizing: 'border-box', marginTop: 6 }}
-                                >
-                                  <option value="">Selecciona un motivo</option>
-                                  <option value="TARIFA_INSUFICIENTE">Tarifa insuficiente</option>
-                                  <option value="DESACUERDO_ALCANCE">Desacuerdo con el alcance</option>
-                                  <option value="CONDICIONES_EJECUCION">Condiciones de ejecución</option>
-                                  <option value="OTRO">Otro</option>
-                                </select>
-                              </label>
-                              <label style={{ display: 'block', marginTop: 12 }}>
-                                Explica el motivo * (10 a 600 caracteres)
-                                <textarea
-                                  required
-                                  rows={3}
-                                  minLength={10}
-                                  maxLength={600}
-                                  value={motivoDetalleComercial}
-                                  onChange={(evento) => setMotivoDetalleComercial(evento.target.value)}
-                                  placeholder="Describe por qué no puedes aceptar las condiciones propuestas."
-                                  style={{ display: 'block', width: '100%', boxSizing: 'border-box', marginTop: 6 }}
-                                />
-                              </label>
-                              <button
-                                type="button"
-                                className="pp-boton pp-secundario"
-                                disabled={Boolean(accionServicio) || !motivoCategoriaComercial || motivoDetalleComercial.trim().length < 10}
-                                onClick={() => ejecutarAccionServicio('rechazar_comercial')}
-                              >
-                                Rechazar condiciones finales
-                              </button>
-                              <p>El rechazo no elimina el servicio. No genera una contraoferta económica ni promete contacto automático.</p>
-                            </section>
-                          </>
-                        )}
-                      </div>
-                    )}
-
-                    {['EN_REVISION', 'CERRADA_SIN_ACUERDO'].includes(detalleServicio.estado_publicacion) &&
-                      Array.isArray(detalleServicio.historial_rechazos_comerciales) &&
-                      detalleServicio.historial_rechazos_comerciales.length > 0 && (
-                        <section className="pp-resultado-validacion">
-                          <h4>Historial de decisiones comerciales</h4>
-                          {detalleServicio.historial_rechazos_comerciales.map((rechazo, i) => (
-                            <div key={`${rechazo.ronda}-${i}`} style={{ marginBottom: 12 }}>
-                              <p><strong>Decisión {rechazo.ronda}:</strong> {rechazo.motivo_categoria}</p>
-                              <p>{rechazo.observacion}</p>
-                              <p>Estado: {rechazo.estado}</p>
-                            </div>
-                          ))}
-                          {detalleServicio.estado_publicacion === 'EN_REVISION' && (
-                            <p>SKILLY podrá evaluar una única reconsideración, sin obligación de cambiar el precio.</p>
-                          )}
-                          {detalleServicio.estado_publicacion === 'CERRADA_SIN_ACUERDO' && (
-                            <p>Propuesta cerrada sin acuerdo. Su historial permanece disponible y no se publicará.</p>
-                          )}
-                        </section>
+                            <p>El rechazo no elimina el servicio. No genera una contraoferta económica ni promete contacto automático.</p>
+                          </section>
+                        </>
                       )}
+                    </div>
+                  )}
 
-                    {detalleServicio.estado_publicacion ===
-                      'APROBADA_PARA_PUBLICAR' && (
-                      <button
-                        type="button"
-                        className="pp-boton"
-                        disabled={Boolean(accionServicio)}
-                        onClick={() => ejecutarAccionServicio('publicar')}
-                      >
-                        Publicar servicio
-                      </button>
+                  {['EN_REVISION', 'CERRADA_SIN_ACUERDO'].includes(detalleServicio.estado_publicacion) &&
+                    Array.isArray(detalleServicio.historial_rechazos_comerciales) &&
+                    detalleServicio.historial_rechazos_comerciales.length > 0 && (
+                      <section className="pp-resultado-validacion">
+                        <h4>Historial de decisiones comerciales</h4>
+                        {detalleServicio.historial_rechazos_comerciales.map((rechazo, i) => (
+                          <div key={`${rechazo.ronda}-${i}`} style={{ marginBottom: 12 }}>
+                            <p><strong>Decisión {rechazo.ronda}:</strong> {rechazo.motivo_categoria}</p>
+                            <p>{rechazo.observacion}</p>
+                            <p>Estado: {rechazo.estado}</p>
+                          </div>
+                        ))}
+                        {detalleServicio.estado_publicacion === 'EN_REVISION' && (
+                          <p>SKILLY podrá evaluar una única reconsideración, sin obligación de cambiar el precio.</p>
+                        )}
+                        {detalleServicio.estado_publicacion === 'CERRADA_SIN_ACUERDO' && (
+                          <p>Propuesta cerrada sin acuerdo. Su historial permanece disponible y no se publicará.</p>
+                        )}
+                      </section>
                     )}
 
-                    {errorAccionServicio && (
-                      <p role="alert" className="pp-error">
-                        {errorAccionServicio}
-                      </p>
-                    )}
+                  {detalleServicio.estado_publicacion ===
+                    'APROBADA_PARA_PUBLICAR' && (
+                    <button
+                      type="button"
+                      className="pp-boton"
+                      disabled={Boolean(accionServicio)}
+                      onClick={() => ejecutarAccionServicio('publicar')}
+                    >
+                      Publicar servicio
+                    </button>
+                  )}
 
-                    {avisoAccionServicio && (
-                      <p role="status" className="pp-exito">
-                        {avisoAccionServicio}
-                      </p>
-                    )}
-                  </div>
-                )}
+                  {errorAccionServicio && (
+                    <p role="alert" className="pp-error">
+                      {errorAccionServicio}
+                    </p>
+                  )}
+
+                  {avisoAccionServicio && (
+                    <p role="status" className="pp-exito">
+                      {avisoAccionServicio}
+                    </p>
+                  )}
+                </div>
+              )}
 
 <button
-                  type="button"
-                  className="pp-boton pp-secundario"
-                  onClick={cerrarDetalleServicio}
-                  disabled={cargandoDetalleServicio || Boolean(accionServicio) || cargandoVersion}
-                >
-                  Cerrar detalle
-                </button>
-                </section>
-              </div>,
-              document.body,
-            )}
+                type="button"
+                className="pp-boton pp-secundario"
+                onClick={cerrarDetalleServicio}
+                disabled={cargandoDetalleServicio || Boolean(accionServicio) || cargandoVersion}
+              >
+                Cerrar detalle
+              </button>
+            </VentanaSkilly>
 
             <div className="pp-modulo-grupo" hidden={moduloPortal !== 'servicios'}>
               <VentanaProfesional abierta={ventanaPortal === 'nueva-propuesta'}

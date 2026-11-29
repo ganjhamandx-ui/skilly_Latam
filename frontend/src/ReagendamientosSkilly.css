@@ -24,33 +24,16 @@
 @media(max-width:650px) { .rea-panel { padding: .85rem; } }
 
 /* Avisos coherentes con restricciones de agenda; sin sustituir el estado del backend. */
-.rea-panel .rea-advertencia { border-left: 3px solid #a47a38; background: #faf6ec; color: var(--sk-advertencia); padding: .75rem .9rem; border-radius: 5px; }
+.rea-panel .rea-advertencia { border-left: 3px solid var(--sk-cobre); background: var(--sk-advertencia-fondo); color: var(--sk-advertencia); padding: .75rem .9rem; border-radius: 5px; }
 .rea-cierre { margin-top: .85rem; padding: .6rem .2rem; }
 .rea-cierre summary { cursor: pointer; font-weight: 600; color: var(--sk-verde-oscuro); }
 
 /* Política: se muestra únicamente tras una acción explícita y bloquea el
    formulario hasta que la persona acepte la versión vigente. */
-.rea-modal-fondo {
-  position: fixed;
-  inset: 0;
-  z-index: 1000;
-  display: grid;
-  place-items: center;
-  padding: 1rem;
-  background: rgb(19 42 38 / 62%);
-}
-.rea-modal {
-  width: min(38rem, 100%);
-  max-height: calc(100vh - 2rem);
-  overflow: auto;
-  padding: 1.35rem;
-  border: 1px solid var(--sk-borde);
-  border-radius: var(--sk-radio-panel);
-  background: var(--sk-superficie);
-  box-shadow: var(--sk-sombra-dialogo);
-}
-.rea-modal h3 { margin: 0 0 .8rem; color: #224642; }
-.rea-modal p { color: var(--sk-texto-secundario); line-height: 1.55; }
+.rea-politica-cuerpo p { margin-top: 0; color: var(--sk-texto-secundario); line-height: 1.55; }
+.rea-politica-consentimiento { display: flex; align-items: start; gap: var(--sk-espacio-2); }
+.rea-politica-consentimiento input { flex: none; width: 18px; height: 18px; }
+.rea-politica-acciones { display: flex; flex-wrap: wrap; justify-content: end; gap: var(--sk-espacio-2); margin-top: var(--sk-espacio-5); }
 .rea-panel .rea-secundario { background: var(--sk-superficie); color: var(--sk-primario); border: 1px solid var(--sk-borde-control); border-radius: var(--sk-radio-control); }
 .rea-panel .rea-secundario:hover:not(:disabled) { background: var(--sk-fondo-secundario); }
 
@@ -61,7 +44,7 @@
   border: 1px solid var(--sk-borde);
   border-radius: 10px;
 }
-.rea-alternativas legend { padding: 0 .35rem; font-weight: 700; color: #2d554c; }
+.rea-alternativas legend { padding: 0 .35rem; font-weight: 700; color: var(--sk-verde-oscuro); }
 .rea-lista-bloques { display: grid; gap: .45rem; margin-bottom: .8rem; }
 .rea-panel .rea-opcion-bloque {
   display: flex;
@@ -93,5 +76,4 @@
 
 @media(max-width:760px) {
   .rea-bloque-nuevo { grid-template-columns: 1fr; }
-  .rea-modal { padding: 1rem; }
 }

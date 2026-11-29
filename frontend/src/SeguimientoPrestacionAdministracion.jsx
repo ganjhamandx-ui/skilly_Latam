@@ -250,59 +250,25 @@ export default function SeguimientoPrestacionAdministracion({
       </div>
 
       {abierto && createPortal(
-        <>
-          <style>{`
-            .sk-seguimiento-dialogo::backdrop {
-              background: rgba(11, 30, 25, 0.74);
-              backdrop-filter: blur(2px);
-            }
-          `}</style>
-
           <dialog
             ref={dialogoRef}
-            className="sk-seguimiento-dialogo"
+            className="sk-dialogo sk-dialogo--nativo"
             aria-labelledby="adm-seguimiento-titulo"
             onCancel={(evento) => {
               evento.preventDefault()
               cerrar()
             }}
             onClose={cerrar}
-            style={{
-              width: 'min(760px, calc(100vw - 36px))',
-              maxWidth: 'calc(100vw - 36px)',
-              maxHeight: '88vh',
-              overflowY: 'auto',
-              margin: 'auto',
-              padding: 26,
-              border: 'none',
-              borderRadius: 22,
-              boxSizing: 'border-box',
-              background: '#fff',
-              color: '#203a38',
-              boxShadow:
-                '0 24px 90px rgba(0, 0, 0, 0.3)',
-            }}
           >
-            <div className="adm-panel-header">
+            <header className="sk-dialogo-cabecera">
               <div>
-                <span className="adm-eyebrow">
-                  CONSULTA DE SOLO LECTURA
-                </span>
-
-                <h2 id="adm-seguimiento-titulo">
-                  Prestación #{idPrestacion}
-                </h2>
+                <span className="sk-etiqueta">Consulta de solo lectura</span>
+                <h2 id="adm-seguimiento-titulo">Prestación #{idPrestacion}</h2>
               </div>
-
-              <button
-                type="button"
-                className="adm-secundario"
-                onClick={cerrar}
-              >
-                ✕ Cerrar
-              </button>
-            </div>
-
+              <button type="button" className="sk-dialogo-cerrar" onClick={cerrar}
+                aria-label="Cerrar detalle de la prestación">×</button>
+            </header>
+            <div className="sk-dialogo-cuerpo">
             {cargando && (
               <p role="status">
                 Consultando avances…
@@ -552,8 +518,8 @@ export default function SeguimientoPrestacionAdministracion({
                 </p>
               </>
             )}
-          </dialog>
-        </>,
+            </div>
+          </dialog>,
         document.body,
       )}
     </>

@@ -2,7 +2,7 @@ import MarcaSkilly from './MarcaSkilly.jsx'
 import { mensajeExcepcion, mensajeApi as mensajeError } from './mensajesApi.mjs'
 
 import { useEffect, useState } from 'react'
-import { createPortal } from 'react-dom'
+import VentanaSkilly from './VentanaSkilly.jsx'
 import AdminNavegacion from './AdminNavegacion.jsx'
 import './Administracion.css'
 
@@ -136,34 +136,6 @@ export default function ComisionAdministracion() {
       activo = false
     }
   }, [revision])
-
-  useEffect(() => {
-    // Controla desplazamiento y teclado durante la edición de la comisión.
-    if (!modo) return undefined
-
-    const anterior = document.body.style.overflow
-    document.body.style.overflow = 'hidden'
-
-    /**
-     * Retrocede de confirmación a edición, o cierra la edición con Escape si no se está guardando.
-     * @param {KeyboardEvent} evento Evento del documento.
-     * @returns {void}
-     */
-    function tecla(evento) {
-      if (evento.key === 'Escape' && !guardando) {
-        setModo(
-          modo === 'confirmar' ? 'editar' : null,
-        )
-      }
-    }
-
-    document.addEventListener('keydown', tecla)
-
-    return () => {
-      document.body.style.overflow = anterior
-      document.removeEventListener('keydown', tecla)
-    }
-  }, [modo, guardando])
 
   /**
    * Limpia mensajes y cambia la revisión para consultar nuevamente parámetro e historial.
@@ -485,212 +457,148 @@ export default function ComisionAdministracion() {
         </section>
       </main>
 
-      {modo && createPortal(
-        <div
-          role="presentation"
-          onMouseDown={(evento) => {
-            // Admite cerrar desde el fondo si no hay una escritura en curso.
-            if (
-              evento.target === evento.currentTarget &&
-              !guardando
-            ) {
-              setModo(null)
-            }
-          }}
-          style={{
-            position: 'fixed',
-            inset: 0,
-            zIndex: 2100,
-            background: 'rgba(11,30,25,.75)',
-            display: 'grid',
-            placeItems: 'center',
-            padding: 18,
-          }}
-        >
-          {modo === 'editar' ? (
-            <section
-              role="dialog"
-              aria-modal="true"
-              aria-labelledby="sk-comision-editar"
+      <VentanaSkilly abierta={Boolean(modo)}
+        titulo={modo === 'editar' ? (parametro ? 'Cambiar porcentaje de comisión' : 'Establecer porcentaje de comisión') : 'Confirmar modificación'}
+        seccion="Administración" bloqueado={guardando}
+        role={modo === 'confirmar' ? 'alertdialog' : 'dialog'}
+        descripcionId={modo === 'confirmar' ? 'sk-comision-confirmar-mensaje' : undefined}
+        onCerrarFondo={() => setModo(null)}
+        onCerrar={() => setModo(modo === 'confirmar' ? 'editar' : null)}>
+        {modo === 'editar' ? (
+          <>
+            <p>
+              Porcentaje vigente:{' '}
+              <strong>
+                {porcentaje(
+                  parametro?.valor_actual,
+                )}
+              </strong>
+            </p>
+
+            <label
               style={{
-                width: 'min(560px, 100%)',
-                maxHeight: '85vh',
-                overflowY: 'auto',
-                background: '#fff',
-                color: '#203a38',
-                borderRadius: 22,
-                padding: 28,
+                display: 'grid',
+                gap: 10,
+                fontWeight: 700,
               }}
             >
-              <div className="adm-panel-header">
-                <h2 id="sk-comision-editar">
-                  {parametro
-                    ? 'Cambiar porcentaje de comisión'
-                    : 'Establecer porcentaje de comisión'}
-                </h2>
+              Nuevo porcentaje
+              (0 a 100; máximo 4 decimales)
 
-                <button
-                  className="adm-secundario"
-                  type="button"
-                  onClick={() => setModo(null)}
-                >
-                  ✕ Cerrar
-                </button>
-              </div>
+              <input
+                className="adm-busqueda"
+                inputMode="decimal"
+                autoComplete="off"
+                value={valorNuevo}
+                onChange={(evento) => {
+                  setValorNuevo(
+                    evento.target.value,
+                  )
 
-              <p>
-                Porcentaje vigente:{' '}
-                <strong>
-                  {porcentaje(
-                    parametro?.valor_actual,
-                  )}
-                </strong>
-              </p>
-
-              <label
-                style={{
-                  display: 'grid',
-                  gap: 10,
-                  fontWeight: 700,
+                  setErrorFormulario('')
                 }}
-              >
-                Nuevo porcentaje
-                (0 a 100; máximo 4 decimales)
+              />
+            </label>
 
-                <input
-                  className="adm-busqueda"
-                  inputMode="decimal"
-                  autoComplete="off"
-                  value={valorNuevo}
-                  onChange={(evento) => {
-                    setValorNuevo(
-                      evento.target.value,
-                    )
-
-                    setErrorFormulario('')
-                  }}
-                />
-              </label>
-
-              {!valorValido &&
-                valorNuevo.trim() && (
-                  <p className="adm-error">
-                    Introduce un porcentaje válido
-                    entre 0 y 100.
-                  </p>
-                )}
-
-              {parametro && valorValido && !diferente && (
-                <p className="adm-nota">
-                  El porcentaje es igual al vigente.
-                  No hay cambios para guardar.
+            {!valorValido &&
+              valorNuevo.trim() && (
+                <p className="adm-error">
+                  Introduce un porcentaje válido
+                  entre 0 y 100.
                 </p>
               )}
 
+            {parametro && valorValido && !diferente && (
+              <p className="adm-nota">
+                El porcentaje es igual al vigente.
+                No hay cambios para guardar.
+              </p>
+            )}
+
+            <button
+              className="sk-boton"
+              type="button"
+              disabled={!diferente}
+              onClick={() =>
+                setModo('confirmar')
+              }
+            >
+              Revisar cambio
+            </button>
+          </>
+        ) : modo === 'confirmar' && (
+          <>
+            <div
+              className="adm-nota"
+              id="sk-comision-confirmar-mensaje"
+            >
+              Vas a cambiar la comisión de{' '}
+              <strong>
+                {porcentaje(
+                  parametro?.valor_actual,
+                )}
+              </strong>
+              {' '}a{' '}
+              <strong>
+                {porcentaje(numeroNuevo)}
+              </strong>.
+
+              <p>
+                {parametro
+                  ? 'Se actualizará el porcentaje vigente y quedará registrado en el historial.'
+                  : 'Se guardará el porcentaje inicial y quedará registrado en el historial.'}
+              </p>
+
+              <p>
+                Los pagos anteriores conservarán
+                sus montos.
+              </p>
+            </div>
+
+            {errorFormulario && (
+              <p
+                className="adm-error"
+                role="alert"
+              >
+                {errorFormulario}
+              </p>
+            )}
+
+            <div
+              style={{
+                display: 'flex',
+                gap: 10,
+                flexWrap: 'wrap',
+              }}
+            >
               <button
                 className="adm-secundario"
                 type="button"
-                disabled={!diferente}
-                onClick={() =>
-                  setModo('confirmar')
-                }
-              >
-                Revisar cambio
-              </button>
-            </section>
-          ) : (
-            <section
-              role="alertdialog"
-              aria-modal="true"
-              aria-labelledby="sk-comision-confirmar"
-              aria-describedby="sk-comision-confirmar-mensaje"
-              style={{
-                width: 'min(430px, 100%)',
-                background: '#fff',
-                color: '#203a38',
-                borderRadius: 22,
-                padding: 26,
-              }}
-            >
-              <div className="adm-panel-header">
-                <h2 id="sk-comision-confirmar">
-                  ⚠ Confirmar modificación
-                </h2>
-              </div>
-
-              <div
-                className="adm-nota"
-                id="sk-comision-confirmar-mensaje"
-              >
-                Vas a cambiar la comisión de{' '}
-                <strong>
-                  {porcentaje(
-                    parametro?.valor_actual,
-                  )}
-                </strong>
-                {' '}a{' '}
-                <strong>
-                  {porcentaje(numeroNuevo)}
-                </strong>.
-
-                <p>
-                  {parametro
-                    ? 'Se actualizará el porcentaje vigente y quedará registrado en el historial.'
-                    : 'Se guardará el porcentaje inicial y quedará registrado en el historial.'}
-                </p>
-
-                <p>
-                  Los pagos anteriores conservarán
-                  sus montos.
-                </p>
-              </div>
-
-              {errorFormulario && (
-                <p
-                  className="adm-error"
-                  role="alert"
-                >
-                  {errorFormulario}
-                </p>
-              )}
-
-              <div
-                style={{
-                  display: 'flex',
-                  gap: 10,
-                  flexWrap: 'wrap',
+                disabled={guardando}
+                onClick={() => {
+                  setErrorFormulario('')
+                  setModo('editar')
                 }}
               >
-                <button
-                  className="adm-secundario"
-                  type="button"
-                  disabled={guardando}
-                  onClick={() => {
-                    setErrorFormulario('')
-                    setModo('editar')
-                  }}
-                >
-                  Volver y corregir
-                </button>
+                Volver y corregir
+              </button>
 
-                <button
-                  className="adm-secundario"
-                  type="button"
-                  disabled={
-                    guardando || !diferente
-                  }
-                  onClick={guardar}
-                >
-                  {guardando
-                    ? 'Guardando…'
-                    : 'Sí, confirmar y guardar'}
-                </button>
-              </div>
-            </section>
-          )}
-        </div>,
-        document.body,
-      )}
+              <button
+                className="sk-boton"
+                type="button"
+                disabled={
+                  guardando || !diferente
+                }
+                onClick={guardar}
+              >
+                {guardando
+                  ? 'Guardando…'
+                  : 'Sí, confirmar y guardar'}
+              </button>
+            </div>
+          </>
+        )}
+      </VentanaSkilly>
     </div>
   )
 }

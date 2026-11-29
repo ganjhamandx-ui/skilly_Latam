@@ -33,7 +33,7 @@
   margin-bottom: var(--sk-espacio-5);
   max-width: none;
   padding: clamp(20px, 4vw, 42px);
-  background: radial-gradient(ellipse at 96% 4%, #224b99, transparent 56%), linear-gradient(115deg, #0f172a, #16294c);
+  background: var(--sk-noche);
   color: #fff;
   border-radius: var(--sk-radio-destacado);
 }
@@ -401,10 +401,6 @@
   color: #607569;
 }
 
-.pp-detalle-servicio {
-  margin-bottom: 26px;
-}
-
 .pp-datos-detalle {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -465,72 +461,6 @@
   max-height: 380px;
   overflow-y: auto;
   font-size: 13px;
-}
-
-/* Ventana de detalle existente: conservar su comportamiento. */
-.pp-modal-fondo {
-  position: fixed;
-  inset: 0;
-  z-index: 10000;
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  padding: 20px;
-  box-sizing: border-box;
-  background: rgba(12, 32, 27, .72);
-  backdrop-filter: blur(3px);
-}
-
-.pp-modal-fondo .pp-detalle-servicio {
-  width: min(880px, 100%);
-  max-height: calc(100dvh - 40px);
-  margin: 0;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  box-sizing: border-box;
-  box-shadow: 0 24px 70px rgba(0, 0, 0, .3);
-}
-
-.pp-modal-cabecera {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 16px;
-  position: sticky;
-  top: 0;
-  z-index: 3;
-  background: #fff;
-  padding: 8px 0 16px;
-  margin-bottom: 16px;
-  border-bottom: 1px solid var(--sk-borde);
-}
-
-.pp-modal-cabecera h2 { margin: 0; }
-
-.pp-modal-cerrar {
-  width: 44px;
-  height: 44px;
-  flex-shrink: 0;
-  border: 0;
-  border-radius: 50%;
-  background: var(--sk-fondo-secundario);
-  color: var(--sk-verde-oscuro);
-  font: inherit;
-  font-size: 27px;
-  cursor: pointer;
-}
-
-.pp-modal-cerrar:disabled {
-  opacity: .5;
-  cursor: wait;
-}
-
-@media (max-width: 700px) {
-  .pp-modal-fondo { padding: 10px; }
-  .pp-modal-fondo .pp-detalle-servicio {
-    max-height: calc(100dvh - 20px);
-    padding: 20px;
-  }
 }
 
 /* Navegación principal del portal profesional. */
@@ -677,24 +607,6 @@
 .pp-opcion-seccion strong { font-size: 19px; line-height: 1.35; }
 .pp-opcion-seccion > span:not(.pp-opcion-icono) { font-size: 14px; color: var(--sk-texto-secundario); line-height: 1.5; }
 .pp-opcion-seccion small { margin-top: auto; color: var(--sk-primario); font-weight: 800; }
-.pp-modal-accion { z-index: var(--sk-capa-dialogo); }
-.pp-modal-accion-contenido {
-  width: min(960px, 100%);
-  max-height: calc(100dvh - 40px);
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  border-radius: var(--sk-radio-destacado);
-  background: #fff;
-  box-shadow: var(--sk-sombra-dialogo);
-}
-.pp-modal-accion-cabecera {
-  position: sticky; top: 0; z-index: 2;
-  display: flex; justify-content: space-between; align-items: center; gap: 12px;
-  padding: 22px 28px;
-  background: var(--sk-fondo); border-bottom: 1px solid var(--sk-borde);
-}
-.pp-modal-accion-cabecera h2 { margin: 8px 0 0; font-size: clamp(22px, 3vw, 30px); letter-spacing: -.02em; }
-.pp-modal-accion-cuerpo { padding: 24px 28px 30px; line-height: 1.55; }
 .pp-modal-accion-cuerpo .pp-servicios-cabecera { margin-bottom: 20px; }
 .pp-modal-accion-cuerpo .pp-servicios-cabecera p { margin: 0; }
 .pp-modal-accion-cuerpo > .pp-panel,
@@ -726,7 +638,6 @@
 @media (max-width: 640px) { .pp-centro-acciones { grid-template-columns: minmax(0, 1fr); } }
 
 .pp-panel :is(input:not([type="checkbox"]):not([type="radio"]), select, textarea) { min-width: 0; }
-.pp-modal-accion-contenido:focus-visible, .pp-detalle-servicio:focus-visible { outline: 3px solid var(--sk-foco); outline-offset: -4px; }
 
 @media (max-width: 600px) {
   .pp-opciones-secciones { grid-template-columns: 1fr; }
@@ -737,10 +648,6 @@
   .pp-opcion-seccion { min-height: 0; gap: 10px; padding: 21px; }
   .pp-centro-acciones .pp-opcion-seccion { min-height: 0; }
   .pp-panel { padding: 22px 18px; }
-  .pp-modal-accion-contenido { max-height: calc(100dvh - 20px); }
-  .pp-modal-accion-cabecera { gap: 16px; padding: 17px; }
-  .pp-modal-accion-cabecera h2 { font-size: 23px; }
-  .pp-modal-accion-cuerpo { padding: 19px 17px 24px; }
 }
 
 .pp-introduccion :is(h1, .pp-etiqueta) { color: #fff; }

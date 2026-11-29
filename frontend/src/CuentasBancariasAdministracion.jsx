@@ -4,6 +4,7 @@ import { useCallback, useState } from 'react'
 import useCargaAsincrona from './useCargaAsincrona.js'
 import AdminNavegacion from './AdminNavegacion.jsx'
 import MarcaSkilly from './MarcaSkilly.jsx'
+import VentanaSkilly from './VentanaSkilly.jsx'
 import './Administracion.css'
 import './CuentasBancariasAdministracion.css'
 
@@ -11,6 +12,7 @@ const API = '/api/backoffice/configuracion/cuentas-bancarias/'
 const vacio = { titular:'', rut_titular:'', banco:'', tipo_cuenta:'', numero_cuenta:'', correo:'' }
 const etiquetas = { titular:'Titular', rut_titular:'RUT del titular', banco:'Banco', tipo_cuenta:'Tipo de cuenta', numero_cuenta:'Número de cuenta', correo:'Correo de comprobantes' }
 const tipos = ['CORRIENTE','VISTA','CUENTA_RUT','AHORRO']
+const accionesCuenta = { ACTIVAR: 'activar', DESACTIVAR: 'desactivar', PRINCIPAL: 'seleccionar como principal' }
 
 /**
  * Administra cuentas receptoras y consulta el historial de sus modificaciones.
@@ -26,6 +28,7 @@ export default function CuentasBancariasAdministracion() {
   const [cargando,setCargando]=useState(true)
   const [trabajando,setTrabajando]=useState(false)
   const [verHistorial,setVerHistorial]=useState(false)
+  const [confirmacion,setConfirmacion]=useState(null)
   /**
    * Obtiene las cuentas visibles para la sesión administrativa.
    * @param {AbortSignal} signal Señal que cancela una consulta sustituida.
@@ -98,9 +101,7 @@ export default function CuentasBancariasAdministracion() {
    */
   function accion(c,accion){
     if(trabajando)return
-    const descripcion={ACTIVAR:'activar',DESACTIVAR:'desactivar',PRINCIPAL:'seleccionar como principal'}[accion]
-    if(!window.confirm(`¿Confirmas ${descripcion} la cuenta ${c.banco} terminada en ${c.numero_cuenta.slice(-4)}?`))return
-    enviar(`${API}${c.id_cuenta}/`,'PATCH',{accion})
+    setConfirmacion({ cuenta: c, accion })
   }
   return <div className="adm-pagina">
     <header className="adm-header">
@@ -142,5 +143,21 @@ export default function CuentasBancariasAdministracion() {
       {verHistorial&&historial.map(h=><p key={h.id_cambio}>Cuenta #{h.id_cuenta} · {h.accion} · Administrador #{h.usuario_id} · {new Date(h.fecha).toLocaleString('es-CL')}</p>)}
     </section>
     </main>
+    <VentanaSkilly abierta={Boolean(confirmacion)} titulo="Confirmar cambio de cuenta"
+      seccion="Administración" role="alertdialog" descripcionId="bancos-confirmacion"
+      onCerrar={() => setConfirmacion(null)}>
+      {confirmacion && <>
+        <p id="bancos-confirmacion">¿Confirmas {accionesCuenta[confirmacion.accion]} la cuenta {confirmacion.cuenta.banco} terminada en {confirmacion.cuenta.numero_cuenta.slice(-4)}?</p>
+        <div className="bancos-acciones">
+          <button type="button" className="sk-boton sk-boton--secundario" onClick={() => setConfirmacion(null)}>Cancelar</button>
+          <button type="button" className={confirmacion.accion === 'DESACTIVAR' ? 'sk-boton sk-boton--destructivo' : 'sk-boton'}
+            disabled={trabajando} onClick={() => {
+              const { cuenta, accion } = confirmacion
+              setConfirmacion(null)
+              void enviar(`${API}${cuenta.id_cuenta}/`, 'PATCH', { accion })
+            }}>Confirmar</button>
+        </div>
+      </>}
+    </VentanaSkilly>
   </div>
 }

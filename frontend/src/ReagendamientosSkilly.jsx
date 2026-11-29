@@ -1,9 +1,9 @@
+import VentanaSkilly from './VentanaSkilly.jsx'
 import { mensajeExcepcion } from './mensajesApi.mjs'
 // Interfaz compartida del flujo bilateral para organización, profesional y administración.
 import { useCallback, useEffect, useRef, useState } from 'react'
 import useCargaAsincrona from './useCargaAsincrona.js'
 import { solicitudReagendamiento as solicitudHttp } from './reagendamientosApi.mjs'
-import useDialogoAccesible from './useDialogoAccesible.js'
 import {
   estaAbierto,
   payloadAlternativas,
@@ -251,22 +251,19 @@ function Estado({ caso, actor }) {
  * @returns {import('react').ReactElement} Diálogo de política y consentimiento.
  */
 function ModalPolitica({ politica, aceptada, onAceptada, onContinuar, onCerrar }) {
-  const panelRef = useRef(null)
-  useDialogoAccesible(true, panelRef, onCerrar)
-  return <div className="rea-modal-fondo" role="presentation">
-    <section ref={panelRef} className="rea-modal" role="dialog" aria-modal="true"
-      aria-labelledby="rea-politica-titulo" tabIndex={-1}>
-      <h3 id="rea-politica-titulo">Política de reagendamiento</h3>
+  return <VentanaSkilly abierta titulo="Política de reagendamiento" onCerrar={onCerrar}
+    claseCuerpo="rea-politica-cuerpo">
       <p>{politica?.texto || POLITICA_FALLBACK.texto}</p>
       <p><small>Versión: {politica?.version || POLITICA_FALLBACK.version}</small></p>
-      <label className="rea-opcion-bloque">
+      <label className="rea-politica-consentimiento">
         <input type="checkbox" checked={aceptada} onChange={(evento) => onAceptada(evento.target.checked)} />
         <span>He leído y acepto expresamente esta política.</span>
       </label>
-      <button type="button" disabled={!aceptada} onClick={onContinuar}>Continuar</button>
-      <button type="button" className="rea-secundario" onClick={onCerrar}>Cancelar</button>
-    </section>
-  </div>
+      <div className="rea-politica-acciones">
+        <button type="button" className="sk-boton sk-boton--secundario" onClick={onCerrar}>Cancelar</button>
+        <button type="button" className="sk-boton" disabled={!aceptada} onClick={onContinuar}>Continuar</button>
+      </div>
+    </VentanaSkilly>
 }
 
 /**

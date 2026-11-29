@@ -2,7 +2,7 @@ import MarcaSkilly from './MarcaSkilly.jsx'
 import { mensajeExcepcion, mensajeApi as mensajeError } from './mensajesApi.mjs'
 
 import { useEffect, useState } from 'react'
-import { createPortal } from 'react-dom'
+import VentanaSkilly from './VentanaSkilly.jsx'
 import AdminNavegacion from './AdminNavegacion.jsx'
 import './Administracion.css'
 
@@ -158,24 +158,6 @@ export default function ReclamosAdministracion() {
 
     let activo = true
 
-    const desbordamientoAnterior =
-      document.body.style.overflow
-
-    document.body.style.overflow = 'hidden'
-
-    /**
-     * Cierra el diálogo con Escape cuando no se está guardando una resolución.
-     * @param {KeyboardEvent} evento Pulsación recibida por el documento.
-     * @returns {void}
-     */
-    function tecla(evento) {
-      if (evento.key === 'Escape' && !guardando) {
-        setIdSeleccionado(null)
-      }
-    }
-
-    document.addEventListener('keydown', tecla)
-
     /**
      * Consulta el reclamo y sus antecedentes económicos antes de permitir resolverlo.
      * Ignora resultados si la selección dejó de estar activa.
@@ -230,13 +212,7 @@ export default function ReclamosAdministracion() {
     void consultarDetalle()
 
     return () => {
-      // Desactiva las actualizaciones y restaura el fondo al cerrar el detalle.
       activo = false
-
-      document.body.style.overflow =
-        desbordamientoAnterior
-
-      document.removeEventListener('keydown', tecla)
     }
   }, [idSeleccionado, guardando])
 
@@ -656,340 +632,290 @@ export default function ReclamosAdministracion() {
         </section>
       </main>
 
-      {idSeleccionado !== null && createPortal(
-        <div
-          role="presentation"
-          onMouseDown={(evento) => {
-            if (
-              evento.target === evento.currentTarget
-            ) {
-              cerrarDetalle()
-            }
-          }}
-          style={{
-            position: 'fixed',
-            inset: 0,
-            zIndex: 2100,
-            background: 'rgba(11,30,25,.75)',
-            display: 'grid',
-            placeItems: 'center',
-            padding: 18,
-          }}
-        >
-          <section
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="reclamo-titulo"
-            style={{
-              width: 'min(740px, 100%)',
-              maxHeight: '88vh',
-              overflowY: 'auto',
-              background: '#fff',
-              color: 'var(--sk-texto-secundario)',
-              borderRadius: 22,
-              padding: 26,
-            }}
-          >
-            <div className="adm-panel-header">
-              <h2 id="reclamo-titulo">
-                Reclamo #{idSeleccionado}
-              </h2>
+      <VentanaSkilly abierta={idSeleccionado !== null} titulo={`Reclamo #${idSeleccionado}`}
+        seccion="Administración" onCerrar={cerrarDetalle} bloqueado={guardando}>
+        {cargandoDetalle && (
+          <p role="status">
+            Consultando antecedentes…
+          </p>
+        )}
 
-              <button
-                className="adm-secundario"
-                type="button"
-                disabled={guardando}
-                onClick={cerrarDetalle}
-              >
-                ✕ Cerrar
-              </button>
+        {errorDetalle && (
+          <p className="adm-error" role="alert">
+            {errorDetalle}
+          </p>
+        )}
+
+        {reclamoActual && (
+          <>
+            <div className="adm-datos">
+              <div>
+                <small>Estado del reclamo</small>
+                <strong>
+                  {reclamoActual.estado}
+                </strong>
+              </div>
+
+              <div>
+                <small>Prestación</small>
+                <strong>
+                  #{reclamoActual.id_prestacion}
+                </strong>
+              </div>
+
+              <div>
+                <small>Estado de prestación</small>
+                <strong>
+                  {detalle.prestacion?.estado ||
+                    'No informado'}
+                </strong>
+              </div>
+
+              <div>
+                <small>Fecha de registro</small>
+                <strong>
+                  {fecha(
+                    reclamoActual.fecha_registro,
+                  )}
+                </strong>
+              </div>
+
+              <div>
+                <small>Fecha de cierre</small>
+                <strong>
+                  {fecha(
+                    reclamoActual.fecha_cierre,
+                  )}
+                </strong>
+              </div>
+
+              <div>
+                <small>Contacto empresarial</small>
+                <strong>
+                  #{reclamoActual.id_contacto}
+                </strong>
+              </div>
             </div>
 
-            {cargandoDetalle && (
-              <p role="status">
-                Consultando antecedentes…
-              </p>
-            )}
+            <div className="adm-detalle">
+              <h3>Motivo</h3>
+              <p>{reclamoActual.motivo}</p>
 
-            {errorDetalle && (
-              <p className="adm-error" role="alert">
-                {errorDetalle}
-              </p>
-            )}
+              <h3>Descripción del reclamo</h3>
+              <p>{reclamoActual.descripcion}</p>
 
-            {reclamoActual && (
-              <>
+              {reclamoActual.orientacion && (
+                <div className="adm-nota">
+                  <h3>Orientación de gestión de incidencia</h3>
+                  <p>{reclamoActual.orientacion.accion_recomendada}</p>
+                  <p>{reclamoActual.orientacion.precaucion}</p>
+                  <p>
+                    Para cambiar fechas o cancelar una prestación,
+                    utiliza la gestión de agenda de SKILLY.
+                    La resolución de este reclamo no sustituye ese paso.
+                  </p>
+                </div>
+              )}
+            </div>
+
+            <div className="adm-nota">
+              <strong>Información económica</strong>
+
+              {pagoActual ? (
+                <p>
+                  Pago #{pagoActual.id_pago}
+                  {' · '}
+                  {pagoActual.estado_pago}
+                  {' · '}
+                  {dinero(
+                    pagoActual.monto_total,
+                    pagoActual.moneda,
+                  )}
+                </p>
+              ) : (
+                <p>
+                  No hay un pago asociado
+                  a esta prestación.
+                </p>
+              )}
+            </div>
+
+            {resolucionActual && (
+              <div className="adm-detalle">
+                <h3>Resolución registrada</h3>
+
                 <div className="adm-datos">
                   <div>
-                    <small>Estado del reclamo</small>
+                    <small>Decisión</small>
                     <strong>
-                      {reclamoActual.estado}
+                      {resolucionActual.decision}
                     </strong>
                   </div>
 
                   <div>
-                    <small>Prestación</small>
+                    <small>Efecto económico</small>
                     <strong>
-                      #{reclamoActual.id_prestacion}
+                      {resolucionActual.efecto_economico}
                     </strong>
                   </div>
 
                   <div>
-                    <small>Estado de prestación</small>
+                    <small>Monto afectado</small>
                     <strong>
-                      {detalle.prestacion?.estado ||
-                        'No informado'}
-                    </strong>
-                  </div>
-
-                  <div>
-                    <small>Fecha de registro</small>
-                    <strong>
-                      {fecha(
-                        reclamoActual.fecha_registro,
-                      )}
-                    </strong>
-                  </div>
-
-                  <div>
-                    <small>Fecha de cierre</small>
-                    <strong>
-                      {fecha(
-                        reclamoActual.fecha_cierre,
-                      )}
-                    </strong>
-                  </div>
-
-                  <div>
-                    <small>Contacto empresarial</small>
-                    <strong>
-                      #{reclamoActual.id_contacto}
-                    </strong>
-                  </div>
-                </div>
-
-                <div className="adm-detalle">
-                  <h3>Motivo</h3>
-                  <p>{reclamoActual.motivo}</p>
-
-                  <h3>Descripción del reclamo</h3>
-                  <p>{reclamoActual.descripcion}</p>
-
-                  {reclamoActual.orientacion && (
-                    <div className="adm-nota">
-                      <h3>Orientación de gestión de incidencia</h3>
-                      <p>{reclamoActual.orientacion.accion_recomendada}</p>
-                      <p>{reclamoActual.orientacion.precaucion}</p>
-                      <p>
-                        Para cambiar fechas o cancelar una prestación,
-                        utiliza la gestión de agenda de SKILLY.
-                        La resolución de este reclamo no sustituye ese paso.
-                      </p>
-                    </div>
-                  )}
-                </div>
-
-                <div className="adm-nota">
-                  <strong>Información económica</strong>
-
-                  {pagoActual ? (
-                    <p>
-                      Pago #{pagoActual.id_pago}
-                      {' · '}
-                      {pagoActual.estado_pago}
-                      {' · '}
                       {dinero(
-                        pagoActual.monto_total,
-                        pagoActual.moneda,
+                        resolucionActual.monto_afectado,
                       )}
-                    </p>
-                  ) : (
-                    <p>
-                      No hay un pago asociado
-                      a esta prestación.
-                    </p>
-                  )}
+                    </strong>
+                  </div>
+
+                  <div>
+                    <small>Fecha de resolución</small>
+                    <strong>
+                      {fecha(
+                        resolucionActual.fecha_resolucion,
+                      )}
+                    </strong>
+                  </div>
                 </div>
 
-                {resolucionActual && (
-                  <div className="adm-detalle">
-                    <h3>Resolución registrada</h3>
+                <p>
+                  {resolucionActual.observacion ||
+                    'Sin observaciones adicionales.'}
+                </p>
 
-                    <div className="adm-datos">
-                      <div>
-                        <small>Decisión</small>
-                        <strong>
-                          {resolucionActual.decision}
-                        </strong>
-                      </div>
-
-                      <div>
-                        <small>Efecto económico</small>
-                        <strong>
-                          {resolucionActual.efecto_economico}
-                        </strong>
-                      </div>
-
-                      <div>
-                        <small>Monto afectado</small>
-                        <strong>
-                          {dinero(
-                            resolucionActual.monto_afectado,
-                          )}
-                        </strong>
-                      </div>
-
-                      <div>
-                        <small>Fecha de resolución</small>
-                        <strong>
-                          {fecha(
-                            resolucionActual.fecha_resolucion,
-                          )}
-                        </strong>
-                      </div>
-                    </div>
-
-                    <p>
-                      {resolucionActual.observacion ||
-                        'Sin observaciones adicionales.'}
-                    </p>
-
-                    <p className="adm-nota">
-                      Resolución histórica de solo lectura.
-                      Este reclamo no puede resolverse
-                      nuevamente.
-                    </p>
-                  </div>
-                )}
-
-                {sePuedeResolver && (
-                  <form
-                    onSubmit={resolverReclamo}
-                    style={{
-                      display: 'grid',
-                      gap: 12,
-                      marginTop: 24,
-                    }}
-                  >
-                    <h3>Registrar resolución</h3>
-
-                    <p className="adm-nota">
-                      Esta acción registra la decisión
-                      administrativa y su efecto económico.
-                      No ejecuta automáticamente una
-                      liberación o reversa de pago.
-                    </p>
-
-                    <label htmlFor="reclamo-decision">
-                      Decisión administrativa
-                    </label>
-
-                    <input
-                      id="reclamo-decision"
-                      className="adm-busqueda"
-                      type="text"
-                      required
-                      maxLength={40}
-                      placeholder="Describe la decisión"
-                      value={decision}
-                      disabled={guardando}
-                      onChange={(evento) =>
-                        setDecision(
-                          evento.target.value,
-                        )
-                      }
-                    />
-
-                    <label htmlFor="reclamo-efecto">
-                      Efecto económico
-                    </label>
-
-                    <select
-                      id="reclamo-efecto"
-                      className="adm-busqueda"
-                      required
-                      value={efectoEconomico}
-                      disabled={guardando}
-                      onChange={(evento) =>
-                        setEfectoEconomico(
-                          evento.target.value,
-                        )
-                      }
-                    >
-                      <option value="">
-                        Selecciona una opción
-                      </option>
-
-                      <option value="LIBERACION">
-                        Liberación
-                      </option>
-
-                      <option value="RETENCION">
-                        Retención
-                      </option>
-
-                      <option value="REVERSA">
-                        Reversa
-                      </option>
-                    </select>
-
-                    <label htmlFor="reclamo-monto">
-                      Monto afectado (opcional)
-                    </label>
-
-                    <input
-                      id="reclamo-monto"
-                      className="adm-busqueda"
-                      type="text"
-                      inputMode="decimal"
-                      placeholder="Ej.: 100000.00"
-                      value={montoAfectado}
-                      disabled={guardando}
-                      onChange={(evento) =>
-                        setMontoAfectado(
-                          evento.target.value,
-                        )
-                      }
-                    />
-
-                    <label htmlFor="reclamo-observacion">
-                      Observación (opcional)
-                    </label>
-
-                    <textarea
-                      id="reclamo-observacion"
-                      className="adm-busqueda"
-                      rows={4}
-                      value={observacion}
-                      disabled={guardando}
-                      onChange={(evento) =>
-                        setObservacion(
-                          evento.target.value,
-                        )
-                      }
-                    />
-
-                    <button
-                      className="adm-secundario"
-                      type="submit"
-                      disabled={
-                        guardando ||
-                        !decision.trim() ||
-                        !efectoEconomico
-                      }
-                    >
-                      {guardando
-                        ? 'Guardando resolución…'
-                        : 'Revisar y confirmar resolución'}
-                    </button>
-                  </form>
-                )}
-              </>
+                <p className="adm-nota">
+                  Resolución histórica de solo lectura.
+                  Este reclamo no puede resolverse
+                  nuevamente.
+                </p>
+              </div>
             )}
-          </section>
-        </div>,
-        document.body,
-      )}
+
+            {sePuedeResolver && (
+              <form
+                onSubmit={resolverReclamo}
+                style={{
+                  display: 'grid',
+                  gap: 12,
+                  marginTop: 24,
+                }}
+              >
+                <h3>Registrar resolución</h3>
+
+                <p className="adm-nota">
+                  Esta acción registra la decisión
+                  administrativa y su efecto económico.
+                  No ejecuta automáticamente una
+                  liberación o reversa de pago.
+                </p>
+
+                <label htmlFor="reclamo-decision">
+                  Decisión administrativa
+                </label>
+
+                <input
+                  id="reclamo-decision"
+                  className="adm-busqueda"
+                  type="text"
+                  required
+                  maxLength={40}
+                  placeholder="Describe la decisión"
+                  value={decision}
+                  disabled={guardando}
+                  onChange={(evento) =>
+                    setDecision(
+                      evento.target.value,
+                    )
+                  }
+                />
+
+                <label htmlFor="reclamo-efecto">
+                  Efecto económico
+                </label>
+
+                <select
+                  id="reclamo-efecto"
+                  className="adm-busqueda"
+                  required
+                  value={efectoEconomico}
+                  disabled={guardando}
+                  onChange={(evento) =>
+                    setEfectoEconomico(
+                      evento.target.value,
+                    )
+                  }
+                >
+                  <option value="">
+                    Selecciona una opción
+                  </option>
+
+                  <option value="LIBERACION">
+                    Liberación
+                  </option>
+
+                  <option value="RETENCION">
+                    Retención
+                  </option>
+
+                  <option value="REVERSA">
+                    Reversa
+                  </option>
+                </select>
+
+                <label htmlFor="reclamo-monto">
+                  Monto afectado (opcional)
+                </label>
+
+                <input
+                  id="reclamo-monto"
+                  className="adm-busqueda"
+                  type="text"
+                  inputMode="decimal"
+                  placeholder="Ej.: 100000.00"
+                  value={montoAfectado}
+                  disabled={guardando}
+                  onChange={(evento) =>
+                    setMontoAfectado(
+                      evento.target.value,
+                    )
+                  }
+                />
+
+                <label htmlFor="reclamo-observacion">
+                  Observación (opcional)
+                </label>
+
+                <textarea
+                  id="reclamo-observacion"
+                  className="adm-busqueda"
+                  rows={4}
+                  value={observacion}
+                  disabled={guardando}
+                  onChange={(evento) =>
+                    setObservacion(
+                      evento.target.value,
+                    )
+                  }
+                />
+
+                <button
+                  className="adm-secundario"
+                  type="submit"
+                  disabled={
+                    guardando ||
+                    !decision.trim() ||
+                    !efectoEconomico
+                  }
+                >
+                  {guardando
+                    ? 'Guardando resolución…'
+                    : 'Revisar y confirmar resolución'}
+                </button>
+              </form>
+            )}
+          </>
+        )}
+      </VentanaSkilly>
     </div>
   )
 }

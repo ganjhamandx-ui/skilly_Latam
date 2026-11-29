@@ -1,65 +1,7 @@
-/* Implementa la capa modal administrativa con foco visual y desplazamiento interno seguro. */
-.vam-fondo {
-  position: fixed;
-  inset: 0;
-  z-index: 9600;
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  padding: 20px;
-  box-sizing: border-box;
-  background: var(--sk-velo);
-  backdrop-filter: blur(3px);
-}
-.vam-ventana {
-  width: min(1080px, 100%);
-  max-height: calc(100dvh - 40px);
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  border-radius: var(--sk-radio-panel);
-  background: var(--sk-superficie);
-  box-shadow: var(--sk-sombra-dialogo);
-  border: 1px solid var(--sk-borde);
-}
-.vam-cabecera {
-  position: sticky;
-  top: 0;
-  z-index: 4;
-  background: var(--sk-fondo);
-  padding: 19px 28px;
-  border-bottom: 1px solid var(--sk-borde);
-  display: flex;
-  gap: 20px;
-  align-items: center;
-  justify-content: space-between;
-}
-.vam-cabecera small { color: var(--sk-verde-oscuro); font-weight: 800; letter-spacing: .08em; }
-.vam-cabecera h2 { color: var(--sk-texto); margin: 7px 0 0; font-size: 24px; letter-spacing: -.02em; line-height: 1.25; }
-.vam-cabecera button {
-  flex-shrink: 0;
-  width: 44px;
-  height: 44px;
-  border: 1px solid var(--sk-borde-control);
-  border-radius: var(--sk-radio-control);
-  background: var(--sk-superficie);
-  color: var(--sk-primario);
-  font: inherit;
-  font-size: 28px;
-  cursor: pointer;
-}
-.vam-cabecera button:disabled { opacity: .55; cursor: wait; }
-.vam-ventana:focus-visible { outline: 3px solid var(--sk-foco); outline-offset: -4px; }
-.vam-cuerpo { padding: 25px 28px 32px; }
 .vam-cuerpo > .adm-panel, .vam-cuerpo > .va-panel {
   margin: 0;
   padding: 0;
   box-shadow: none;
   border: 0;
   border-radius: 0;
-}
-@media (max-width: 700px) {
-  .vam-fondo { padding: 10px; }
-  .vam-ventana { max-height: calc(100dvh - 20px); }
-  .vam-cabecera { padding: 15px; }
-  .vam-cuerpo { padding: 16px; }
 }
