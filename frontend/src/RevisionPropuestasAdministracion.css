@@ -1,8 +1,8 @@
 .rp-pagina {
   min-height: 100vh;
-  background: linear-gradient(180deg, #edf4ee 0, #f5f8f5 380px);
-  color: #243d36;
-  font-family: Inter, system-ui, sans-serif;
+  background: var(--sk-fondo);
+  color: var(--sk-texto);
+  font-family: var(--sk-fuente);
 }
 
 .rp-pagina * {
@@ -10,18 +10,18 @@
 }
 
 .rp-cabecera {
-  background: #fff;
-  border-bottom: 1px solid #d5e3d9;
-  padding: 18px max(24px, calc((100% - 1200px) / 2));
+  background: var(--sk-superficie);
+  border-bottom: 1px solid var(--sk-borde);
+  padding: 14px var(--sk-margen-pagina);
   display: flex;
   justify-content: space-between;
   align-items: center;
   gap: 15px;
-  min-height: 80px;
+  min-height: 72px;
 }
 
 .rp-cabecera a {
-  color: #315d50;
+  color: var(--sk-texto-secundario);
   text-decoration: none;
   font-weight: 800;
 }
@@ -44,18 +44,19 @@
   font-size: 11px;
   letter-spacing: .14em;
   font-weight: 800;
-  color: #795b2e;
+  color: var(--sk-verde-oscuro);
 }
 
 .rp-titulo h1 {
-  font-size: clamp(29px, 4vw, 42px);
+  font-size: var(--sk-titulo-pagina);
   line-height: 1.2;
   margin: 9px 0;
-  letter-spacing: -.035em;
+  letter-spacing: -.046em;
+  color: var(--sk-texto);
 }
 
 .rp-titulo p {
-  color: #526b5d;
+  color: var(--sk-texto-secundario);
   margin: 0;
   line-height: 1.65;
 }
@@ -100,7 +101,7 @@
 
 .rp-metricas article {
   background: white;
-  border: 1px solid #d3e2d8;
+  border: 1px solid var(--sk-borde);
   border-top: 3px solid #80a18d;
   border-radius: 16px;
   padding: 22px;
@@ -110,7 +111,7 @@
 }
 
 .rp-metricas span {
-  color: #526b5d;
+  color: var(--sk-texto-secundario);
   font-weight: 650;
 }
 
@@ -121,7 +122,7 @@
 
 .rp-panel {
   background: white;
-  border: 1px solid #d3e2d8;
+  border: 1px solid var(--sk-borde);
   border-radius: 18px;
   padding: 25px;
   box-shadow: 0 10px 30px rgba(20,67,45,.05);
@@ -220,7 +221,7 @@
 
 .rp-insignia {
   color: #356751;
-  background: #e9f1eb;
+  background: var(--sk-fondo-secundario);
   border-radius: 999px;
   padding: 9px 13px;
   font-weight: 700;
@@ -279,7 +280,7 @@
   align-items: start;
   gap: 14px;
   margin-bottom: 22px;
-  border-bottom-color: #d3e2d8;
+  border-bottom-color: var(--sk-borde);
 }
 
 .rp-modal-cabecera h2 {
@@ -434,7 +435,7 @@
 .rp-estado-etiqueta--pendiente {background:#fbf0d9;color:#77511d;}
 
 /* Propuestas: separar estados, busqueda y decision de revision. */
-.rp-modal:focus-visible { outline: 3px solid #a76a14; outline-offset: -4px; }
+.rp-modal:focus-visible { outline: 3px solid var(--sk-foco); outline-offset: -4px; }
 .rp-modal :is(input:not([type="checkbox"]):not([type="radio"]), select, textarea) { min-height: 46px; }
 .rp-modal textarea { min-height: 110px; }
 @media (max-width: 700px) {

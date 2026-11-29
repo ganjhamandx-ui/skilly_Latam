@@ -1,6 +1,7 @@
 import { mensajeApi as obtenerError, mensajeExcepcion } from './mensajesApi.mjs'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import AdminNavegacion from './AdminNavegacion.jsx'
+import MarcaSkilly from './MarcaSkilly.jsx'
 import useDialogoAccesible from './useDialogoAccesible.js'
 import './RevisionPropuestasAdministracion.css'
 
@@ -431,13 +432,13 @@ export default function RevisionPropuestasAdministracion() {
   return (
     <div className="rp-pagina">
       <header className="rp-cabecera">
-        <a href="/administracion">✦ Skilly</a>
+        <MarcaSkilly href="/administracion" etiqueta="Skilly, ir a administración" />
         <a href="/administracion">
           Volver a administración
         </a>
       </header>
 
-      <AdminNavegacion activo="propuestas" compacto />
+      <AdminNavegacion activo="propuestas" />
 
       <main className="rp-contenido">
         <div className="rp-titulo">

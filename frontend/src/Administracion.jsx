@@ -1,3 +1,4 @@
+import MarcaSkilly from './MarcaSkilly.jsx'
 import { mensajeApi as mensajeError, mensajeExcepcion, resultadoIncierto } from './mensajesApi.mjs'
 import { enfocarContenido } from './navegarContenido.mjs'
 import AdminNavegacion from './AdminNavegacion.jsx'
@@ -94,6 +95,7 @@ function Administracion() {
   const [correo, setCorreo] = useState('')
   const [contrasena, setContrasena] = useState('')
   const [solicitudes, setSolicitudes] = useState([])
+  const [bandejaConsultada, setBandejaConsultada] = useState(false)
   const [asignaciones, setAsignaciones] = useState({})
   const [seleccion, setSeleccion] = useState(null)
   const [pestana, setPestana] = useState('sin')
@@ -162,6 +164,7 @@ function Administracion() {
       )
       setSolicitudes(lista)
       setAsignaciones(Object.fromEntries(pares))
+      setBandejaConsultada(true)
       setSeleccion((anterior) => {
         if (!anterior) return null
         return lista.find((x) => x.id_solicitud === anterior.id_solicitud) ?? null
@@ -171,7 +174,7 @@ function Administracion() {
     } finally {
       setCargando(false)
     }
-  }, [setCargando, setError, setSolicitudes, setAsignaciones, setSeleccion])
+  }, [setCargando, setError, setSolicitudes, setAsignaciones, setSeleccion, setBandejaConsultada])
 
   useEffect(() => {
     // Valida la sesión al montar el panel y descarta respuestas tardías al salir.
@@ -876,6 +879,7 @@ function Administracion() {
       })
       setUsuario(null)
       setSolicitudes([])
+      setBandejaConsultada(false)
       setAsignaciones({})
       setSeleccion(null)
       setPagos([])
@@ -953,7 +957,7 @@ function Administracion() {
   return (
     <div className="adm-pagina">
       <header className="adm-header">
-        <a href="/" className="adm-logo"><span className="adm-estrella">✦</span> Skilly</a>
+        <MarcaSkilly />
         <nav>
           <a href="/#marketplace">Marketplace</a>
           <a href="/seguimiento">Seguimiento</a>
@@ -961,7 +965,7 @@ function Administracion() {
         </nav>
       </header>
 
-      <AdminNavegacion activo="solicitudes" />
+      {usuario && <AdminNavegacion activo="solicitudes" />}
 
       <main className="adm-contenedor">
         <div className="adm-intro">
@@ -996,17 +1000,16 @@ function Administracion() {
           </section>
         ) : (
           <>
-            <ReagendamientosAdministracion />
-            <section className="adm-resumen">
-              <div><span>Solicitudes registradas</span><strong>{solicitudes.length}</strong></div>
-              <div><span>Sin asignar</span><strong>{solicitudes.filter(
+            <section className="adm-resumen" aria-busy={!bandejaConsultada && cargando} aria-label="Resumen de solicitudes">
+              <div><span>Solicitudes registradas</span><strong>{bandejaConsultada ? solicitudes.length : '—'}</strong></div>
+              <div><span>Sin asignar</span><strong>{bandejaConsultada ? solicitudes.filter(
                 (x) => !asignaciones[x.id_solicitud]?.actual &&
                   !asignaciones[x.id_solicitud]?.error && !cerrada(x) &&
                   String(x.estado ?? '').toUpperCase() !== 'COORDINADA',
-              ).length}</strong></div>
-              <div><span>En gestión</span><strong>{solicitudes.filter(
+              ).length : '—'}</strong></div>
+              <div><span>En gestión</span><strong>{bandejaConsultada ? solicitudes.filter(
                 (x) => asignaciones[x.id_solicitud]?.actual && !cerrada(x),
-              ).length}</strong></div>
+              ).length : '—'}</strong></div>
             </section>
 
 
@@ -1024,6 +1027,8 @@ function Administracion() {
                 <span>Verificación, retenciones e historial</span>
               </button>
             </nav>
+
+            <ReagendamientosAdministracion />
 
             <section className="adm-panel" id="adm-gestion-pagos" tabIndex={-1} data-destino-navegacion hidden={vistaGestion !== 'pagos'}>
               <div className="adm-panel-header">

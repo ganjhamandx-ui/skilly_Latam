@@ -1,23 +1,22 @@
 /* Delimita la administración bancaria y diferencia estados sensibles mediante color y espaciado. */
-.bancos-root { max-width: 1200px; margin: 0 auto; padding: 24px; color: #263f35; }
-.bancos-root .sk-admin-menu { padding-inline: 0; padding-top: 0; }
+.bancos-root { max-width: var(--sk-ancho-contenido); margin: 0 auto; padding: 24px; color: var(--sk-texto); }
 .bancos-root > header { margin: 30px 0 26px; max-width: 850px; }
-.bancos-root h1 { font-size: clamp(30px,4vw,42px); margin: 18px 0 8px; letter-spacing: -.035em; line-height: 1.15; }
+.bancos-root h1 { font-size: var(--sk-titulo-pagina); margin: 18px 0 8px; letter-spacing: -.046em; line-height: 1.15; color: var(--sk-texto); }
 .bancos-root p { line-height: 1.55; }
-.bancos-root > header p { color: #526b5d; }
-.bancos-subtitulo { font-weight: 700; letter-spacing: .1em; font-size: .75rem; color: #795b2e; }
-.bancos-panel { background: white; border: 1px solid #d1e0d6; border-radius: 17px; padding: 26px; margin: 24px 0; box-shadow: 0 8px 28px #254b3509; }
-.bancos-panel > p { color: #526b5d; }
+.bancos-root > header p { color: var(--sk-texto-secundario); }
+.bancos-subtitulo { font-weight: 700; letter-spacing: .1em; font-size: .75rem; color: var(--sk-verde-oscuro); }
+.bancos-panel { background: var(--sk-superficie); border: 1px solid var(--sk-borde); border-radius: var(--sk-radio-panel); padding: 26px; margin: 24px 0; box-shadow: var(--sk-sombra-panel); }
+.bancos-panel > p { color: var(--sk-texto-secundario); }
 .bancos-form { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 20px; }
-.bancos-form label { display: flex; flex-direction: column; gap: 9px; font-weight: 600; color: #304e3c; }
-.bancos-form input, .bancos-form select { border: 1px solid #b9cec0; border-radius: 9px; padding: 12px; font: inherit; width: 100%; box-sizing: border-box; min-height: 48px; }
+.bancos-form label { display: flex; flex-direction: column; gap: 9px; font-weight: 600; color: var(--sk-texto); }
+.bancos-form input, .bancos-form select { border: 1px solid var(--sk-borde-control); border-radius: var(--sk-radio-control); padding: 12px; font: inherit; width: 100%; box-sizing: border-box; min-height: 48px; background: var(--sk-superficie); color: var(--sk-texto); }
 .bancos-acciones { display: flex; gap: 8px; flex-wrap: wrap; grid-column: 1/-1; }
-.bancos-root button { border: 1px solid #bfcec4; background: #e9f1eb; color: #294a3e; border-radius: 10px; padding: 10px 14px; font: inherit; font-weight: 600; cursor: pointer; }
+.bancos-root button { border: 1px solid var(--sk-borde-control); background: var(--sk-superficie); color: var(--sk-primario); border-radius: var(--sk-radio-control); padding: 10px 14px; font: inherit; font-weight: 600; cursor: pointer; }
 .bancos-root button:disabled { opacity: .5; cursor: default; }
-.bancos-form .bancos-acciones > button:first-child { background: #285d50; border-color: #285d50; color: #fff; }
+.bancos-form .bancos-acciones > button:first-child { background: var(--sk-primario); border-color: var(--sk-primario); color: #fff; border-radius: var(--sk-radio-control); }
 .bancos-cuenta { padding: 22px 0; border-top: 1px solid #e6eae7; overflow-wrap: anywhere; }
-.bancos-cuenta h3 { font-size: 18px; color: #244d3b; }
-.bancos-cuenta p { color: #526b5d; }
+.bancos-cuenta h3 { font-size: 18px; color: var(--sk-texto); }
+.bancos-cuenta p { color: var(--sk-texto-secundario); }
 .bancos-titulo { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
 .bancos-error { background: #fff0f0; color: #8c2525; padding: 12px; border-radius: 10px; }
 @media (max-width:650px) {

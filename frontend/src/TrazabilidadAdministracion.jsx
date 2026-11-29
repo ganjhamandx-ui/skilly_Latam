@@ -1,7 +1,8 @@
+import MarcaSkilly from './MarcaSkilly.jsx'
 import { mensajeExcepcion, mensajeApi as textoError } from './mensajesApi.mjs'
 
 import { useEffect, useState } from 'react'
-import { createPortal } from 'react-dom'
+import VentanaAdministracion from './VentanaAdministracion.jsx'
 import AdminNavegacion from './AdminNavegacion.jsx'
 import './Administracion.css'
 
@@ -434,15 +435,7 @@ export default function TrazabilidadAdministracion() {
   return (
     <div className="adm-pagina">
       <header className="adm-header">
-        <a
-          className="adm-logo"
-          href="/administracion"
-        >
-          <span className="adm-estrella">
-            ✦
-          </span>
-          {' '}Skilly
-        </a>
+        <MarcaSkilly href="/administracion" etiqueta="Skilly, ir a administración" />
 
         <nav aria-label="Enlaces principales">
           <a href="/administracion">
@@ -651,51 +644,36 @@ export default function TrazabilidadAdministracion() {
               </p>
             )}
 
-          <div className="adm-lista">
-            {eventos.map((evento) => (
-              <button
-                className="adm-item"
-                type="button"
-                key={evento.id_evento}
-                onClick={() =>
-                  abrirDetalle(
-                    evento.id_evento,
-                  )
-                }
-              >
-                <span className="adm-item-cuerpo">
-                  <strong>
-                    {etiquetaAccion(
-                      evento.accion,
-                    )}
-                  </strong>
-
-                  <small>
-                    {etiquetaEntidad(
-                      evento.entidad_tipo,
-                    )}
-                    {' · Registro #'}
-                    {evento.entidad_id ?? '—'}
-                  </small>
-
-                  <small>
-                    {evento.detalle_resumido ||
-                      'Sin descripción'}
-                  </small>
-
-                  <small>
-                    {fechaLegible(
-                      evento.fecha_evento,
-                    )}
-                  </small>
-                </span>
-
-                <span className="adm-estado">
-                  Ver evento #{evento.id_evento} →
-                </span>
-              </button>
-            ))}
-          </div>
+          {eventos.length > 0 && (
+            <div className="sk-tabla-scroll" role="region" aria-label="Tabla de eventos" tabIndex={0}>
+              <table className="sk-tabla" aria-label="Eventos registrados">
+                <thead>
+                  <tr>
+                    <th scope="col">Evento</th>
+                    <th scope="col">Entidad</th>
+                    <th scope="col">Descripción</th>
+                    <th scope="col">Fecha</th>
+                    <th scope="col">Detalle</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {eventos.map((evento) => (
+                    <tr key={evento.id_evento}>
+                      <th scope="row">{etiquetaAccion(evento.accion)}</th>
+                      <td>{etiquetaEntidad(evento.entidad_tipo)} · Registro #{evento.entidad_id ?? '—'}</td>
+                      <td>{evento.detalle_resumido || 'Sin descripción'}</td>
+                      <td className="sk-tabla__fecha">{fechaLegible(evento.fecha_evento)}</td>
+                      <td>
+                        <button className="sk-boton sk-boton--secundario" type="button" onClick={() => abrirDetalle(evento.id_evento)}>
+                          Ver evento #{evento.id_evento} <span aria-hidden="true">↗</span>
+                        </button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
 
           <p className="adm-nota">
             Solo lectura. Esta pantalla no crea,
@@ -704,164 +682,114 @@ export default function TrazabilidadAdministracion() {
         </section>
       </main>
 
-      {idDetalle !== null && createPortal(
-        <div
-          role="presentation"
-          onMouseDown={(evento) => {
-            // Cierra el diálogo solo si el clic fue sobre su fondo.
-            if (
-              evento.target ===
-              evento.currentTarget
-            ) {
-              setIdDetalle(null)
-            }
-          }}
-          style={{
-            position: 'fixed',
-            inset: 0,
-            zIndex: 2100,
-            background: 'rgba(11,30,25,.75)',
-            display: 'grid',
-            placeItems: 'center',
-            padding: 18,
-          }}
-        >
-          <section
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="sk-evento-titulo"
-            style={{
-              width: 'min(650px, 100%)',
-              maxHeight: '86vh',
-              overflowY: 'auto',
-              background: '#fff',
-              color: '#203a38',
-              borderRadius: 22,
-              padding: 28,
-            }}
-          >
-            <div className="adm-panel-header">
-              <h2 id="sk-evento-titulo">
-                Detalle del evento #{idDetalle}
-              </h2>
+      <VentanaAdministracion
+        abierta={idDetalle !== null}
+        titulo={`Detalle del evento #${idDetalle}`}
+        onCerrar={() => setIdDetalle(null)}
+      >
+        {cargandoDetalle && (
+          <p role="status">
+            Consultando detalle…
+          </p>
+        )}
 
-              <button
-                className="adm-secundario"
-                type="button"
-                onClick={() =>
-                  setIdDetalle(null)
-                }
-              >
-                ✕ Cerrar
-              </button>
+        {errorDetalle && (
+          <p
+            className="adm-error"
+            role="alert"
+          >
+            {errorDetalle}
+          </p>
+        )}
+
+        {detalle && (
+          <div className="adm-datos">
+            <div>
+              <small>Acción</small>
+
+              <strong>
+                {etiquetaAccion(
+                  detalle.accion,
+                )}
+              </strong>
+
+              <small>
+                Código registrado:{' '}
+                {detalle.accion ||
+                  'No informado'}
+              </small>
             </div>
 
-            {cargandoDetalle && (
-              <p role="status">
-                Consultando detalle…
-              </p>
-            )}
+            <div>
+              <small>Tipo de registro</small>
 
-            {errorDetalle && (
-              <p
-                className="adm-error"
-                role="alert"
-              >
-                {errorDetalle}
-              </p>
-            )}
+              <strong>
+                {etiquetaEntidad(
+                  detalle.entidad_tipo,
+                )}
+              </strong>
 
-            {detalle && (
-              <div className="adm-datos">
-                <div>
-                  <small>Acción</small>
+              <small>
+                Código:{' '}
+                {detalle.entidad_tipo ||
+                  'No informado'}
+              </small>
+            </div>
 
-                  <strong>
-                    {etiquetaAccion(
-                      detalle.accion,
-                    )}
-                  </strong>
+            <div>
+              <small>ID del registro</small>
 
-                  <small>
-                    Código registrado:{' '}
-                    {detalle.accion ||
-                      'No informado'}
-                  </small>
-                </div>
+              <strong>
+                {detalle.entidad_id ??
+                  'No informado'}
+              </strong>
+            </div>
 
-                <div>
-                  <small>Tipo de registro</small>
+            <div>
+              <small>Fecha</small>
 
-                  <strong>
-                    {etiquetaEntidad(
-                      detalle.entidad_tipo,
-                    )}
-                  </strong>
+              <strong>
+                {fechaLegible(
+                  detalle.fecha_evento,
+                )}
+              </strong>
+            </div>
 
-                  <small>
-                    Código:{' '}
-                    {detalle.entidad_tipo ||
-                      'No informado'}
-                  </small>
-                </div>
+            <div>
+              <small>Responsable</small>
 
-                <div>
-                  <small>ID del registro</small>
+              <strong>
+                {detalle.responsable?.correo ||
+                  'No informado'}
+              </strong>
+            </div>
 
-                  <strong>
-                    {detalle.entidad_id ??
-                      'No informado'}
-                  </strong>
-                </div>
+            <div>
+              <small>Rol</small>
 
-                <div>
-                  <small>Fecha</small>
+              <strong>
+                {detalle.responsable?.rol ||
+                  'No informado'}
+              </strong>
+            </div>
 
-                  <strong>
-                    {fechaLegible(
-                      detalle.fecha_evento,
-                    )}
-                  </strong>
-                </div>
+            <div
+              style={{
+                gridColumn: '1 / -1',
+              }}
+            >
+              <small>
+                Descripción registrada
+              </small>
 
-                <div>
-                  <small>Responsable</small>
-
-                  <strong>
-                    {detalle.responsable?.correo ||
-                      'No informado'}
-                  </strong>
-                </div>
-
-                <div>
-                  <small>Rol</small>
-
-                  <strong>
-                    {detalle.responsable?.rol ||
-                      'No informado'}
-                  </strong>
-                </div>
-
-                <div
-                  style={{
-                    gridColumn: '1 / -1',
-                  }}
-                >
-                  <small>
-                    Descripción registrada
-                  </small>
-
-                  <strong>
-                    {detalle.detalle_resumido ||
-                      'Sin descripción'}
-                  </strong>
-                </div>
-              </div>
-            )}
-          </section>
-        </div>,
-        document.body,
-      )}
+              <strong>
+                {detalle.detalle_resumido ||
+                  'Sin descripción'}
+              </strong>
+            </div>
+          </div>
+        )}
+      </VentanaAdministracion>
     </div>
   )
 }

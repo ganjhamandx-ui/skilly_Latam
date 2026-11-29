@@ -1,3 +1,4 @@
+import MarcaSkilly from './MarcaSkilly.jsx'
 import { mensajeApi as detalleError, mensajeExcepcion } from './mensajesApi.mjs'
 // Configura el porcentaje de cancelación; la evaluación y la liquidación usan flujos separados.
 import { useEffect, useState } from 'react'
@@ -128,7 +129,7 @@ export default function CargoCancelacionAdministracionE3() {
   return (
     <div className="adm-pagina">
       <header className="adm-header">
-        <a className="adm-logo" href="/administracion"><span className="adm-estrella">✦</span> Skilly</a>
+        <MarcaSkilly href="/administracion" etiqueta="Skilly, ir a administración" />
         <nav aria-label="Enlaces principales">
           <a href="/administracion">Administración</a>
           <a href="/">Marketplace</a>

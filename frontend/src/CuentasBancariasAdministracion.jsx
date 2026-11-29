@@ -3,6 +3,7 @@ import { mensajeApi, mensajeExcepcion } from './mensajesApi.mjs'
 import { useCallback, useState } from 'react'
 import useCargaAsincrona from './useCargaAsincrona.js'
 import AdminNavegacion from './AdminNavegacion.jsx'
+import MarcaSkilly from './MarcaSkilly.jsx'
 import './Administracion.css'
 import './CuentasBancariasAdministracion.css'
 
@@ -101,8 +102,13 @@ export default function CuentasBancariasAdministracion() {
     if(!window.confirm(`¿Confirmas ${descripcion} la cuenta ${c.banco} terminada en ${c.numero_cuenta.slice(-4)}?`))return
     enviar(`${API}${c.id_cuenta}/`,'PATCH',{accion})
   }
-  return <main className="bancos-root">
+  return <div className="adm-pagina">
+    <header className="adm-header">
+      <MarcaSkilly href="/administracion" etiqueta="Skilly, ir a administración" />
+      <nav aria-label="Enlaces principales"><a href="/administracion">Administración</a></nav>
+    </header>
     <AdminNavegacion activo="cuentas" />
+    <main className="bancos-root">
     <header><span className="bancos-subtitulo">BACK-OFFICE · CONFIGURACIÓN</span><h1>Cuentas bancarias de SKILLY</h1>
     <p>Configura las cuentas receptoras de transferencias. No modifica pagos históricos.</p></header>
     {error && <p role="alert" className="bancos-error">{error}</p>}
@@ -135,5 +141,6 @@ export default function CuentasBancariasAdministracion() {
     <section className="bancos-panel"><div className="bancos-titulo"><h2>Historial de cambios</h2><button onClick={historialCuentas}>Consultar historial</button></div>
       {verHistorial&&historial.map(h=><p key={h.id_cambio}>Cuenta #{h.id_cuenta} · {h.accion} · Administrador #{h.usuario_id} · {new Date(h.fecha).toLocaleString('es-CL')}</p>)}
     </section>
-  </main>
+    </main>
+  </div>
 }

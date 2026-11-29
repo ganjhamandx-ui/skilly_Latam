@@ -16,38 +16,39 @@
   max-height: calc(100dvh - 40px);
   overflow-y: auto;
   overscroll-behavior: contain;
-  border-radius: 20px;
-  background: #fff;
-  box-shadow: 0 22px 65px rgba(0, 0, 0, .28);
+  border-radius: var(--sk-radio-panel);
+  background: var(--sk-superficie);
+  box-shadow: var(--sk-sombra-dialogo);
+  border: 1px solid var(--sk-borde);
 }
 .vam-cabecera {
   position: sticky;
   top: 0;
   z-index: 4;
-  background: #f7faf7;
+  background: var(--sk-fondo);
   padding: 19px 28px;
-  border-bottom: 1px solid #d3e2d8;
+  border-bottom: 1px solid var(--sk-borde);
   display: flex;
   gap: 20px;
   align-items: center;
   justify-content: space-between;
 }
-.vam-cabecera small { color: #45705b; font-weight: 800; letter-spacing: .08em; }
-.vam-cabecera h2 { color: #1e3d31; margin: 7px 0 0; font-size: 24px; letter-spacing: -.02em; line-height: 1.25; }
+.vam-cabecera small { color: var(--sk-verde-oscuro); font-weight: 800; letter-spacing: .08em; }
+.vam-cabecera h2 { color: var(--sk-texto); margin: 7px 0 0; font-size: 24px; letter-spacing: -.02em; line-height: 1.25; }
 .vam-cabecera button {
   flex-shrink: 0;
   width: 44px;
   height: 44px;
-  border: 0;
-  border-radius: 50%;
-  background: #e8f2ea;
-  color: #2f5d4b;
+  border: 1px solid var(--sk-borde-control);
+  border-radius: var(--sk-radio-control);
+  background: var(--sk-superficie);
+  color: var(--sk-primario);
   font: inherit;
   font-size: 28px;
   cursor: pointer;
 }
 .vam-cabecera button:disabled { opacity: .55; cursor: wait; }
-.vam-ventana:focus-visible { outline: 3px solid #a76a14; outline-offset: -4px; }
+.vam-ventana:focus-visible { outline: 3px solid var(--sk-foco); outline-offset: -4px; }
 .vam-cuerpo { padding: 25px 28px 32px; }
 .vam-cuerpo > .adm-panel, .vam-cuerpo > .va-panel {
   margin: 0;

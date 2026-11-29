@@ -1,82 +1,96 @@
-/* Distribuye la navegación administrativa y adapta sus acciones al ancho disponible. */
 .sk-admin-menu {
-  width: 100%;
-  max-width: 1200px;
-  margin: 0 auto;
-  padding: 20px 24px 0;
-  color: #25483b;
+  min-width: 0;
+  color: var(--sk-texto);
+  background: var(--sk-superficie);
+  border-bottom: 1px solid var(--sk-borde);
 }
 
 .sk-admin-menu__grid {
   display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  padding: 4px 0 16px;
-  border-bottom: 1px solid #dce6de;
+  min-width: 0;
+  overflow-x: auto;
+  overscroll-behavior-inline: contain;
+  scroll-snap-type: inline proximity;
+  scrollbar-width: thin;
+  scrollbar-color: #94a3b8 var(--sk-fondo-secundario);
+  padding: var(--sk-espacio-2) var(--sk-margen-pagina);
 }
 
-.sk-admin-menu__tarjeta {
-  display: inline-flex;
+.sk-admin-menu__grupo {
+  display: flex;
   align-items: center;
-  justify-content: center;
-  flex: 0 1 auto;
-  min-height: 44px;
-  padding: 10px 13px;
-  border: 1px solid #d3e1d7;
-  border-radius: 10px;
-  background: #fff;
-  color: #385c4b;
-  line-height: 1.35;
-  text-decoration: none;
-  transition: background-color .15s ease, border-color .15s ease;
+  gap: var(--sk-espacio-1);
+  flex: 0 0 auto;
+  padding-inline: var(--sk-espacio-2);
+  border-inline-end: 1px solid var(--sk-borde);
 }
 
-.sk-admin-menu__tarjeta strong {
-  font-size: 13px;
-  font-weight: 700;
+.sk-admin-menu__grupo:first-child { padding-inline-start: 0; }
+.sk-admin-menu__grupo:last-child { border: 0; }
+.sk-admin-menu__grupo p { display: none; }
+
+.sk-admin-menu__enlace {
+  display: flex;
+  align-items: center;
+  gap: var(--sk-espacio-2);
+  min-height: var(--sk-control);
+  padding: 7px 10px;
+  border: 1px solid transparent;
+  border-radius: var(--sk-radio-control);
+  color: var(--sk-texto-secundario);
+  font-size: .875rem;
+  font-weight: 650;
+  line-height: 1.25;
+  scroll-snap-align: center;
+  transition: background-color var(--sk-transicion), border-color var(--sk-transicion);
 }
 
-.sk-admin-menu__tarjeta:hover {
-  border-color: #729681;
-  background: #eaf2ec;
+.sk-admin-menu__enlace > span { flex: 0 0 18px; text-align: center; font-size: 1rem; }
+.sk-admin-menu__enlace:hover { background: var(--sk-fondo-secundario); }
+.sk-admin-menu__enlace[aria-current="page"] {
+  background: var(--sk-primario-suave);
+  color: var(--sk-primario-hover);
+  border-color: #a9c1ff;
+  font-weight: 750;
 }
+.sk-admin-menu__enlace:focus-visible { outline-offset: -3px; }
 
-.sk-admin-menu__tarjeta.is-active {
-  border-color: #285d50;
-  background: #285d50;
-  color: #fff;
-  box-shadow: 0 3px 10px #285d501c;
-}
-
-.sk-admin-menu__tarjeta:focus-visible {
-  outline: 3px solid #a76a14;
-  outline-offset: 3px;
-}
-
-.sk-admin-menu__superior,
-.sk-admin-menu__descripcion,
-.sk-admin-menu__abrir {
-  display: none;
-}
-
-@media (max-width: 760px) {
-  .sk-admin-menu {
-    padding: 12px 16px 0;
+/* El menú pasa de banda desplazable a columna en los paneles con cabecera y contenido. */
+@media (min-width: 1050px) {
+  :is(.adm-pagina, .va-pagina, .rp-pagina):has(> .sk-admin-menu) {
+    display: grid;
+    grid-template-columns: minmax(215px, 245px) minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
   }
-
-  .sk-admin-menu__grid {
-    flex-wrap: nowrap;
-    overflow-x: auto;
-    overscroll-behavior-inline: contain;
-    scroll-snap-type: inline proximity;
-    scrollbar-width: thin;
-    scrollbar-color: #93b19e #edf3ef;
-    padding: 4px 3px 13px;
+  :is(.adm-pagina, .va-pagina, .rp-pagina):has(> .sk-admin-menu) > header { grid-column: 1 / -1; }
+  :is(.adm-pagina, .va-pagina, .rp-pagina) > .sk-admin-menu {
+    grid-column: 1;
+    border-inline-end: 1px solid var(--sk-borde);
+    border-bottom: 0;
   }
-
-  .sk-admin-menu__tarjeta {
-    flex: 0 0 auto;
-    scroll-snap-align: center;
-    white-space: nowrap;
+  :is(.adm-pagina, .va-pagina, .rp-pagina):has(> .sk-admin-menu) > main {
+    grid-column: 2;
+    width: 100%;
+    min-width: 0;
+  }
+  :is(.adm-pagina, .va-pagina, .rp-pagina) > .sk-admin-menu .sk-admin-menu__grid {
+    display: grid;
+    gap: var(--sk-espacio-4);
+    padding: var(--sk-espacio-5) var(--sk-espacio-3);
+  }
+  :is(.adm-pagina, .va-pagina, .rp-pagina) > .sk-admin-menu .sk-admin-menu__grupo {
+    display: grid;
+    border: 0;
+    padding: 0;
+  }
+  :is(.adm-pagina, .va-pagina, .rp-pagina) > .sk-admin-menu .sk-admin-menu__grupo p {
+    display: block;
+    margin: 0;
+    padding: 0 10px 5px;
+    color: var(--sk-texto-auxiliar);
+    font-size: .75rem;
+    font-weight: 750;
+    letter-spacing: .075em;
+    text-transform: uppercase;
   }
 }

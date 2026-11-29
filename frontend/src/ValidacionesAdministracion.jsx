@@ -1,6 +1,7 @@
 import { mensajeApi as mensajeError, mensajeExcepcion } from './mensajesApi.mjs'
 // Bandeja administrativa para revisar antecedentes, entrevistas y documentos profesionales.
 import AdminNavegacion from './AdminNavegacion.jsx'
+import MarcaSkilly from './MarcaSkilly.jsx'
 import VentanaAdministracion from './VentanaAdministracion.jsx'
 import EntrevistasAdministracion from './EntrevistasAdministracion.jsx'
 import { useEffect, useState } from 'react'
@@ -605,10 +606,10 @@ export default function ValidacionesAdministracion() {
   return (
     <div className="va-pagina">
       <header className="va-cabecera">
+        <MarcaSkilly href="/administracion" etiqueta="Skilly, ir a administración" />
         <a href="/administracion">
           &larr; Volver a administraci&oacute;n
         </a>
-       <span>SKILLY / BACK-OFFICE</span>
       </header>
 
       <AdminNavegacion activo="validaciones" />

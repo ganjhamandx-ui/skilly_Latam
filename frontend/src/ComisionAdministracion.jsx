@@ -1,3 +1,4 @@
+import MarcaSkilly from './MarcaSkilly.jsx'
 import { mensajeExcepcion, mensajeApi as mensajeError } from './mensajesApi.mjs'
 
 import { useEffect, useState } from 'react'
@@ -289,13 +290,7 @@ export default function ComisionAdministracion() {
   return (
     <div className="adm-pagina">
       <header className="adm-header">
-        <a
-          className="adm-logo"
-          href="/administracion"
-        >
-          <span className="adm-estrella">✦</span>
-          {' '}Skilly
-        </a>
+        <MarcaSkilly href="/administracion" etiqueta="Skilly, ir a administración" />
 
         <nav aria-label="Enlaces principales">
           <a href="/administracion">

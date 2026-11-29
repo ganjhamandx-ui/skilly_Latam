@@ -1,3 +1,4 @@
+import MarcaSkilly from './MarcaSkilly.jsx'
 import { mensajeApi as textoError, mensajeExcepcion, resultadoIncierto } from './mensajesApi.mjs'
 import CierreEconomicoSimuladoE3 from './CierreEconomicoSimuladoE3.jsx'
 // Bandeja administrativa: evaluación, liquidación y cierre simulado único; sin cobros bancarios.
@@ -122,7 +123,7 @@ export default function ExpedientesCancelacionAdministracionE3() {
   }
 
   return <div className="adm-pagina">
-    <header className="adm-header"><a className="adm-logo" href="/administracion">✦ Skilly</a><nav><a href="/administracion">Administración</a></nav></header>
+    <header className="adm-header"><MarcaSkilly href="/administracion" etiqueta="Skilly, ir a administración" /><nav><a href="/administracion">Administración</a></nav></header>
     <AdminNavegacion activo="expedientes" />
     <main className="adm-contenedor">
       <div className="adm-intro"><span className="adm-eyebrow">BACK-OFFICE · CANCELACIONES</span><h1>Expedientes de cancelación</h1><p>Antecedentes privados, revisión y desglose económico. Esta pantalla no cancela prestaciones ni ejecuta reembolsos.</p></div>

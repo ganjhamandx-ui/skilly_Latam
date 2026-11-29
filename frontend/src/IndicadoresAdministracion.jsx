@@ -1,3 +1,4 @@
+import MarcaSkilly from './MarcaSkilly.jsx'
 import { mensajeApi as mensajeError, mensajeExcepcion } from './mensajesApi.mjs'
 
 // Consolida indicadores administrativos de solo lectura y descarta respuestas obsoletas.
@@ -149,10 +150,7 @@ export default function IndicadoresAdministracion() {
   return (
     <div className="adm-pagina">
       <header className="adm-header">
-        <a className="adm-logo" href="/administracion">
-          <span className="adm-estrella">✦</span>{' '}
-          Skilly
-        </a>
+        <MarcaSkilly href="/administracion" etiqueta="Skilly, ir a administración" />
 
         <nav aria-label="Enlaces principales">
           <a href="/administracion">Administración</a>
