@@ -1,16 +1,10 @@
-/* Tokens visuales y reglas base compartidas por todas las pantallas de SKILLY. */
+@import './diseno.css';
+
+/* Reglas base compartidas por todas las pantallas de SKILLY. */
 :root {
-  --sk-verde: #285d50;
-  --sk-verde-oscuro: #1e483d;
-  --sk-texto: #243e35;
-  --sk-texto-secundario: #526a5e;
-  --sk-borde: #d6e3da;
-  --sk-superficie: #ffffff;
-  --sk-fondo: #f5f8f5;
-  --sk-foco: #a76a14;
-  font-family: Inter, "Segoe UI", Arial, sans-serif;
-  color: #25343b;
-  background: #faf9f6;
+  font-family: var(--sk-fuente);
+  color: var(--sk-texto);
+  background: var(--sk-fondo);
   font-synthesis: none;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
@@ -30,11 +24,36 @@ body {
   margin: 0;
 }
 
+:where(h1, h2, h3, h4) { font-family: var(--sk-fuente-titulos); }
+:where(input, select, textarea) { color: inherit; }
+:where(input, textarea)::placeholder { color: var(--sk-texto-auxiliar); }
+
+:where(input:not([type="checkbox"], [type="radio"], [type="hidden"]), select, textarea) {
+  min-width: 0;
+  border: 1px solid var(--sk-borde-control);
+  border-radius: var(--sk-radio-control);
+  background: var(--sk-superficie);
+}
+
+:where(input, select, textarea)[aria-invalid="true"] { border-color: var(--sk-error); }
+
+input[type="file"]::file-selector-button {
+  min-height: 34px;
+  margin-inline-end: 10px;
+  padding: 6px 10px;
+  border: 0;
+  border-radius: 6px;
+  background: var(--sk-primario-suave);
+  color: var(--sk-primario-hover);
+  font: inherit;
+  font-weight: 650;
+}
+
 button {
   font: inherit;
-  min-height: 44px;
+  min-height: var(--sk-control);
   cursor: pointer;
-  min-inline-size: 44px;
+  min-inline-size: var(--sk-control);
 }
 
 input {
@@ -43,11 +62,11 @@ input {
 
 select {
   font: inherit;
-  min-height: 44px;
+  min-height: var(--sk-control);
 }
 
 input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]) {
-  min-height: 44px;
+  min-height: var(--sk-control);
 }
 
 textarea {
@@ -90,9 +109,9 @@ main,
   position: fixed;
   top: 12px;
   left: 12px;
-  z-index: 20000;
+  z-index: var(--sk-capa-salto);
   padding: 14px 18px;
-  border-radius: 10px;
+  border-radius: var(--sk-radio-control);
   background: var(--sk-verde-oscuro);
   color: #fff;
   font-weight: 750;
@@ -118,6 +137,6 @@ main,
 }
 
 ::selection {
-  background: #d6e9e6;
-  color: #174e50;
+  background: var(--sk-primario-suave);
+  color: var(--sk-primario-hover);
 }
