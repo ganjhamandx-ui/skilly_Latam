@@ -1,6 +1,8 @@
 import { mensajeApi as obtenerError, mensajeExcepcion } from './mensajesApi.mjs'
 import { useState } from 'react'
 import RegistroProfesional from './RegistroProfesional'
+import MarcaSkilly from './MarcaSkilly.jsx'
+import { enfocarContenido } from './navegarContenido.mjs'
 import './AccesoProfesional.css'
 
 const API = '/api/acceso/'
@@ -258,21 +260,7 @@ export default function AccesoProfesional() {
   return (
     <div className="ap-pagina">
       <header className="ap-cabecera">
-        <a href="/" className="ap-marca">
-          <svg
-            width="25"
-            height="25"
-            viewBox="0 0 24 24"
-            fill="none"
-            aria-hidden="true"
-          >
-            <path
-              d="M12 1L14.7 9.3L23 12L14.7 14.7L12 23L9.3 14.7L1 12L9.3 9.3L12 1Z"
-              fill="#447D69"
-            />
-          </svg>
-          SKILLY
-        </a>
+        <MarcaSkilly />
 
         <a href="/#marketplace">
           Volver al marketplace
@@ -281,19 +269,18 @@ export default function AccesoProfesional() {
 
       <main className="ap-contenido">
         <div className="ap-presentacion">
-          <span className="ap-etiqueta">
-            BIENVENIDO A SKILLY
+          <span className="ap-etiqueta sk-etiqueta">
+            Portal profesional
           </span>
 
           <h1>Tu espacio en Skilly</h1>
 
           <p>
-            Gestiona tu acceso y continúa con tus
-            actividades en la plataforma.
+            Gestiona tu perfil, tus servicios y las solicitudes de organizaciones desde un solo lugar.
           </p>
         </div>
 
-        <section className="ap-tarjeta">
+        <section className="ap-tarjeta sk-panel">
 
           {/* El registro se abre aquí sin abandonar la pantalla de acceso. */}
           {vista === 'acceso' && (
@@ -399,6 +386,8 @@ export default function AccesoProfesional() {
                 <button
                   type="button"
                   className="rp-boton-alternar"
+                  aria-expanded={mostrarRegistro}
+                  aria-controls={mostrarRegistro ? 'registro-profesional' : undefined}
                   onClick={() => {
                     setCorreoRecuperacion(correo)
                     cambiarVista('solicitar')
@@ -423,6 +412,11 @@ export default function AccesoProfesional() {
                     )
                     setError('')
                     setMensaje('')
+                    if (!mostrarRegistro) {
+                      window.requestAnimationFrame(() => enfocarContenido(
+                        document.getElementById('registro-profesional'), { soloFueraDeVista: true },
+                      ))
+                    }
                   }}
                   disabled={cargando}
                 >

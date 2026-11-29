@@ -4,21 +4,21 @@
   margin-top: 20px;
   text-align: center;
   padding: 18px 0;
-  border-top: 1px solid #e0e8e2;
+  border-top: 1px solid var(--sk-borde);
 }
 
 
 .rp-enlace-acceso p {
-  color: #617568;
+  color: var(--sk-texto-secundario);
   font-size: 14px;
 }
 
 .rp-boton-alternar {
-  border: 1px solid #395f53;
-  background: #fff;
-  color: #395f53;
+  border: 1px solid var(--sk-borde-control);
+  background: var(--sk-superficie);
+  color: var(--sk-primario);
   font-weight: 700;
-  border-radius: 10px;
+  border-radius: var(--sk-radio-control);
   padding: 11px 18px;
   cursor: pointer;
 }
@@ -26,15 +26,15 @@
 .rp-registro {
   margin-top: 18px;
   padding: 20px;
-  border: 1px solid #cddfd2;
-  border-radius: 14px;
-  background: #f3f8f4;
+  border: 1px solid var(--sk-borde);
+  border-radius: var(--sk-radio-panel);
+  background: var(--sk-fondo);
 }
 
 .rp-registro h2 {
   margin-top: 0;
   font-size: 22px;
-  color: #285d55;
+  color: var(--sk-texto);
 }
 
 .rp-formulario {
@@ -46,9 +46,9 @@
 .rp-formulario h3 {
   margin: 20px 0 5px;
   padding-bottom: 8px;
-  border-bottom: 1px solid #cddfd2;
+  border-bottom: 1px solid var(--sk-borde);
   letter-spacing: -.01em;
-  color: #285d55;
+  color: var(--sk-texto);
   font-size: 17px;
 }
 
@@ -56,7 +56,7 @@
 .rp-campo label {
   font-size: 14px;
   font-weight: 700;
-  color: #285d55;
+  color: var(--sk-texto);
 }
 
 .rp-formulario > input,
@@ -64,22 +64,24 @@
   box-sizing: border-box;
   width: 100%;
   padding: 12px;
-  border: 1px solid #b9cec0;
-  border-radius: 10px;
+  border: 1px solid var(--sk-borde-control);
+  border-radius: var(--sk-radio-control);
   font: inherit;
-  background: #fff;
+  background: var(--sk-superficie);
   min-height: 48px;
+  color: var(--sk-texto);
 }
 
 .rp-formulario > textarea {
   box-sizing: border-box;
   width: 100%;
   padding: 12px;
-  border: 1px solid #b9cec0;
-  border-radius: 10px;
+  border: 1px solid var(--sk-borde-control);
+  border-radius: var(--sk-radio-control);
   font: inherit;
-  background: #fff;
+  background: var(--sk-superficie);
   min-height: 110px;
+  color: var(--sk-texto);
 }
 
 .rp-formulario textarea {
@@ -111,9 +113,9 @@
   width: 100%;
   padding: 13px 16px;
   border: 0;
-  border-radius: 10px;
-  background: #395f53;
-  color: white;
+  border-radius: var(--sk-radio-control);
+  background: var(--sk-primario);
+  color: #fff;
   font: inherit;
   font-weight: 700;
   cursor: pointer;
@@ -129,13 +131,13 @@
   margin-top: 16px;
   border-radius: 10px;
   overflow-wrap: anywhere;
-  background: #fff1f1;
-  color: #913f3f;
+  background: var(--sk-error-fondo);
+  color: var(--sk-error);
 }
 
 .rp-error-campo {
   margin: 4px 0 0;
-  color: #922a29;
+  color: var(--sk-error);
   font-size: .875rem;
 }
 
@@ -144,12 +146,12 @@
   margin-top: 16px;
   border-radius: 10px;
   overflow-wrap: anywhere;
-  background: #eaf5ee;
-  color: #276449;
+  background: var(--sk-exito-fondo);
+  color: var(--sk-exito);
 }
 
 .rp-nota {
-  color: #617568;
+  color: var(--sk-texto-secundario);
   font-size: 13px;
 }
 
@@ -163,4 +165,10 @@
   }
 }
 
-.rp-formulario :is(input, textarea):focus-visible { outline: 3px solid #a76a14; outline-offset: 2px; }
+.rp-formulario :is(input, textarea):focus-visible { outline: 3px solid var(--sk-foco); outline-offset: 2px; }
+
+.rp-boton-principal:hover:not(:disabled) { background: var(--sk-primario-hover); }
+
+.rp-boton-alternar:hover { background: var(--sk-primario-suave); }
+
+.rp-registro:focus-visible { outline: 3px solid var(--sk-foco); outline-offset: 3px; }

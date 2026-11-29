@@ -2,6 +2,8 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import useDialogoAccesible from './useDialogoAccesible.js'
 import { erroresDeCampos, mensajeApi, mensajeExcepcion } from './mensajesApi.mjs'
 import { enfocarContenido, enfocarPrimerError } from './navegarContenido.mjs'
+import MarcaSkilly from './MarcaSkilly.jsx'
+import colaboracion from './colaboracion-skilly.jpg'
 import './App.css'
 
 const API_SERVICIOS = '/api/marketplace/servicios/'
@@ -586,26 +588,13 @@ function App() {
 
   return (
     <div className="app-shell">
-      <div className="barra-superior">
-        <span>Una nueva forma de conectar talento y empresas</span>
-        <span className="barra-derecha">
-          Skilly Latam · Plataforma de servicios profesionales
-        </span>
-      </div>
-
       <header className="header">
         <div className="contenedor header-interior">
-          <a className="marca" href="#inicio" aria-label="Skilly, ir al inicio">
-            <span className="marca-icono">s<span>.</span></span>
-            <span className="marca-texto">skilly<span>.</span></span>
-          </a>
+          <MarcaSkilly href="#inicio" />
 
-          <nav className={menuAbierto ? 'navegacion abierta' : 'navegacion'}>
-            <a href="#inicio" onClick={() => setMenuAbierto(false)}>
-              Inicio
-            </a>
+          <nav id="menu-publico" aria-label="Navegación principal" className={menuAbierto ? 'navegacion abierta' : 'navegacion'}>
             <a href="#marketplace" onClick={() => setMenuAbierto(false)}>
-              Explorar servicios
+              Servicios
             </a>
             <a href="#como-funciona" onClick={() => setMenuAbierto(false)}>
               Cómo funciona
@@ -613,25 +602,19 @@ function App() {
             <a href="#profesionales" onClick={() => setMenuAbierto(false)}>
               Para profesionales
             </a>
-            <a href="/seguimiento" onClick={() => setMenuAbierto(false)}>
+            <a className="navegacion-movil" href="/seguimiento" onClick={() => setMenuAbierto(false)}>
               Seguimiento
+            </a>
+            <a className="navegacion-movil" href={portalDeRegreso || '/acceso-profesional'}>
+              {portalDeRegreso ? 'Ir a mi espacio' : 'Iniciar sesión'}
             </a>
           </nav>
 
           <div className="header-acciones">
-            <a className="boton boton-seguimiento-publico" href="/seguimiento">Seguimiento de mi solicitud ↗</a>
-            {portalDeRegreso && (
-              <a className="boton boton-regreso-portal" href={portalDeRegreso}>
-                {rolSesionActiva === 'ADMIN_SKILLY' ? 'Volver a administración' : 'Volver a mi portal'}
-              </a>
-            )}
-            <button
-              className="boton boton-oscuro"
-              type="button"
-              onClick={irAlMarketplace}
-            >
-              Explorar servicios <span aria-hidden="true">↗</span>
-            </button>
+            <a className="boton-seguimiento-publico" href="/seguimiento">Seguimiento</a>
+            <a className="sk-boton sk-boton--secundario" href={portalDeRegreso || '/acceso-profesional'}>
+              {portalDeRegreso ? 'Ir a mi espacio' : 'Iniciar sesión'} <span aria-hidden="true">↗</span>
+            </a>
           </div>
 
           <button
@@ -639,6 +622,7 @@ function App() {
             type="button"
             aria-label={menuAbierto ? 'Cerrar menú' : 'Abrir menú'}
             aria-expanded={menuAbierto}
+            aria-controls="menu-publico"
             onClick={() => setMenuAbierto((anterior) => !anterior)}
           >
             {menuAbierto ? '✕' : '☰'}
@@ -650,19 +634,14 @@ function App() {
         <section className="hero-section" id="inicio">
           <div className="contenedor hero-grid">
             <div className="hero-contenido">
-              <div className="eyebrow">
-                <span className="punto-vivo" />
-                Talento especializado para organizaciones
-              </div>
+              <span className="sk-etiqueta hero-etiqueta">Marketplace de servicios profesionales</span>
 
               <h1>
-                Las ideas crecen cuando encuentras el{' '}
-                <span>talento correcto.</span>
+                El talento que impulsa <span>tu próximo proyecto.</span>
               </h1>
 
               <p className="hero-descripcion">
-                Conectamos empresas con servicios profesionales especializados
-                mediante una experiencia cercana, organizada y confiable.
+                Encuentra profesionales especializados, compara sus servicios y coordina tu solicitud desde un solo lugar.
               </p>
 
               <div className="hero-acciones">
@@ -677,80 +656,19 @@ function App() {
                 <a className="enlace-secundario" href="#como-funciona">
                   Descubre cómo funciona →
                 </a>
-                <a className="enlace-secundario enlace-acceso-seguimiento" href="/seguimiento">
-                  Ya solicitaste un servicio? Consulta su estado →
-                </a>
               </div>
 
               <div className="hero-confianza">
-                <span className="confianza-icono">✦</span>
+                <span className="confianza-icono" aria-hidden="true">✓</span>
                 <span>
                   Servicios profesionales con revisión y acompañamiento de Skilly
                 </span>
               </div>
             </div>
 
-            <div className="hero-visual" aria-hidden="true">
-              <div className="circulo-decorativo circulo-uno" />
-              <div className="circulo-decorativo circulo-dos" />
-
-              <div className="tarjeta-flotante tarjeta-superior">
-                <span className="flotante-icono">✳</span>
-                <div>
-                  <strong>Talento especializado</strong>
-                  <small>Soluciones para cada desafío</small>
-                </div>
-              </div>
-
-              <div className="panel-visual">
-                <div className="panel-cabecera">
-                  <span className="panel-puntos">● ● ●</span>
-                  <span>SKILLY / CONEXIONES</span>
-                </div>
-
-                <div className="panel-centro">
-                  <div className="nodo nodo-empresa">
-                    <span>▦</span>
-                    <strong>Empresas</strong>
-                    <small>Desafíos reales</small>
-                  </div>
-
-                  <div className="conexion-visual">
-                    <span>✦</span>
-                    <span className="conexion-linea" />
-                    <small>Skilly conecta</small>
-                  </div>
-
-                  <div className="nodo nodo-talento">
-                    <span>✧</span>
-                    <strong>Talento</strong>
-                    <small>Experiencia especializada</small>
-                  </div>
-                </div>
-
-                <div className="panel-pie">
-                  <span className="estado-dot" />
-                  Una conexión que genera valor
-                </div>
-              </div>
-
-              <div className="tarjeta-flotante tarjeta-inferior">
-                <span className="check-circular">✓</span>
-                <div>
-                  <strong>Procesos más simples</strong>
-                  <small>Todo en un mismo lugar</small>
-                </div>
-              </div>
+            <div className="hero-visual">
+              <img src={colaboracion} alt="" width="1200" height="900" fetchPriority="high" />
             </div>
-          </div>
-        </section>
-
-        <section className="franja-valores">
-          <div className="contenedor valores-grid">
-            <div><span>✧</span> Servicios especializados</div>
-            <div><span>◈</span> Conexiones con propósito</div>
-            <div><span>◎</span> Acompañamiento profesional</div>
-            <div><span>↗</span> Experiencias más simples</div>
           </div>
         </section>
 
@@ -759,10 +677,10 @@ function App() {
             <div className="encabezado-seccion">
               <div>
                 <span className="etiqueta-seccion">
-                  EXPLORA LAS POSIBILIDADES
+                  MARKETPLACE
                 </span>
                 <h2>
-                  Servicios para llevar tu empresa más lejos<span>.</span>
+                  Explora los servicios<span>.</span>
                 </h2>
                 <p>
                   Encuentra soluciones especializadas según las necesidades
@@ -770,9 +688,6 @@ function App() {
                 </p>
               </div>
 
-              <span className="sello-catalogo">
-                Catálogo conectado a Skilly
-              </span>
             </div>
 
             <div className="barra-busqueda">
@@ -921,57 +836,35 @@ function App() {
               </div>
             ) : (
               <div className="servicios-grid">
-                {serviciosFiltrados.map((servicio, indice) => (
+                {serviciosFiltrados.map((servicio) => (
                   <article
                     className="servicio-card"
                     key={servicio.id_servicio}
                   >
-                    <div className={`servicio-imagen tono-${[
-                      'violeta',
-                      'verde',
-                      'naranja',
-                      'rosa',
-                      'azul',
-                      'amarillo',
-                    ][indice % 6]}`}>
-                      <span className="imagen-forma forma-a" />
-                      <span className="imagen-forma forma-b" />
-                      <span className="servicio-ilustracion">✦</span>
-                      <span className="servicio-categoria-visual">
-                        {servicio.categoria?.nombre || 'Servicio'}
-                      </span>
-                    </div>
-
                     <div className="servicio-cuerpo">
                       <div className="servicio-meta">
-                        <span>
+                        <span className="sk-estado sk-estado--info">
                           {servicio.categoria?.nombre || 'Sin categoría'}
                         </span>
-                        <span>Servicio publicado</span>
                       </div>
 
                       <h3>{servicio.nombre}</h3>
 
-                      <p className="descripcion-listado">
-                        Explora el alcance, las condiciones y los detalles
-                        de este servicio profesional.
-                      </p>
-
                       <div className="servicio-disponibilidad">
                         {servicio.tiene_disponibilidad ? (
-                          <span className="disponible">
-                            ● Con bloques disponibles
+                          <span className="sk-estado sk-estado--exito">
+                            Con bloques disponibles
                           </span>
                         ) : (
-                          <span className="no-disponible">
-                            ● Sin bloques disponibles
+                          <span className="sk-estado">
+                            Sin bloques disponibles
                           </span>
                         )}
                       </div>
 
                       <div className="servicio-pie">
                         <span className="modalidad">
-                          ◷ {obtenerModalidad(servicio.modalidad)}
+                          {obtenerModalidad(servicio.modalidad)}
                         </span>
                         <button
                           type="button"
@@ -980,7 +873,7 @@ function App() {
                           onClick={() => abrirDetalle(servicio.id_servicio)}
                           aria-label={`Ver detalle de ${servicio.nombre}`}
                         >
-                          ↗
+                          Ver detalle <span aria-hidden="true">↗</span>
                         </button>
                       </div>
                     </div>
@@ -1005,21 +898,18 @@ function App() {
 
             <div className="pasos-grid">
               <div className="paso-card">
-                <span className="paso-numero">01</span>
                 <span className="paso-icono">⌕</span>
                 <h3>Explora</h3>
                 <p>Encuentra servicios publicados para tu organización.</p>
               </div>
 
               <div className="paso-card">
-                <span className="paso-numero">02</span>
                 <span className="paso-icono">▦</span>
                 <h3>Selecciona</h3>
                 <p>Consulta el alcance, precio y disponibilidad del servicio.</p>
               </div>
 
               <div className="paso-card">
-                <span className="paso-numero">03</span>
                 <span className="paso-icono">✦</span>
                 <h3>Conecta</h3>
                 <p>Continúa con la solicitud y el proceso de coordinación acompañado por Skilly, segun las condiciones de contratación.</p>
@@ -1055,10 +945,7 @@ function App() {
       <footer className="footer">
         <div className="contenedor footer-interior">
           <div>
-            <div className="marca marca-footer">
-              <span className="marca-icono">s<span>.</span></span>
-              <span className="marca-texto">skilly<span>.</span></span>
-            </div>
+            <MarcaSkilly href="#inicio" />
             <p>Talento, conexiones y oportunidades.</p>
           </div>
 

@@ -163,7 +163,7 @@ export default function RegistroProfesional({ onRegistrado }) {
   )
 
   return (
-    <section className="rp-registro">
+    <section className="rp-registro" id="registro-profesional" tabIndex={-1} data-destino-navegacion>
       <h2>Crear cuenta profesional</h2>
 
       <p>
