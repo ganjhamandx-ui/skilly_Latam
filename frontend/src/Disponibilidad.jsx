@@ -3,6 +3,7 @@ import { mensajeApi as mensajeError, mensajeExcepcion } from './mensajesApi.mjs'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import useCargaAsincrona from './useCargaAsincrona.js'
 import { enfocarContenido } from './navegarContenido.mjs'
+import MarcaSkilly from './MarcaSkilly.jsx'
 import './Disponibilidad.css'
 
 const API = '/api/solicitudes/mi-disponibilidad/'
@@ -331,24 +332,16 @@ function Disponibilidad() {
   return (
     <div className="dp-pagina">
       <header className="dp-cabecera">
-        <a href="/portal-profesional" className="dp-volver-portal">Volver al portal profesional</a>
-        <a href="/" className="dp-marca">
-          <svg width="25" height="25" viewBox="0 0 24 24"
-            fill="none" aria-hidden="true">
-            <path
-              d="M12 1L14.7 9.3L23 12L14.7 14.7L12 23L9.3 14.7L1 12L9.3 9.3L12 1Z"
-              fill="#447D69"
-            />
-          </svg>
-          SKILLY
-        </a>
-        <div className="dp-navegacion"><a href="/#marketplace">Volver al marketplace</a>
-<button type="button" className="dp-secundario" onClick={cerrarSesion} disabled={sinAcceso}>Cerrar sesión</button></div>
+        <MarcaSkilly />
+        <div className="dp-navegacion">
+          <a href="/#marketplace">Marketplace</a>
+          <button type="button" className="dp-secundario" onClick={cerrarSesion} disabled={sinAcceso}>Cerrar sesión</button>
+        </div>
       </header>
 
       <main className="dp-contenido">
         <div className="dp-intro">
-          <span className="dp-etiqueta">ESPACIO PROFESIONAL</span>
+          <span className="dp-etiqueta sk-etiqueta">Agenda profesional</span>
           <h1>Mi disponibilidad</h1>
           <a href="/portal-profesional" className="dp-volver-portal">← Volver a mi portal profesional</a>
           <p>
@@ -484,7 +477,7 @@ function Disponibilidad() {
                             Editar
                           </button>
                           <button type="button"
-                            className="dp-eliminar"
+                            className="dp-eliminar sk-boton sk-boton--destructivo"
                             onClick={() => eliminar(bloque)}
                             disabled={!disponible || guardando}>
                             Eliminar

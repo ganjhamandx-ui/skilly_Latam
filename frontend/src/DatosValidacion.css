@@ -22,15 +22,15 @@
   min-width: 0;
   box-sizing: border-box;
   padding: 14px;
-  background: #f8fbf9;
-  border: 1px solid #dce8e0;
+  background: var(--sk-fondo-secundario);
+  border: 1px solid var(--sk-borde);
   border-radius: 10px;
 }
 
 .dv-campo dt {
   font-size: 13px;
   font-weight: 700;
-  color: #46695e;
+  color: var(--sk-texto-secundario);
   margin-bottom: 8px;
 }
 

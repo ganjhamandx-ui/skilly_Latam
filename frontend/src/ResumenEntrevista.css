@@ -21,8 +21,8 @@
   display: inline-flex;
   padding: 7px 12px;
   border-radius: 20px;
-  background: #eaf5ee;
-  color: #276449;
+  background: var(--sk-exito-fondo);
+  color: var(--sk-exito);
   font-size: 13px;
   font-weight: 700;
 }
@@ -37,14 +37,14 @@
 .re-campo {
   min-width: 0;
   padding: 15px;
-  border: 1px solid #dce8e0;
+  border: 1px solid var(--sk-borde);
   border-radius: 12px;
-  background: #f8fbf9;
+  background: var(--sk-fondo-secundario);
 }
 
 .re-campo dt {
   font-size: 13px;
-  color: #46695e;
+  color: var(--sk-texto-secundario);
   font-weight: 700;
   margin-bottom: 8px;
 }
@@ -58,7 +58,7 @@
 
 .re-nota {
   font-size: 13px;
-  color: #617568;
+  color: var(--sk-texto-secundario);
 }
 
 @media (max-width: 700px) {

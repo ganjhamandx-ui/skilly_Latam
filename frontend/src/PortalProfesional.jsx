@@ -1,5 +1,6 @@
 import { mensajeApi, mensajeExcepcion } from './mensajesApi.mjs'
 import { enfocarContenido } from './navegarContenido.mjs'
+import MarcaSkilly from './MarcaSkilly.jsx'
 import SolicitarValidacionProfesional from './SolicitarValidacionProfesional'
 import { ReagendamientosProfesional } from './ReagendamientosSkilly.jsx'
 import DocumentosCarga from './DocumentosCarga'
@@ -1279,7 +1280,7 @@ function PortalProfesional() {
 return (
     <div className="pp-pagina">
       <header className="pp-cabecera">
-        <a href="/" className="pp-marca">SKILLY</a>
+        <MarcaSkilly />
         <div className="pp-navegacion">
           <a href="/#marketplace">Marketplace</a>
           {estado === 'autorizado' && (
@@ -1328,7 +1329,7 @@ return (
         {estado === 'autorizado' && (
           <>
             <div className="pp-introduccion">
-              <span className="pp-etiqueta">ESPACIO PROFESIONAL</span>
+              <span className="pp-etiqueta sk-etiqueta">Espacio profesional</span>
               <h1>Mi portal profesional</h1>
               <p>
                 Sesi&oacute;n activa
@@ -1338,8 +1339,6 @@ return (
               </p>
             </div>
 
-            <ReagendamientosProfesional />
-            
             <nav className="pp-menu-modulos" aria-label="Módulos del portal profesional">
               {[
                 {
@@ -1385,9 +1384,7 @@ return (
                   </span>
                   <strong>{modulo.titulo}</strong>
                   <span className="pp-menu-descripcion">{modulo.descripcion}</span>
-                  <small>
-                    {moduloPortal === modulo.id ? 'Módulo actual' : 'Abrir módulo →'}
-                  </small>
+                  {moduloPortal === modulo.id && <small>Módulo actual</small>}
                 </button>
               ))}
             </nav>
@@ -1404,6 +1401,8 @@ return (
                 </button>
               ))}
             </div>
+
+            <ReagendamientosProfesional />
 
             <div className="pp-modulo-grupo" hidden={moduloPortal !== 'servicios'}>
               <VentanaProfesional abierta={ventanaPortal === 'mis-servicios'} titulo="Mis servicios" onCerrar={cerrarVentana}>

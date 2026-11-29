@@ -9,8 +9,8 @@
 .rpp-aviso {
   padding: 14px 16px;
   margin: 0;
-  color: #425c53;
-  background: #f1f6f3;
+  color: var(--sk-texto-secundario);
+  background: var(--sk-fondo-secundario);
   border-radius: 10px;
   line-height: 1.6;
 }
@@ -22,10 +22,11 @@
 
 .rpp-tarjeta {
   padding: 20px;
-  border: 1px solid #dce8e0;
-  border-radius: 14px;
-  background: #fff;
+  border: 1px solid var(--sk-borde);
+  border-radius: var(--sk-radio-panel);
+  background: var(--sk-superficie);
   min-width: 0;
+  box-shadow: var(--sk-sombra-panel);
 }
 
 .rpp-cabecera {
@@ -39,32 +40,32 @@
 
 .rpp-cabecera h3 {
   margin: 0;
-  color: #285d55;
+  color: var(--sk-texto);
 }
 
 .rpp-estado {
   display: inline-flex;
   padding: 7px 12px;
-  border-radius: 20px;
+  border-radius: var(--sk-radio-etiqueta);
   font-size: 13px;
   font-weight: 700;
-  background: #edf2f0;
+  background: var(--sk-fondo-secundario);
   color: #455b52;
 }
 
 .rpp-positivo {
-  background: #e7f4e9;
-  color: #276449;
+  background: var(--sk-exito-fondo);
+  color: var(--sk-exito);
 }
 
 .rpp-negativo {
-  background: #faeaea;
-  color: #963e3e;
+  background: var(--sk-error-fondo);
+  color: var(--sk-error);
 }
 
 .rpp-pendiente {
-  background: #fff5df;
-  color: #856024;
+  background: var(--sk-advertencia-fondo);
+  color: var(--sk-advertencia);
 }
 
 .rpp-campos {
@@ -76,15 +77,15 @@
 
 .rpp-campo {
   padding: 14px;
-  border: 1px solid #e0eae3;
-  background: #f8fbf9;
+  border: 1px solid var(--sk-borde);
+  background: var(--sk-fondo-secundario);
   border-radius: 10px;
   min-width: 0;
 }
 
 .rpp-campo dt {
   font-size: 13px;
-  color: #506c60;
+  color: var(--sk-texto-secundario);
   font-weight: 700;
   margin-bottom: 8px;
 }
@@ -99,7 +100,8 @@
 .rpp-monto dd {
   font-size: 18px;
   font-weight: 700;
-  color: #285d55;
+  color: var(--sk-primario);
+  font-variant-numeric: tabular-nums;
 }
 
 .rpp-nota {
@@ -123,7 +125,7 @@
   gap: 13px;
   margin-bottom: 18px;
   padding: 16px;
-  border: 1px solid #dce8e0;
+  border: 1px solid var(--sk-borde);
   border-radius: 12px;
   background: #fafcfb;
 }
@@ -147,9 +149,9 @@
   flex-direction: column;
   gap: 6px;
   padding: 14px;
-  border: 1px solid #dce8e0;
+  border: 1px solid var(--sk-borde);
   border-radius: 10px;
-  background: #f1f6f3;
+  background: var(--sk-fondo-secundario);
   color: #405b51;
   font-weight: 600;
 }

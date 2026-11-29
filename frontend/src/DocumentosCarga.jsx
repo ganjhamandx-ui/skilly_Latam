@@ -360,6 +360,13 @@ return (
             {registros.map((documento, indice) => {
               // Calcula la acción permitida para cada documento antes de presentar sus controles.
               const accionCarga = accionCargaDocumento(documento, politica, indice)
+              const estadoVisible = documento.estado_revision || documento.estado
+              const tono = {
+                APROBADA: 'sk-estado--exito',
+                RECHAZADA: 'sk-estado--error',
+                PENDIENTE: 'sk-estado--pendiente',
+                EN_REVISION: 'sk-estado--revision',
+              }[estadoVisible] || ''
               return (
               <article
                 className="dc-documento"
@@ -372,7 +379,7 @@ return (
                       ? 'Carga m\u00e1s reciente'
                       : 'Carga anterior conservada'}
                   </p>
-                  <p>Estado del archivo: <strong>{documento.estado_revision || documento.estado}</strong></p>
+                  <p>Estado del archivo: <strong className={`sk-estado ${tono}`}>{estadoVisible}</strong></p>
                   {documento.observacion_revision && (
                     <p>Observación de SKILLY: {documento.observacion_revision}</p>
                   )}

@@ -28,14 +28,14 @@
   min-width: 0;
   box-sizing: border-box;
   padding: 14px;
-  border: 1px solid #dce8e0;
+  border: 1px solid var(--sk-borde);
   border-radius: 10px;
-  background: #f8fbf9;
+  background: var(--sk-fondo-secundario);
 }
 
 .dsp-campo dt {
   margin-bottom: 7px;
-  color: #46695e;
+  color: var(--sk-texto-secundario);
   font-size: 13px;
   font-weight: 700;
 }

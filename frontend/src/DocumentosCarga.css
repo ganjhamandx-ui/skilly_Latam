@@ -9,9 +9,9 @@
   gap: 16px;
   margin: 20px 0;
   padding: 20px;
-  border: 1px solid #dce8e0;
+  border: 1px solid var(--sk-borde);
   border-radius: 14px;
-  background: #f8fbf9;
+  background: var(--sk-fondo-secundario);
 }
 
 .dc-campo {
@@ -29,7 +29,7 @@
   width: 100%;
   box-sizing: border-box;
   padding: 12px;
-  border: 1px solid #cfddd3;
+  border: 1px solid var(--sk-borde-control);
   border-radius: 10px;
   background: #fff;
   font: inherit;
@@ -38,7 +38,7 @@
 .dc-campo small,
 .dc-nota {
   font-size: 13px;
-  color: #617568;
+  color: var(--sk-texto-secundario);
 }
 
 .dc-formulario > button {
@@ -71,9 +71,9 @@
   flex-wrap: wrap;
   gap: 14px;
   padding: 16px;
-  border: 1px solid #dce8e0;
+  border: 1px solid var(--sk-borde);
   border-radius: 12px;
-  background: #f8fbf9;
+  background: var(--sk-fondo-secundario);
   overflow-wrap: anywhere;
 }
 
@@ -88,14 +88,14 @@
 
 .dc-exito {
   padding: 14px;
-  background: #eaf5ee;
-  color: #276449;
+  background: var(--sk-exito-fondo);
+  color: var(--sk-exito);
   border-radius: 10px;
 }
 
 .dc-instruccion {
   margin: 0;
-  color: #46695e;
+  color: var(--sk-texto-secundario);
   line-height: 1.6;
 }
 
@@ -118,7 +118,7 @@
 }
 
 .dc-grupo-cabecera span {
-  color: #617568;
+  color: var(--sk-texto-secundario);
   font-size: 13px;
 }
 
