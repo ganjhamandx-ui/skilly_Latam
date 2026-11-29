@@ -1,26 +1,7 @@
+import { mensajeApi as obtenerError, mensajeExcepcion } from './mensajesApi.mjs'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { accionCargaDocumento } from './documentosCargaPolitica.mjs'
 import './DocumentosCarga.css'
-
-/**
- * Obtiene un mensaje general o reúne errores por campo de la operación documental.
- * @param {Object|null} datos Cuerpo JSON de la respuesta.
- * @param {number} codigo Estado HTTP usado como alternativa.
- * @returns {string} Explicación visible del rechazo.
- */
-function obtenerError(datos, codigo) {
-  if (typeof datos?.mensaje === 'string') return datos.mensaje
-  if (typeof datos?.detail === 'string') return datos.detail
-
-  const mensajes = datos && typeof datos === 'object'
-    ? Object.entries(datos)
-      .map(([clave, valor]) =>
-        `${clave}: ${Array.isArray(valor) ? valor.join(', ') : String(valor)}`,
-      ).join(' | ')
-    : ''
-
-  return mensajes || `Error HTTP ${codigo}`
-}
 
 /**
  * Consulta el historial propio y permite nuevas cargas o correcciones según politica_carga.
@@ -77,7 +58,7 @@ export default function DocumentosCarga() {
       setUltimaConsulta(new Date().toLocaleTimeString('es-CL'))
     } catch (fallo) {
       setError(
-        fallo instanceof Error ? fallo.message : 'Error al consultar documentos.',
+        mensajeExcepcion(fallo, 'Error al consultar documentos.'),
       )
     } finally {
       setConsultando(false)
@@ -175,7 +156,7 @@ export default function DocumentosCarga() {
       await cargarDocumentos()
     } catch (fallo) {
       setError(
-        fallo instanceof Error ? fallo.message : 'Error al subir documento.',
+        mensajeExcepcion(fallo, 'Error al subir documento.'),
       )
     } finally {
       setEnviando(false)
@@ -203,7 +184,7 @@ export default function DocumentosCarga() {
             'El registro histórico y su estado de revisión se mantienen disponibles.',
           )
         }
-        throw new Error(`No fue posible descargar (HTTP ${respuesta.status}).`)
+        throw new Error(obtenerError(null, respuesta.status))
       }
 
       const contenido = await respuesta.blob()
@@ -217,7 +198,7 @@ export default function DocumentosCarga() {
       window.setTimeout(() => URL.revokeObjectURL(direccion), 1500)
     } catch (fallo) {
       setError(
-        fallo instanceof Error ? fallo.message : 'Error al descargar.',
+        mensajeExcepcion(fallo, 'Error al descargar.'),
       )
     }
   }

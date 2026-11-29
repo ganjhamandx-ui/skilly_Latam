@@ -1,3 +1,4 @@
+// Verifica que el aviso breve conserve el texto y montaje acordados para cancelación.
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'

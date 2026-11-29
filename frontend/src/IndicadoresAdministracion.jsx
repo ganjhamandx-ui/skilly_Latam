@@ -1,3 +1,4 @@
+import { mensajeApi as mensajeError, mensajeExcepcion } from './mensajesApi.mjs'
 
 // Consolida indicadores administrativos de solo lectura y descarta respuestas obsoletas.
 import { useEffect, useRef, useState } from 'react'
@@ -44,20 +45,6 @@ function monto(valor) {
   return `${new Intl.NumberFormat('es-CL', {
     maximumFractionDigits: 2,
   }).format(numero)} CLP`
-}
-
-/**
- * Obtiene el mensaje de rechazo de indicadores o incluye el código HTTP como alternativa.
- * @param {Object|null} datos Respuesta JSON del servidor.
- * @param {number} codigo Estado HTTP.
- * @returns {string} Mensaje según el contrato textual del endpoint.
- */
-function mensajeError(datos, codigo) {
-  return (
-    datos?.mensaje ||
-    datos?.detail ||
-    `No se pudo consultar indicadores (HTTP ${codigo}).`
-  )
 }
 
 /**
@@ -119,9 +106,7 @@ export default function IndicadoresAdministracion() {
       } catch (error) {
         if (activo) {
           setError(
-            error instanceof Error
-              ? error.message
-              : 'Error al consultar indicadores.',
+            mensajeExcepcion(error, 'Error al consultar indicadores.'),
           )
         }
       } finally {

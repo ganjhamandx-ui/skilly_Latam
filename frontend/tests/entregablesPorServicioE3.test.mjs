@@ -1,6 +1,8 @@
+// Verifica que frontend y backend compartan las reglas de entregables por tipo de servicio.
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
+// Lee el archivo fuente utilizado para verificar el contrato de interfaz.
 const src=(file)=>readFileSync(new URL(`../src/${file}`,import.meta.url),'utf8')
 const api=readFileSync(new URL('../../backend/seguimiento/entregables_multiservicio_e3.py',import.meta.url),'utf8')
 test('el selector de archivos depende de clasificacion automatica de servicio',()=>{

@@ -28,7 +28,7 @@ from backoffice.services import registrar_evento_trazabilidad
 from coordinacion.models import PrestacionServicio
 from profesionales.models import Profesional
 from solicitudes.referencias import leer_referencia_seguimiento
-from .models import Entrega
+from .models import ESTADOS_PRESTACION_CON_TRABAJO, Entrega
 from .serializers import EntregaSerializer, RegistrarEntregaSerializer
 from django.db.models import Max
 
@@ -310,7 +310,7 @@ class RegistrarEntregaConArchivosE3View(APIView):
                     id_prestacion=id_prestacion,id_profesional=profesional).first()
                 if not prestacion:
                     return Response({'mensaje':'Prestacion no encontrada.'},status=404)
-                if prestacion.estado not in ('CONTRATADA','EN_EJECUCION','EN_PROGRESO'):
+                if prestacion.estado not in ESTADOS_PRESTACION_CON_TRABAJO:
                     return Response({'mensaje':'La prestacion no admite nuevas entregas.'},status=409)
                 politica=politica_entrega_servicio(servicio_de_prestacion(prestacion))
                 if not politica['permitir_archivos']:

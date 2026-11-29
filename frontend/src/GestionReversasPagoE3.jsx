@@ -1,20 +1,9 @@
+import { mensajeApi as errorTexto, mensajeExcepcion, resultadoIncierto } from './mensajesApi.mjs'
 // Coordina solicitudes y decisiones de reversa sin recalcular importes en el navegador.
 import { useCallback, useState } from 'react'
 import useCargaAsincrona from './useCargaAsincrona.js'
 
 const api = '/api/pagos/administracion/'
-
-/**
- * Selecciona un mensaje textual del servidor o una explicación con el estado HTTP.
- * @param {Object|null} datos Cuerpo de la respuesta.
- * @param {number} codigo Código HTTP usado como alternativa.
- * @returns {string} Mensaje visible de error.
- */
-function errorTexto(datos, codigo) {
-  if (typeof datos?.mensaje === 'string') return datos.mensaje
-  if (typeof datos?.detail === 'string') return datos.detail
-  return `Operación no completada (HTTP ${codigo}).`
-}
 
 /**
  * Consulta la API con cookies y sin caché, salvo opciones explícitas del llamador.
@@ -30,7 +19,7 @@ async function peticion(ruta, opciones = {}) {
     ...opciones,
   })
   const datos = await respuesta.json().catch(() => ({}))
-  if (!respuesta.ok) throw new Error(errorTexto(datos, respuesta.status))
+  if (!respuesta.ok) throw new Error(errorTexto(datos, respuesta.status, { incierto: opciones.method === 'POST' }))
   return datos
 }
 
@@ -86,7 +75,7 @@ function GestionReversasPago({ pago, alActualizar }) {
       setError('')
       setCargando(false)
   }, [])
-  const fallarConsulta = useCallback((e) => { setError(e.message); setCargando(false) }, [])
+  const fallarConsulta = useCallback((e) => { setError(mensajeExcepcion(e)); setCargando(false) }, [])
   const recargar = useCargaAsincrona(consultar, aplicarConsulta, fallarConsulta)
   /**
    * Recarga las reversas y activa el estado de consulta del panel.
@@ -112,9 +101,10 @@ function GestionReversasPago({ pago, alActualizar }) {
         method: 'POST', headers: { 'Content-Type': 'application/json', 'X-CSRFToken': csrf },
         body: JSON.stringify({ motivo: motivo.trim() }),
       })
+      if (!datos.reversa?.id_reversa) throw new Error(resultadoIncierto)
       setAviso(datos.mensaje || 'Solicitud registrada.')
       setMotivo(''); await cargar(); alActualizar?.()
-    } catch (e) { setError(e.message) }
+    } catch (e) { setError(mensajeExcepcion(e, undefined, { incierto: true })) }
     finally { setProcesando(false) }
   }
 
@@ -145,10 +135,14 @@ function GestionReversasPago({ pago, alActualizar }) {
         body: JSON.stringify({ accion, fundamento: fundamento.trim(),
           confirma_sin_dinero_real: accion === 'REGISTRAR_DEVOLUCION_SIMULADA' && confirma }),
       })
+      const estadoEsperado = accion === 'RECHAZAR_SOLICITUD' ? 'RECHAZADA' : 'SIMULADA'
+      if (datos.reversa?.id_reversa !== reversa.id_reversa || datos.reversa.estado_reversa !== estadoEsperado) {
+        throw new Error(resultadoIncierto)
+      }
       setAviso(datos.mensaje || 'Resolución registrada.')
       setFundamento(''); setConfirma(false)
       await cargar(); alActualizar?.()
-    } catch (e) { setError(e.message) }
+    } catch (e) { setError(mensajeExcepcion(e, undefined, { incierto: true })) }
     finally { setProcesando(false) }
   }
 

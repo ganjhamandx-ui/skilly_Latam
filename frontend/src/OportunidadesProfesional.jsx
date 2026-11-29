@@ -1,3 +1,4 @@
+import { mensajeApi, mensajeExcepcion } from './mensajesApi.mjs'
 
 // Consulta las solicitudes asociadas al profesional; no ofrece acciones de postulación.
 import { useEffect, useState } from 'react'
@@ -73,11 +74,7 @@ export default function OportunidadesProfesional() {
           .catch(() => ({}))
 
         if (!respuesta.ok) {
-          throw new Error(
-            datos.mensaje ||
-            datos.detail ||
-            `No se pudieron consultar las oportunidades (HTTP ${respuesta.status}).`,
-          )
+          throw new Error(mensajeApi(datos, respuesta.status))
         }
 
         if (!Array.isArray(datos.oportunidades)) {
@@ -92,9 +89,7 @@ export default function OportunidadesProfesional() {
       } catch (fallo) {
         if (!controlador.signal.aborted) {
           setError(
-            fallo instanceof Error
-              ? fallo.message
-              : 'Error al consultar oportunidades.',
+            mensajeExcepcion(fallo, 'Error al consultar oportunidades.'),
           )
         }
       } finally {

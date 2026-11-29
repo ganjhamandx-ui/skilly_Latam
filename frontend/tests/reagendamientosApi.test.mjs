@@ -1,9 +1,16 @@
+// Verifica transporte, cookies, CSRF y multipart del reagendamiento bilateral.
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { solicitudReagendamiento } from '../src/reagendamientosApi.mjs'
 
+// Crea una respuesta HTTP simulada para comprobar el contrato del cliente de API.
 function respuesta(datos, status = 200) {
-  return { ok: status >= 200 && status < 300, status, json: async () => datos }
+  return {
+    ok: status >= 200 && status < 300,
+    status,
+    // Devuelve el cuerpo ya decodificado para verificar el tratamiento de la respuesta.
+    json: async () => datos,
+  }
 }
 
 test('la lectura conserva signal, cookies y contrato sin pedir CSRF', async (t) => {
@@ -33,7 +40,7 @@ test('solo un listado vacío válido representa ausencia de solicitudes', async 
 
 test('un fallo HTTP de consulta se comunica antes de validar el listado', async (t) => {
   t.mock.method(globalThis, 'fetch', async () => respuesta({ mensaje: 'No disponible temporalmente.' }, 503))
-  await assert.rejects(solicitudReagendamiento('/api/reagendamientos/profesional/'), /No disponible temporalmente/)
+  await assert.rejects(solicitudReagendamiento('/api/reagendamientos/profesional/'), /No pudimos completar la operación/)
 })
 
 test('no se escribe si falla la consulta CSRF aunque incluya un token', async (t) => {
@@ -97,8 +104,13 @@ test('un error de acción conserva el detalle de negocio y admite un reintento',
 })
 
 test('un error no JSON ofrece un mensaje HTTP y conserva los abortos', async (t) => {
-  t.mock.method(globalThis, 'fetch', async () => ({ ok: false, status: 502, json: async () => { throw new SyntaxError('respuesta no JSON') } }))
-  await assert.rejects(solicitudReagendamiento('/api/reagendamientos/profesional/'), /Error HTTP 502/)
+  t.mock.method(globalThis, 'fetch', async () => ({
+    ok: false,
+    status: 502,
+    // Simula un proxy que devuelve un cuerpo que el cliente no puede decodificar.
+    json: async () => { throw new SyntaxError('respuesta no JSON') },
+  }))
+  await assert.rejects(solicitudReagendamiento('/api/reagendamientos/profesional/'), /No pudimos completar la operación/)
   const fallo = new DOMException('Consulta cancelada', 'AbortError')
   t.mock.method(globalThis, 'fetch', async () => { throw fallo })
   await assert.rejects(solicitudReagendamiento('/api/reagendamientos/profesional/'), (error) => error === fallo)

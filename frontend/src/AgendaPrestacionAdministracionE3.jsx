@@ -1,16 +1,7 @@
+import { mensajeApi as textoError, mensajeExcepcion } from './mensajesApi.mjs'
 import { useEffect, useState } from 'react'
 import { ACCIONES, accionesDisponibles, bloquesElegibles, validarCambioAgenda } from './politicasAgendaPrestacionE3.mjs'
 import './AgendaPrestacionAdministracionE3.css'
-
-/**
- * Recupera el mensaje de la API con una descripción HTTP como respaldo.
- * @param {Object|null} datos Cuerpo de la respuesta.
- * @param {number} codigo Estado HTTP recibido.
- * @returns {*} Primer mensaje disponible o texto de respaldo.
- */
-function textoError(datos, codigo) {
-  return datos?.mensaje || datos?.detail || `No se completó la operación (HTTP ${codigo}).`
-}
 
 /**
  * Describe el horario de un bloque usando la zona local del navegador.
@@ -71,7 +62,7 @@ export default function AgendaPrestacionAdministracionE3({ idPrestacion, estadoP
         }
         if (!controlador.signal.aborted) setDatos(json)
       } catch (fallo) {
-        if (!controlador.signal.aborted) setError(fallo.message || 'No se pudo consultar la agenda.')
+        if (!controlador.signal.aborted) setError(mensajeExcepcion(fallo, 'No se pudo consultar la agenda.'))
       } finally {
         if (!controlador.signal.aborted) setCargando(false)
       }
@@ -126,7 +117,7 @@ export default function AgendaPrestacionAdministracionE3({ idPrestacion, estadoP
         catch { setAviso('Cambio aplicado. La ficha general no se actualizó; vuelve a consultar la solicitud.') }
       }
     } catch (fallo) {
-      setError(fallo.message || 'No se pudo modificar la agenda.')
+      setError(mensajeExcepcion(fallo, 'No se pudo modificar la agenda.'))
     } finally {
       setGuardando(false)
     }

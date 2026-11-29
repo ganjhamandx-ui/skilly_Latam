@@ -1,3 +1,4 @@
+// Comprueba que las rutas públicas resuelvan la pantalla correcta con variantes de barra final.
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { obtenerCargadorPantalla, resolverRutaPantalla } from '../src/rutasPantalla.mjs'

@@ -1,13 +1,8 @@
-﻿
+"""Detecta problemas UTF-8 en fuentes y columnas textuales seleccionadas de PostgreSQL."""
+
 from pathlib import Path
 import os
 import sys
-
-# ============================================================
-# SKILLY - CONTROL PERMANENTE DE CODIFICACION UTF-8
-# Archivos del proyecto + datos textuales de PostgreSQL.
-# Este programa solo lee: no escribe archivos ni actualiza BD.
-# ============================================================
 
 RAIZ = Path(__file__).resolve().parent.parent
 
@@ -44,9 +39,9 @@ CAMPOS_PRIVADOS = (
 )
 
 
-# Detecta posibles errores de conversion de caracteres.
-# No altera ni repara automaticamente los valores.
 def texto_sospechoso(texto):
+    """Reconoce señales habituales de mojibake sin reparar el valor recibido."""
+
     return (
         any(
             caracter in texto
@@ -60,6 +55,8 @@ def texto_sospechoso(texto):
 
 
 def linea_sospechosa(linea):
+    """Evalúa una línea sin tratar el signo de interrogación ASCII como error."""
+
     # Un signo ASCII '?' puede ser sintaxis valida (regex, ternarios o URLs).
     # No permite distinguir texto danado de codigo; las senales de mojibake y
     # el caracter de reemplazo se detectan aqui, y UTF-8 invalido al leer.
@@ -67,6 +64,8 @@ def linea_sospechosa(linea):
 
 
 def obtener_archivos():
+    """Devuelve los fuentes propios que deben mantenerse codificados en UTF-8."""
+
     carpetas = [
         RAIZ / "backend",
         RAIZ / "frontend" / "src",
@@ -108,6 +107,8 @@ def obtener_archivos():
 
 
 def revisar_archivos():
+    """Lee los fuentes y resume archivos inválidos o con texto sospechoso."""
+
     print("\n===== 1. ARCHIVOS DEL PROYECTO =====")
 
     archivos = obtener_archivos()
@@ -178,6 +179,8 @@ def revisar_archivos():
 
 
 def revisar_postgresql():
+    """Inspecciona columnas textuales de solo lectura y omite nombres asociados a credenciales."""
+
     print("\n===== 2. DATOS DE POSTGRESQL =====")
 
     backend = RAIZ / "backend"
@@ -207,10 +210,7 @@ def revisar_postgresql():
 
         with conexion.cursor() as cursor:
 
-            # --------------------------------------------
-            # Comprobar codificacion real de PostgreSQL.
-            # --------------------------------------------
-
+            # Confirma la codificación real del servidor y de esta conexión.
             cursor.execute("SHOW server_encoding")
             servidor = cursor.fetchone()[0]
 
@@ -230,10 +230,7 @@ def revisar_postgresql():
                 )
                 return False
 
-            # --------------------------------------------
-            # Comprobar que existe el esquema SKILLY.
-            # --------------------------------------------
-
+            # La revisión se limita al esquema operativo esperado.
             esquema = "skilly"
 
             cursor.execute(
@@ -252,11 +249,7 @@ def revisar_postgresql():
                 )
                 return False
 
-            # --------------------------------------------
-            # Obtener columnas de texto de todas las
-            # tablas base del esquema SKILLY.
-            # --------------------------------------------
-
+            # Obtiene únicamente columnas textuales de tablas base.
             cursor.execute(
                 """
                 SELECT
@@ -294,10 +287,7 @@ def revisar_postgresql():
             columnas_omitidas = 0
             tablas_revisadas = set()
 
-            # --------------------------------------------
-            # Analizar los datos ya almacenados.
-            # --------------------------------------------
-
+            # Analiza en grupos para limitar memoria y omite credenciales.
             for tabla, columna in columnas:
 
                 # No mostrar campos de credenciales.
@@ -380,6 +370,8 @@ def revisar_postgresql():
 
 
 def main():
+    """Ejecuta ambas revisiones y devuelve un código apto para npm."""
+
     print(
         "\n===== SKILLY - CONTROL PERMANENTE "
         "DE CODIFICACION ====="

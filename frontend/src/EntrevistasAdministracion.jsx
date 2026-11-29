@@ -1,3 +1,4 @@
+import { mensajeApi as mensajeError, mensajeExcepcion } from './mensajesApi.mjs'
 // Gestiona bloques y contactos de entrevista; el backend conserva la autoridad sobre reservas.
 import { useEffect, useState } from 'react'
 
@@ -49,29 +50,6 @@ function mostrarFecha(valor) {
   return partes.length === 3
     ? `${partes[2]}-${partes[1]}-${partes[0]}`
     : String(valor)
-}
-
-/**
- * Prioriza mensajes generales y reúne errores textuales de campos.
- * @param {Object|null} datos Cuerpo de respuesta.
- * @param {number} codigo Estado HTTP usado como respaldo.
- * @returns {string} Explicación del error para la agenda.
- */
-function mensajeError(datos, codigo) {
-  if (typeof datos?.mensaje === 'string') return datos.mensaje
-  if (typeof datos?.detail === 'string') return datos.detail
-
-  if (datos && typeof datos === 'object') {
-    const errores = Object.entries(datos).flatMap(([campo, contenido]) => {
-      if (Array.isArray(contenido)) {
-        return contenido.map((mensaje) => `${campo}: ${mensaje}`)
-      }
-      return typeof contenido === 'string' ? [`${campo}: ${contenido}`] : []
-    })
-    if (errores.length) return errores.join(' | ')
-  }
-
-  return `La operación no se completó (HTTP ${codigo}).`
 }
 
 /**
@@ -148,7 +126,7 @@ export default function EntrevistasAdministracion({ onProcesandoChange }) {
         if (!controlador.signal.aborted) setBloques(datos.bloques)
       } catch (fallo) {
         if (!controlador.signal.aborted) {
-          setError(fallo instanceof Error ? fallo.message : 'No se pudo consultar la agenda.')
+          setError(mensajeExcepcion(fallo, 'No se pudo consultar la agenda.'))
         }
       } finally {
         if (!controlador.signal.aborted) setCargando(false)
@@ -331,7 +309,7 @@ export default function EntrevistasAdministracion({ onProcesandoChange }) {
       setAviso(resultado.mensaje || 'Bloque guardado correctamente.')
       setRevision((anterior) => anterior + 1)
     } catch (fallo) {
-      setErrorAccion(fallo instanceof Error ? fallo.message : 'No se pudo guardar el bloque.')
+      setErrorAccion(mensajeExcepcion(fallo, 'No se pudo guardar el bloque.'))
     } finally {
       setGuardando(false)
       onProcesandoChange?.(false)
@@ -375,7 +353,7 @@ export default function EntrevistasAdministracion({ onProcesandoChange }) {
       setAviso(datos.mensaje || 'Contacto confirmado.')
       setRevision((anterior) => anterior + 1)
     } catch (fallo) {
-      setErrorAccion(fallo instanceof Error ? fallo.message : 'No se pudo registrar el contacto.')
+      setErrorAccion(mensajeExcepcion(fallo, 'No se pudo registrar el contacto.'))
     } finally {
       setGuardando(false)
       onProcesandoChange?.(false)

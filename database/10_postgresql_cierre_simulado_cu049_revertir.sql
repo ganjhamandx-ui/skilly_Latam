@@ -1,5 +1,5 @@
--- Revierte solo si ninguna fila utiliza los estados nuevos. No reescribe cierres históricos.
--- Si existen cierres finales, aborta: conservar esquema y respaldos hasta planificar la reversión.
+-- Revierte solo si ninguna fila utiliza los estados nuevos. No reescribe cierres histÃ³ricos.
+-- Si existen cierres finales, aborta: conservar esquema y respaldos hasta planificar la reversiÃ³n.
 BEGIN;
 SET LOCAL lock_timeout = '5s';
 SET LOCAL statement_timeout = '30s';

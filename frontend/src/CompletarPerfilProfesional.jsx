@@ -1,3 +1,4 @@
+import { mensajeApi as mensajeError, mensajeExcepcion } from './mensajesApi.mjs'
 // Crea o actualiza los datos de presentación y contacto del perfil profesional.
 import { useEffect, useState } from 'react'
 import './CompletarPerfilProfesional.css'
@@ -9,31 +10,6 @@ const inicial = {
   titulo_profesional: '',
   resumen: '',
   ubicacion: '',
-}
-
-/**
- * Selecciona el mensaje de la API o combina los errores por campo del perfil.
- * @param {Object|null} datos Respuesta JSON.
- * @param {number} codigo Estado HTTP usado si faltan detalles.
- * @returns {string} Explicación para el formulario.
- */
-function mensajeError(datos, codigo) {
-  if (typeof datos?.mensaje === 'string') return datos.mensaje
-  if (typeof datos?.detail === 'string') return datos.detail
-
-  if (datos && typeof datos === 'object') {
-    const errores = Object.entries(datos)
-      .map(([campo, valor]) =>
-        `${campo}: ${Array.isArray(valor)
-          ? valor.join(', ')
-          : String(valor)}`,
-      )
-      .join(' | ')
-
-    if (errores) return errores
-  }
-
-  return `No fue posible completar la operaci\u00f3n (HTTP ${codigo}).`
 }
 
 /**
@@ -90,9 +66,7 @@ export default function CompletarPerfilProfesional({ onCreado, onVerPerfil }) {
       } catch (fallo) {
         if (!controlador.signal.aborted) {
           setError(
-            fallo instanceof Error
-              ? fallo.message
-              : 'No se pudo comprobar el perfil.',
+            mensajeExcepcion(fallo, 'No se pudo comprobar el perfil.'),
           )
         }
       } finally {
@@ -200,9 +174,7 @@ export default function CompletarPerfilProfesional({ onCreado, onVerPerfil }) {
       }
     } catch (fallo) {
       setError(
-        fallo instanceof Error
-          ? fallo.message
-          : 'No se pudo guardar el perfil.',
+        mensajeExcepcion(fallo, 'No se pudo guardar el perfil.'),
       )
     } finally {
       setEnviando(false)

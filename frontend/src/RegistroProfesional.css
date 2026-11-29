@@ -133,6 +133,12 @@
   color: #913f3f;
 }
 
+.rp-error-campo {
+  margin: 4px 0 0;
+  color: #922a29;
+  font-size: .875rem;
+}
+
 .rp-exito {
   padding: 13px;
   margin-top: 16px;

@@ -1,16 +1,5 @@
+import { mensajeApi as mensajeDeError } from './mensajesApi.mjs'
 // Transporte autenticado del reagendamiento; conserva cookies, CSRF y cuerpos multipart.
-/**
- * Selecciona el mensaje textual de la API, priorizando mensaje sobre detail.
- * @param {Object|null|undefined} datos Cuerpo JSON de error, si pudo leerse.
- * @param {number} codigo Estado HTTP para el mensaje de respaldo.
- * @returns {string} Texto apto para mostrar al usuario.
- */
-function mensajeDeError(datos, codigo) {
-  if (typeof datos?.mensaje === 'string') return datos.mensaje
-  if (typeof datos?.detail === 'string') return datos.detail
-  return `Error HTTP ${codigo}`
-}
-
 /**
  * Solicita reagendamientos y valida la estructura de los listados recibidos.
  * Para métodos distintos de GET obtiene antes un token CSRF. Conserva FormData

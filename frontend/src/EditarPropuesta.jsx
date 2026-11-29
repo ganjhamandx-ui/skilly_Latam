@@ -1,3 +1,4 @@
+import { mensajeApi as mensajeError, mensajeExcepcion } from './mensajesApi.mjs'
 // Edita una propuesta pendiente y valida catálogos y competencias antes de enviarla.
 import { useState } from 'react'
 import './EditarPropuesta.css'
@@ -59,32 +60,6 @@ function obtenerCompetencias(servicio) {
     .filter((id) => Number.isSafeInteger(id) && id > 0)
 
   return [...new Set(ids)]
-}
-
-/**
- * Compone el mensaje de rechazo de edición desde el detalle general o los errores de campo.
- * @param {Object} datos JSON recibido del servidor.
- * @param {number} codigo Código HTTP usado como alternativa.
- * @returns {string} Explicación del error.
- */
-function mensajeError(datos, codigo) {
-  if (typeof datos.mensaje === 'string') return datos.mensaje
-  if (typeof datos.detail === 'string') return datos.detail
-
-  const textoErrores = Object.entries(datos)
-    .map(([campo, valor]) => {
-      // Extrae los errores por campo de la edición de propuesta.
-      const detalle = Array.isArray(valor)
-        ? valor.join(', ')
-        : typeof valor === 'string'
-          ? valor
-          : JSON.stringify(valor)
-
-      return `${campo}: ${detalle}`
-    })
-    .join(' | ')
-
-  return textoErrores || `Error HTTP ${codigo}`
 }
 
 /**
@@ -173,9 +148,7 @@ export default function EditarPropuesta({
     } catch (fallo) {
       setCatalogosCargados(false)
       setError(
-        fallo instanceof Error
-          ? fallo.message
-          : 'No se pudieron cargar los cat\u00e1logos.',
+        mensajeExcepcion(fallo, 'No se pudieron cargar los cat\u00e1logos.'),
       )
     } finally {
       setCargandoCatalogos(false)
@@ -348,9 +321,7 @@ export default function EditarPropuesta({
     } catch (fallo) {
       if (!actualizado) {
         setError(
-          fallo instanceof Error
-            ? fallo.message
-            : 'No se pudo actualizar la propuesta.',
+          mensajeExcepcion(fallo, 'No se pudo actualizar la propuesta.'),
         )
       }
     } finally {

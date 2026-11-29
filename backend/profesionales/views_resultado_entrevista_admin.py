@@ -17,14 +17,9 @@ from rest_framework.views import APIView
 from acceso.authentication import SesionSkillyAuthentication
 from acceso.permissions import EsAdministracionSkilly
 
-from .models import (
-    EntrevistaValidacion,
-    Profesional,
-    SolicitudValidacion,
-    ValidacionDocumento,
-)
+from .models import EntrevistaValidacion
 from .serializers import RevisionValidacionAdministracionSerializer
-from .revision_documental import documentos_vigentes
+from .revision_documental import bloquear_solicitud_documental, documentos_vigentes
 
 
 class ResultadoEntrevistaAdminSerializer(serializers.Serializer):
@@ -87,12 +82,7 @@ class ResolverEntrevistaYValidacionAdminView(APIView):
         observacion = entrada.validated_data["observacion"]
 
         with transaction.atomic():
-            solicitud = (
-                SolicitudValidacion.objects
-                .select_for_update()
-                .filter(id_validacion=id_validacion)
-                .first()
-            )
+            solicitud = bloquear_solicitud_documental(id_validacion)
             if solicitud is None:
                 return Response(
                     {"mensaje": "La solicitud de validacion no existe."},
@@ -105,18 +95,7 @@ class ResolverEntrevistaYValidacionAdminView(APIView):
                     status=status.HTTP_409_CONFLICT,
                 )
 
-            profesional = (
-                Profesional.objects
-                .select_for_update()
-                .filter(pk=solicitud.id_profesional_id)
-                .first()
-            )
-            if profesional is None:
-                return Response(
-                    {"mensaje": "El profesional asociado no existe."},
-                    status=status.HTTP_409_CONFLICT,
-                )
-
+            profesional = solicitud.id_profesional
             if profesional.estado_validacion != "PENDIENTE":
                 return Response(
                     {"mensaje": "El perfil ya tiene una validacion final registrada."},

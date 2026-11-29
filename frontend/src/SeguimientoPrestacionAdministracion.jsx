@@ -1,3 +1,4 @@
+import { mensajeApi as mensajeError, mensajeExcepcion } from './mensajesApi.mjs'
 
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
@@ -28,24 +29,6 @@ function formatoFecha(valor) {
     dateStyle: 'medium',
     timeStyle: 'short',
   })
-}
-
-/**
- * Selecciona un mensaje textual de la API o una descripción del estado HTTP.
- * @param {Object|null} datos Respuesta recibida.
- * @param {number} codigo Estado HTTP de la operación.
- * @returns {string} Mensaje para el panel de seguimiento.
- */
-function mensajeError(datos, codigo) {
-  if (typeof datos?.mensaje === 'string') {
-    return datos.mensaje
-  }
-
-  if (typeof datos?.detail === 'string') {
-    return datos.detail
-  }
-
-  return `No se pudo consultar el seguimiento (HTTP ${codigo}).`
 }
 
 /**
@@ -149,9 +132,7 @@ export default function SeguimientoPrestacionAdministracion({
       } catch (fallo) {
         if (!controlador.signal.aborted) {
           setError(
-            fallo instanceof Error
-              ? fallo.message
-              : 'No se pudo consultar el seguimiento.',
+            mensajeExcepcion(fallo, 'No se pudo consultar el seguimiento.'),
           )
         }
       } finally {
@@ -218,7 +199,7 @@ export default function SeguimientoPrestacionAdministracion({
       setAvisoCierre(contenido.mensaje || 'Prestación finalizada.')
       setRevision((actual) => actual + 1)
     } catch (fallo) {
-      setError(fallo instanceof Error ? fallo.message : 'No fue posible finalizar la prestación.')
+      setError(mensajeExcepcion(fallo, 'No fue posible finalizar la prestación.'))
     } finally {
       setFinalizando(false)
     }

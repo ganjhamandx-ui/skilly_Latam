@@ -1,3 +1,4 @@
+// Cubre acciones visibles, espera controlada y autorizaciones del flujo bilateral.
 import test from 'node:test'
 import assert from 'node:assert/strict'
 

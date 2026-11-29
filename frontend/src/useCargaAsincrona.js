@@ -15,9 +15,15 @@ import { crearControlConsultas, ejecutarConsulta } from './cargaAsincrona.mjs'
 export default function useCargaAsincrona(consultar, alCompletar, alFallar) {
   const control = useRef(crearControlConsultas())
   useEffect(() => {
-    void ejecutarConsulta(control.current, consultar, alCompletar, alFallar)
+    let vigente = true
     const consultas = control.current
-    return () => consultas.cancelar()
+    queueMicrotask(() => {
+      if (vigente) void ejecutarConsulta(consultas, consultar, alCompletar, alFallar)
+    })
+    return () => {
+      vigente = false
+      consultas.cancelar()
+    }
   }, [consultar, alCompletar, alFallar])
   return useCallback(
     () => ejecutarConsulta(control.current, consultar, alCompletar, alFallar),

@@ -1,41 +1,10 @@
+import { mensajeApi as obtenerError, mensajeExcepcion } from './mensajesApi.mjs'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import AdminNavegacion from './AdminNavegacion.jsx'
 import useDialogoAccesible from './useDialogoAccesible.js'
 import './RevisionPropuestasAdministracion.css'
 
 const API = '/api/marketplace/administracion'
-
-/**
- * Extrae el mensaje de revisión o reúne los errores por campo, incluidos valores compuestos.
- * @param {Object|null} datos JSON recibido del servidor.
- * @param {number} codigo Estado HTTP usado cuando no hay información adicional.
- * @returns {string} Explicación del rechazo administrativo.
- */
-function obtenerError(datos, codigo) {
-  if (typeof datos?.mensaje === 'string') return datos.mensaje
-  if (typeof datos?.detail === 'string') return datos.detail
-
-  if (datos && typeof datos === 'object') {
-    const campos = Object.entries(datos).map(([clave, valor]) => {
-      // Extrae detalles de respuesta de listas o mensajes simples.
-      const contenido = Array.isArray(valor)
-        ? valor.map((item) =>
-            typeof item === 'string'
-              ? item
-              : JSON.stringify(item)
-          ).join(', ')
-        : typeof valor === 'object'
-          ? JSON.stringify(valor)
-          : String(valor)
-
-      return `${clave}: ${contenido}`
-    })
-
-    if (campos.length) return campos.join(' | ')
-  }
-
-  return `No se completó la operación (HTTP ${codigo}).`
-}
 
 /**
  * Consulta la API con opciones reemplazables y combina Accept con las cabeceras del llamador.
@@ -164,7 +133,7 @@ export default function RevisionPropuestasAdministracion() {
       )
     } catch (fallo) {
       setError(
-        fallo.message || 'No se pudo cargar la bandeja.'
+        mensajeExcepcion(fallo, 'No se pudo cargar la bandeja.')
       )
     } finally {
       setConsultando(false)
@@ -396,8 +365,7 @@ export default function RevisionPropuestasAdministracion() {
       await cargar()
     } catch (fallo) {
       setError(
-        fallo.message ||
-        'No se pudo registrar la revisión.'
+        mensajeExcepcion(fallo, 'No se pudo registrar la revisión.')
       )
     } finally {
       setGuardando(false)

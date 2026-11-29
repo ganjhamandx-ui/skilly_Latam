@@ -172,7 +172,7 @@
 
 .hero-grid {
   display: grid;
-  grid-template-columns: 1.02fr 0.98fr;
+  grid-template-columns: minmax(0, 1.02fr) minmax(0, 0.98fr);
   gap: 46px;
   align-items: center;
 }
@@ -205,6 +205,7 @@
   max-width: 670px;
   margin: 28px 0 24px;
   font-weight: 800;
+  overflow-wrap: anywhere;
 }
 
 .hero-contenido h1 span {
@@ -1185,12 +1186,12 @@
   }
 
   .hero-grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
     gap: 38px;
   }
 
   .hero-contenido h1 {
-    font-size: clamp(39px, 10vw, 56px);
+    font-size: clamp(32px, 10vw, 56px);
     letter-spacing: -2px;
   }
 
@@ -1649,6 +1650,11 @@
   border: 1px solid #efcbc5;
   border-radius: 8px;
   padding: 12px;
+  overflow-wrap: anywhere;
+}
+
+.formulario-solicitud .error-solicitud-campo {
+  color: #922a29;
   overflow-wrap: anywhere;
 }
 

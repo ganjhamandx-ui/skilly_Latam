@@ -1,5 +1,6 @@
 -- Skilly Latam - PostgreSQL - Llaves foráneas e índices de apoyo
 -- Rúbrica B1: script separado de FK.
+-- Requiere las PK instaladas y se aplica antes de la carga de datos.
 BEGIN;
 SET search_path TO skilly;
 

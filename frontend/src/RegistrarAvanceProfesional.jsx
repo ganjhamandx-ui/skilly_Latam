@@ -1,3 +1,4 @@
+import { mensajeApi as obtenerMensaje, mensajeExcepcion } from './mensajesApi.mjs'
 import { useState } from 'react'
 import './RegistrarAvanceProfesional.css'
 
@@ -23,28 +24,6 @@ const ESTADOS_SUGERIDOS = [
   { valor: 'PENDIENTE_INFORMACION', nombre: 'Pendiente de informaci\u00f3n' },
   { valor: 'HITO_COMPLETADO', nombre: 'Hito completado' },
 ]
-
-/**
- * Selecciona el mensaje general o reúne errores de campo del registro de avance o incidencia.
- * @param {Object|null} datos Respuesta JSON de la API.
- * @param {number} codigo Estado HTTP de respaldo.
- * @returns {string} Explicación del rechazo.
- */
-function obtenerMensaje(datos, codigo) {
-  if (typeof datos?.mensaje === 'string') return datos.mensaje
-  if (typeof datos?.detail === 'string') return datos.detail
-
-  const errores = datos && typeof datos === 'object'
-    ? Object.entries(datos)
-      .map(([campo, valor]) =>
-        `${campo}: ${Array.isArray(valor)
-          ? valor.join(', ')
-          : String(valor)}`,
-      ).join(' | ')
-    : ''
-
-  return errores || `No se pudo registrar el avance (HTTP ${codigo}).`
-}
 
 /**
  * Permite registrar avances y remitir incidencias o antecedentes de cancelación del profesional.
@@ -170,9 +149,7 @@ export default function RegistrarAvanceProfesional({
     } catch (fallo) {
       if (!registrado) {
         setError(
-          fallo instanceof Error
-            ? fallo.message
-            : 'No fue posible registrar el avance.',
+          mensajeExcepcion(fallo, 'No fue posible registrar el avance.'),
         )
       }
     } finally {
@@ -238,7 +215,7 @@ export default function RegistrarAvanceProfesional({
         try { await onRegistrado() } catch { /* El aviso ya quedó registrado. */ }
       }
     } catch (fallo) {
-      setErrorAviso(fallo instanceof Error ? fallo.message : 'No se pudo registrar el aviso.')
+      setErrorAviso(mensajeExcepcion(fallo, 'No se pudo registrar el aviso.'))
     } finally {
       setProcesandoAviso(false)
     }

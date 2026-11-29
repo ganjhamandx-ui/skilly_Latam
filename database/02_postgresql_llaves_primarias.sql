@@ -1,5 +1,6 @@
 -- Skilly Latam - PostgreSQL - Llaves primarias
 -- Rúbrica B1: script separado de PK.
+-- Ejecutar una vez después de crear las tablas y antes de agregar las FK.
 BEGIN;
 SET search_path TO skilly;
 

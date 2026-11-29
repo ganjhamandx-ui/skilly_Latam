@@ -1,3 +1,5 @@
+import { mensajeApi as mensajeError, mensajeExcepcion, resultadoIncierto } from './mensajesApi.mjs'
+import { enfocarContenido } from './navegarContenido.mjs'
 import AdminNavegacion from './AdminNavegacion.jsx'
 import { ReagendamientosAdministracion } from './ReagendamientosSkilly.jsx'
 import ComunicarCondicionesAdministracion from './ComunicarCondicionesAdministracion.jsx'
@@ -15,18 +17,6 @@ const estadosCerrados = new Set([
   'FINALIZADA', 'FINALIZADO', 'CANCELADA',
   'CANCELADO', 'RECHAZADA', 'RECHAZADO',
 ])
-
-/**
- * Recupera un mensaje textual de la API o describe el estado HTTP.
- * @param {Object|null} datos Respuesta recibida.
- * @param {number} codigo Estado HTTP.
- * @returns {string} Explicación del rechazo.
- */
-function mensajeError(datos, codigo) {
-  if (typeof datos?.mensaje === 'string') return datos.mensaje
-  if (typeof datos?.detail === 'string') return datos.detail
-  return `La operación no se completó (HTTP ${codigo}).`
-}
 
 /**
  * Solicita el token vinculado a las cookies de la sesión administrativa.
@@ -53,7 +43,7 @@ async function obtenerCsrf() {
  * @returns {Promise<*>} JSON recibido, o un objeto vacío si el cuerpo no se puede interpretar.
  * @throws {Error} Si falla la conexión o se rechaza la respuesta HTTP.
  */
-async function obtenerJson(ruta, opciones = {}) {
+async function obtenerJson(ruta, opciones = {}, { incierto = false } = {}) {
   const respuesta = await fetch(`${API}${ruta}`, {
     credentials: 'same-origin',
     cache: 'no-store',
@@ -61,7 +51,7 @@ async function obtenerJson(ruta, opciones = {}) {
     ...opciones,
   })
   const datos = await respuesta.json().catch(() => ({}))
-  if (!respuesta.ok) throw new Error(mensajeError(datos, respuesta.status))
+  if (!respuesta.ok) throw new Error(mensajeError(datos, respuesta.status, { incierto }))
   return datos
 }
 
@@ -94,6 +84,13 @@ function formatoMonto(valor, moneda) {
 function Administracion() {
   const [usuario, setUsuario] = useState(null)
   const [vistaGestion, setVistaGestion] = useState('solicitudes')
+  function abrirGestion(destino) {
+    if (destino === vistaGestion) return
+    setVistaGestion(destino)
+    window.requestAnimationFrame(() => enfocarContenido(document.getElementById(`adm-gestion-${destino}`), {
+      soloFueraDeVista: true,
+    }))
+  }
   const [correo, setCorreo] = useState('')
   const [contrasena, setContrasena] = useState('')
   const [solicitudes, setSolicitudes] = useState([])
@@ -158,7 +155,7 @@ function Administracion() {
           } catch (fallo) {
             return [item.id_solicitud, {
               actual: null,
-              error: fallo.message,
+              error: mensajeExcepcion(fallo),
             }]
           }
         }),
@@ -170,16 +167,15 @@ function Administracion() {
         return lista.find((x) => x.id_solicitud === anterior.id_solicitud) ?? null
       })
     } catch (fallo) {
-      setError(fallo.message)
-      setSolicitudes([])
+      setError(mensajeExcepcion(fallo))
     } finally {
       setCargando(false)
     }
-  }, [])
+  }, [setCargando, setError, setSolicitudes, setAsignaciones, setSeleccion])
 
   useEffect(() => {
     // Valida la sesión al montar el panel y descarta respuestas tardías al salir.
-    let vigente = true
+    const control = new AbortController()
     /**
      * Comprueba acceso a solicitudes y rol administrativo antes de cargar la bandeja.
      * Los fallos conservan disponible el formulario de acceso.
@@ -187,28 +183,22 @@ function Administracion() {
      */
     async function verificar() {
       try {
-        const datos = await obtenerJson(
-          '/coordinacion/administracion/solicitudes/',
-        )
-        if (!vigente) return
-        if (Array.isArray(datos.solicitudes)) {
-          const sesion = await obtenerJson('/acceso/sesion-actual/')
-          if (!vigente) return
-          if (sesion.usuario?.rol !== 'ADMIN_SKILLY') return
-          setUsuario(sesion.usuario)
-          await cargar()
-        }
+        const sesion = await obtenerJson('/acceso/sesion-actual/', { signal: control.signal })
+        if (control.signal.aborted || sesion.usuario?.rol !== 'ADMIN_SKILLY') return
+        setUsuario(sesion.usuario)
+        await cargar()
       } catch {
         // La pantalla de acceso se mantiene disponible.
       }
     }
-    verificar()
-    return () => { vigente = false }
+    queueMicrotask(() => { if (!control.signal.aborted) void verificar() })
+    return () => control.abort()
   }, [cargar])
 
+  const idSolicitudSeleccionada = seleccion?.id_solicitud
   useEffect(() => {
     // Recarga la coordinación al cambiar la solicitud o el usuario en sesión.
-    if (!seleccion || !usuario) return undefined
+    if (!idSolicitudSeleccionada || !usuario) return undefined
 
     let vigente = true
 
@@ -224,11 +214,11 @@ function Administracion() {
 
       try {
         const datos = await obtenerJson(
-          `/coordinacion/administracion/solicitudes/${seleccion.id_solicitud}/coordinacion/`,
+          `/coordinacion/administracion/solicitudes/${idSolicitudSeleccionada}/coordinacion/`,
         )
         if (vigente) setCoordinacion(datos)
       } catch (fallo) {
-        if (vigente) setErrorCoordinacion(fallo.message)
+        if (vigente) setErrorCoordinacion(mensajeExcepcion(fallo))
       } finally {
         if (vigente) setCargandoCoordinacion(false)
       }
@@ -237,7 +227,7 @@ function Administracion() {
     consultarCoordinacion()
 
     return () => { vigente = false }
-  }, [seleccion, usuario])
+  }, [idSolicitudSeleccionada, usuario])
 
 
 
@@ -261,12 +251,11 @@ function Administracion() {
 
       setPagos(datos)
     } catch (fallo) {
-      setErrorPagos(fallo.message)
-      setPagos([])
+      setErrorPagos(mensajeExcepcion(fallo))
     } finally {
       setCargandoPagos(false)
     }
-  }, [])
+  }, [setCargandoPagos, setErrorPagos, setPagos])
 
   useEffect(() => {
     // Prepara la bandeja de pagos cuando existe una sesión administrativa.
@@ -293,8 +282,7 @@ function Administracion() {
         setErrorPagos('')
       } catch (fallo) {
         if (vigente) {
-          setErrorPagos(fallo.message)
-          setPagos([])
+          setErrorPagos(mensajeExcepcion(fallo))
         }
       }
     }
@@ -359,26 +347,29 @@ function Administracion() {
             observacion: observacionVerificacion.trim(),
           }),
         },
+        { incierto: true },
       )
 
       if (
         datos.pago?.estado_pago !== 'RETENIDO' ||
         datos.pago?.estado_verificacion !== 'VERIFICADO'
       ) {
-        throw new Error('No se confirmó el estado del pago.')
+        throw new Error(resultadoIncierto)
       }
 
-      const actualizado = await obtenerJson(
-        `/pagos/administracion/${pago.id_pago}/`,
-      )
-
-      setDetallePago(actualizado)
+      setDetallePago((anterior) => anterior ? { ...anterior, pago: datos.pago } : anterior)
       setRecepcionComprobada(false)
       setObservacionVerificacion('')
       setAvisoPago('Transferencia verificada administrativamente.')
+      try {
+        const actualizado = await obtenerJson(`/pagos/administracion/${pago.id_pago}/`)
+        if (actualizado.pago && Array.isArray(actualizado.historial)) setDetallePago(actualizado)
+      } catch {
+        setErrorDetallePago('La transferencia quedó verificada. Vuelve a abrir el pago para consultar el historial.')
+      }
       await cargarPagos()
     } catch (fallo) {
-      setErrorDetallePago(fallo.message)
+      setErrorDetallePago(mensajeExcepcion(fallo, undefined, { incierto: true }))
     } finally {
       setVerificandoPago(false)
     }
@@ -437,10 +428,11 @@ function Administracion() {
             observacion: observacionLiberacion.trim(),
           }),
         },
+        { incierto: true },
       )
 
       if (respuesta.pago?.estado_pago !== 'LIBERADO') {
-        throw new Error('La respuesta del servidor no confirmó la liberación.')
+        throw new Error(resultadoIncierto)
       }
 
       // Reflejar el resultado confirmado sin esperar otra petición.
@@ -469,7 +461,7 @@ function Administracion() {
       }
       await cargarPagos()
     } catch (fallo) {
-      setErrorDetallePago(fallo.message)
+      setErrorDetallePago(mensajeExcepcion(fallo, undefined, { incierto: true }))
     } finally {
       setLiberandoPago(false)
     }
@@ -505,7 +497,7 @@ function Administracion() {
 
       setDetallePago(datos)
     } catch (fallo) {
-      setErrorDetallePago(fallo.message)
+      setErrorDetallePago(mensajeExcepcion(fallo))
     } finally {
       setCargandoDetallePago(false)
     }
@@ -602,7 +594,7 @@ function Administracion() {
         'Primera reunión agendada. Prestación CONTRATADA.'
       )
     } catch (fallo) {
-      setErrorCoordinacion(fallo.message)
+      setErrorCoordinacion(mensajeExcepcion(fallo))
     } finally {
       setAgendandoPrimeraReunion(false)
     }
@@ -661,7 +653,7 @@ function Administracion() {
       setCoordinacion(actualizado)
       setAviso('Prestacion preparada. Sigue pendiente de contratacion.')
     } catch (fallo) {
-      setErrorCoordinacion(fallo.message)
+      setErrorCoordinacion(mensajeExcepcion(fallo))
     } finally {
       setPreparandoPrestacion(false)
     }
@@ -720,7 +712,7 @@ function Administracion() {
       setCoordinacion(actualizado)
       setAviso('Asociacion profesional confirmada correctamente.')
     } catch (fallo) {
-      setErrorCoordinacion(fallo.message)
+      setErrorCoordinacion(mensajeExcepcion(fallo))
     } finally {
       setConfirmandoAsociacion(false)
     }
@@ -772,7 +764,7 @@ function Administracion() {
       setCoordinacion(actualizado)
       setAviso('Asociacion profesional propuesta correctamente.')
     } catch (fallo) {
-      setErrorCoordinacion(fallo.message)
+      setErrorCoordinacion(mensajeExcepcion(fallo))
     } finally {
       setProponiendo(false)
     }
@@ -811,7 +803,7 @@ function Administracion() {
       await cargar()
     } catch (fallo) {
       setContrasena('')
-      setError(fallo.message)
+      setError(mensajeExcepcion(fallo))
     } finally {
       setCargando(false)
     }
@@ -864,7 +856,7 @@ function Administracion() {
       setAviso(`Solicitud #${id} asignada correctamente.`)
       setPestana('gestion')
     } catch (fallo) {
-      setError(fallo.message)
+      setError(mensajeExcepcion(fallo))
     } finally {
       setAsignando(false)
     }
@@ -892,7 +884,7 @@ function Administracion() {
       setErrorDetallePago('')
       setAviso('')
     } catch (fallo) {
-      setError(fallo.message)
+      setError(mensajeExcepcion(fallo))
     }
   }
 
@@ -1020,20 +1012,20 @@ function Administracion() {
 
             <nav className="adm-accesos-gestion" aria-label="Secciones de gestión de solicitudes">
               <button type="button" className={`adm-acceso-gestion${vistaGestion === 'solicitudes' ? ' activa' : ''}`}
-                aria-pressed={vistaGestion === 'solicitudes'} onClick={() => setVistaGestion('solicitudes')}>
+                aria-pressed={vistaGestion === 'solicitudes'} onClick={() => abrirGestion('solicitudes')}>
                 <span className="adm-acceso-icono" aria-hidden="true">▤</span>
                 <strong>Solicitudes empresariales</strong>
                 <span>Coordinación, asignaciones y contratación</span>
               </button>
               <button type="button" className={`adm-acceso-gestion${vistaGestion === 'pagos' ? ' activa' : ''}`}
-                aria-pressed={vistaGestion === 'pagos'} onClick={() => {setVistaGestion('pagos'); void cargarPagos()}}>
+                aria-pressed={vistaGestion === 'pagos'} onClick={() => abrirGestion('pagos')}>
                 <span className="adm-acceso-icono" aria-hidden="true">$</span>
                 <strong>Pagos y transferencias</strong>
                 <span>Verificación, retenciones e historial</span>
               </button>
             </nav>
 
-            <section className="adm-panel" hidden={vistaGestion !== 'pagos'}>
+            <section className="adm-panel" id="adm-gestion-pagos" tabIndex={-1} data-destino-navegacion hidden={vistaGestion !== 'pagos'}>
               <div className="adm-panel-header">
                 <div>
                   <span className="adm-eyebrow">
@@ -1477,7 +1469,7 @@ function Administracion() {
               )}
             </section>
 
-            <section className="adm-panel" hidden={vistaGestion !== 'solicitudes'}>
+            <section className="adm-panel" id="adm-gestion-solicitudes" tabIndex={-1} data-destino-navegacion hidden={vistaGestion !== 'solicitudes'}>
               <div className="adm-panel-header">
                 <div>
                   <span className="adm-eyebrow">BANDEJA ADMINISTRATIVA</span>

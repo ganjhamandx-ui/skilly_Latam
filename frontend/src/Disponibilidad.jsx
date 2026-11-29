@@ -1,5 +1,8 @@
+import { mensajeApi as mensajeError, mensajeExcepcion } from './mensajesApi.mjs'
 
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import useCargaAsincrona from './useCargaAsincrona.js'
+import { enfocarContenido } from './navegarContenido.mjs'
 import './Disponibilidad.css'
 
 const API = '/api/solicitudes/mi-disponibilidad/'
@@ -21,32 +24,6 @@ function leerCookie(nombre) {
     .split('; ')
     .find((parte) => parte.startsWith(`${nombre}=`))
   return valor ? decodeURIComponent(valor.slice(nombre.length + 1)) : ''
-}
-
-/**
- * Compone el mensaje de rechazo de un bloque desde la respuesta de la API.
- * @param {Object|null} datos Cuerpo JSON del servidor.
- * @param {number} estado Código HTTP de respaldo.
- * @returns {string} Mensaje general o errores por campo.
- */
-function mensajeError(datos, estado) {
-  if (typeof datos?.mensaje === 'string') return datos.mensaje
-  if (typeof datos?.detail === 'string') return datos.detail
-
-  if (datos && typeof datos === 'object') {
-    const mensajes = Object.entries(datos).map(([campo, valor]) => {
-      // Reúne los mensajes del servidor para explicar por qué se rechazó el bloque.
-      const texto = Array.isArray(valor)
-        ? valor.join(', ')
-        : typeof valor === 'string'
-          ? valor
-          : JSON.stringify(valor)
-      return `${campo}: ${texto}`
-    })
-    if (mensajes.length) return mensajes.join(' | ')
-  }
-
-  return `La operación no se completó (HTTP ${estado}).`
 }
 
 /**
@@ -130,94 +107,52 @@ function Disponibilidad() {
   const [error, setError] = useState('')
   const [exito, setExito] = useState('')
   const [sinAcceso, setSinAcceso] = useState(false)
+  const actualizando = useRef(false)
+  const formularioRef = useRef(null)
 
-  /**
-   * Recarga la disponibilidad y distingue errores de acceso 401/403 de otros fallos.
-   * @returns {Promise<void>} Sustituye el listado o lo vacía si falla la consulta.
-   */
-  async function cargar() {
-    setCargando(true)
-    setError('')
-    setExito('')
-
-    try {
-      const datos = await peticion(API)
-      if (!Array.isArray(datos.disponibilidad)) {
-        throw new Error('Django devolvió una lista inesperada.')
-      }
-      setBloques(datos.disponibilidad)
-      setSinAcceso(false)
-    } catch (fallo) {
-      setBloques([])
-      if (fallo.estado === 401 || fallo.estado === 403) {
-        setSinAcceso(true)
-        setError(
-          'Esta sección requiere una sesión activa de profesional Skilly.',
-        )
-      } else {
-        setError(fallo.message)
-      }
-    } finally {
-      setCargando(false)
+  const consultar = useCallback(async (signal) => {
+    const datos = await peticion(API, { signal })
+    if (!Array.isArray(datos.disponibilidad)) {
+      throw new Error('No pudimos leer los horarios. Vuelve a consultar.')
     }
-  }
-
-  useEffect(() => {
-    // Sincroniza la disponibilidad inicial mientras la vista permanece activa.
-    let activo = true
-
-    /**
-     * Carga la disponibilidad inicial y evita aplicar resultados cuando el efecto ya se limpió.
-     * @returns {Promise<void>} Actualiza bloques, acceso y estado de carga.
-     */
-    async function iniciar() {
-      try {
-        const datos = await peticion(API)
-        if (!activo) return
-        if (!Array.isArray(datos.disponibilidad)) {
-          throw new Error('Respuesta de disponibilidad inesperada.')
-        }
-        setBloques(datos.disponibilidad)
-      } catch (fallo) {
-        if (!activo) return
-        setError(
-          fallo.estado === 401 || fallo.estado === 403
-            ? 'Esta sección requiere una sesión activa de profesional Skilly.'
-            : fallo.message,
-        )
-        setSinAcceso(fallo.estado === 401 || fallo.estado === 403)
-      } finally {
-        if (activo) setCargando(false)
-      }
-    }
-
-    iniciar()
-    return () => { activo = false }
+    return datos.disponibilidad
   }, [])
+  const aplicar = useCallback((disponibilidad) => {
+    setBloques(disponibilidad)
+    setSinAcceso(false)
+    setCargando(false)
+    setError('')
+  }, [])
+  const fallar = useCallback((fallo) => {
+    setCargando(false)
+    const accesoPerdido = fallo.estado === 401 || fallo.estado === 403
+    if (accesoPerdido) setBloques([])
+    setSinAcceso(accesoPerdido)
+    setError(accesoPerdido ? 'Esta sección requiere una sesión activa de profesional Skilly.' : mensajeExcepcion(fallo))
+  }, [])
+  const recargar = useCargaAsincrona(consultar, aplicar, fallar)
 
-
-  // Sincroniza las reservas hechas desde otra pestaña o sesión.
-  useEffect(() => {
-    /**
-     * Refresca los bloques únicamente si el documento es visible, sin mostrar fallos de esa consulta.
-     * @returns {void} Inicia la petición sin esperar su resolución.
-     */
-    const refrescarAlVolver = () => {
-      if (document.visibilityState === 'visible') {
-        void peticion(API).then((datos) => {
-          if (Array.isArray(datos.disponibilidad)) setBloques(datos.disponibilidad)
-        }).catch(() => {})
-      }
+  const cargar = useCallback(async () => {
+    if (actualizando.current) return
+    actualizando.current = true
+    try {
+      await recargar()
+    } finally {
+      actualizando.current = false
     }
-    document.addEventListener('visibilitychange', refrescarAlVolver)
+  }, [recargar])
+
+  useEffect(() => {
+    const refrescarAlVolver = () => {
+      if (!guardando && document.visibilityState === 'visible') void cargar()
+    }
     window.addEventListener('focus', refrescarAlVolver)
     const intervalo = window.setInterval(refrescarAlVolver, 15000)
     return () => {
-      document.removeEventListener('visibilitychange', refrescarAlVolver)
       window.removeEventListener('focus', refrescarAlVolver)
       window.clearInterval(intervalo)
     }
-  }, [])
+  }, [cargar, guardando])
 
   /**
    * Obtiene un token CSRF nuevo, solicita cerrar sesión y navega al acceso tras confirmar el servidor.
@@ -255,7 +190,7 @@ function Disponibilidad() {
 
       window.location.assign('/acceso-profesional')
     } catch (fallo) {
-      setError(fallo.message)
+      setError(mensajeExcepcion(fallo))
     }
   }
 
@@ -284,7 +219,7 @@ function Disponibilidad() {
     })
     setError('')
     setExito('')
-    window.scrollTo({ top: 0, behavior: 'smooth' })
+    window.requestAnimationFrame(() => enfocarContenido(formularioRef.current, { soloFueraDeVista: true }))
   }
 
   /**
@@ -342,7 +277,7 @@ function Disponibilidad() {
       const accion = editando ? 'actualizado' : 'creado'
       setEditando(null)
       setFormulario(vacio)
-      await cargar()
+      await recargar()
       setExito(
         datos.mensaje || `Bloque ${accion} correctamente.`,
       )
@@ -350,7 +285,7 @@ function Disponibilidad() {
       if (fallo.estado === 401 || fallo.estado === 403) {
         setSinAcceso(true)
       }
-      setError(fallo.message)
+      setError(mensajeExcepcion(fallo))
     } finally {
       setGuardando(false)
     }
@@ -380,11 +315,11 @@ function Disponibilidad() {
         `${API}${bloque.id_disponibilidad}/`,
         { method: 'DELETE' },
       )
-      await cargar()
+      await recargar()
       setExito(datos.mensaje || 'Bloque eliminado correctamente.')
       if (editando === bloque.id_disponibilidad) cancelarEdicion()
     } catch (fallo) {
-      setError(fallo.message)
+      setError(mensajeExcepcion(fallo))
       if (fallo.estado === 401 || fallo.estado === 403) {
         setSinAcceso(true)
       }
@@ -457,7 +392,7 @@ function Disponibilidad() {
                 )}
               </div>
 
-              <form className="dp-formulario" onSubmit={guardar}>
+              <form className="dp-formulario" ref={formularioRef} tabIndex={-1} data-destino-navegacion onSubmit={guardar}>
                 <label>
                   Fecha
                   <input type="date" name="fecha"

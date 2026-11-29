@@ -1,3 +1,4 @@
+import { mensajeApi as textoError, mensajeExcepcion, resultadoIncierto } from './mensajesApi.mjs'
 import CierreEconomicoSimuladoE3 from './CierreEconomicoSimuladoE3.jsx'
 // Bandeja administrativa: evaluación, liquidación y cierre simulado único; sin cobros bancarios.
 import { useEffect, useState } from 'react'
@@ -11,8 +12,6 @@ const API = '/api/seguimiento/administracion/cancelaciones/'
  * @param {number} codigo Código HTTP usado si no hay detalles.
  * @returns {string} Mensaje según el contrato textual de la API.
  */
-const textoError = (datos, codigo) => datos?.mensaje || datos?.detail ||
-  Object.values(datos || {}).flat().join(' | ') || `Error HTTP ${codigo}`
 /**
  * Formatea un monto para presentación en CLP sin decimales visibles.
  * @param {number|string|null} valor Importe del backend; valores falsos se presentan como cero.
@@ -55,7 +54,7 @@ export default function ExpedientesCancelacionAdministracionE3() {
     fetch(API, { credentials: 'same-origin', cache: 'no-store' })
       .then(async r => { const d = await r.json().catch(() => ({})); if (!r.ok) throw new Error(textoError(d,r.status)); return d })
       .then(d => { if (activo) { setLista(d.expedientes || []); setCargando(false) } })
-      .catch(e => { if (activo) { setError(e.message); setCargando(false) } })
+      .catch(e => { if (activo) { setError(mensajeExcepcion(e)); setCargando(false) } })
     return () => { activo = false }
   }, [revision])
 
@@ -66,7 +65,7 @@ export default function ExpedientesCancelacionAdministracionE3() {
     fetch(`${API}${elegidoId}/liquidacion/`, {credentials:'same-origin',cache:'no-store',signal:controller.signal})
       .then(async r => {const d=await r.json().catch(()=>({}));if(!r.ok)throw Error(textoError(d,r.status));return d})
       .then(d => {if(!controller.signal.aborted) setResultadoLiquidacion({id:elegidoId,revision,datos:d.liquidacion})})
-      .catch(e => {if(!controller.signal.aborted) {setError(e.message);setResultadoLiquidacion({id:elegidoId,revision,datos:null})}})
+      .catch(e => {if(!controller.signal.aborted) {setError(mensajeExcepcion(e));setResultadoLiquidacion({id:elegidoId,revision,datos:null})}})
     return () => controller.abort()
   }, [elegidoId, estadoElegido, revision])
 
@@ -91,9 +90,10 @@ export default function ExpedientesCancelacionAdministracionE3() {
           excepcion_legal:excepcionLegal,derechos_verificados:derechosVerificados,confirmacion_sin_dinero:confirmacionSinDinero})
       })
       const d=await r.json().catch(()=>({}))
-      if(!r.ok) throw Error(textoError(d,r.status))
+      if(!r.ok) throw Error(textoError(d,r.status,{ incierto: true }))
+      if (!d.liquidacion?.id_liquidacion) throw Error(resultadoIncierto)
       setResultadoLiquidacion({id:elegidoId,revision,datos:d.liquidacion});setMensaje(d.mensaje);setRevision(x=>x+1)
-    }catch(e){setError(e.message || 'No se registró la liquidación.')}
+    }catch(e){setError(mensajeExcepcion(e, resultadoIncierto, { incierto: true }))}
     finally{setGuardando(false)}
   }
 
@@ -118,7 +118,7 @@ export default function ExpedientesCancelacionAdministracionE3() {
       const d = await r.json().catch(() => ({}))
       if (!r.ok) throw new Error(textoError(d,r.status))
       setMensaje(d.mensaje); setElegido(d.expediente); setRevision(x => x + 1)
-    } catch(e) { setError(e.message || 'No se guardó la evaluación.') } finally { setGuardando(false) }
+    } catch(e) { setError(mensajeExcepcion(e, 'No se guardó la evaluación.')) } finally { setGuardando(false) }
   }
 
   return <div className="adm-pagina">

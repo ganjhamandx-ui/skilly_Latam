@@ -5,7 +5,25 @@ cómputo actual. Nunca inferimos versiones solo por tipo (puede haber
 varios certificados independientes con el mismo tipo).
 """
 
-from .models import ValidacionDocumento
+from .models import Profesional, SolicitudValidacion, ValidacionDocumento
+
+
+def bloquear_solicitud_documental(id_validacion):
+    """Bloquea perfil y solicitud, en ese orden, dentro de la transacción actual."""
+    solicitudes = SolicitudValidacion.objects.filter(pk=id_validacion)
+    perfil = (
+        Profesional.objects.select_for_update(of=("self",))
+        .filter(pk__in=solicitudes.values("id_profesional_id"))
+        .first()
+    )
+    if perfil is None:
+        return None
+    return (
+        solicitudes.select_for_update(of=("self",))
+        .select_related("id_profesional", "id_profesional__id_usuario")
+        .filter(id_profesional=perfil)
+        .first()
+    )
 
 
 def documentos_vigentes(solicitud, bloquear=False):

@@ -1,6 +1,7 @@
 -- Skilly Latam - PostgreSQL - Eliminación de llaves foráneas
 -- Rúbrica B1: script separado DROP FK.
 -- Ejecutar antes de 05_postgresql_drop_tablas.sql.
+-- Retiro de esquema para ensayos descartables. Excluir del arranque y la instalación.
 BEGIN;
 SET search_path TO skilly;
 

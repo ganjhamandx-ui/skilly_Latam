@@ -1,3 +1,4 @@
+import { mensajeApi, mensajeExcepcion } from './mensajesApi.mjs'
 // Consulta y actualiza la cuenta de cobro del profesional sin exponer datos de otros titulares.
 import { useCallback, useState } from 'react'
 import useCargaAsincrona from './useCargaAsincrona.js'
@@ -30,8 +31,7 @@ function fechaRegistroChile(fecha) {
 async function jsonRespuesta(respuesta) {
   const datos = await respuesta.json().catch(() => ({}))
   if (!respuesta.ok) {
-    const detalle = datos.mensaje || datos.detail || Object.values(datos).flat().join(' · ')
-    throw new Error(typeof detalle === 'string' ? detalle : `Error HTTP ${respuesta.status}`)
+    throw new Error(mensajeApi(datos, respuesta.status))
   }
   return datos
 }
@@ -69,7 +69,7 @@ export default function CuentaCobroProfesional() {
       setCargando(false)
   }, [])
   const fallarConsulta = useCallback((e) => {
-    setError(e.message)
+    setError(mensajeExcepcion(e))
     setCargando(false)
   }, [])
   useCargaAsincrona(consultar, aplicarConsulta, fallarConsulta)
@@ -99,7 +99,7 @@ export default function CuentaCobroProfesional() {
       setFormulario(inicial)
       setEditando(false)
       setAviso(datos.mensaje)
-    } catch (e) { setError(e.message) }
+    } catch (e) { setError(mensajeExcepcion(e)) }
     finally { setGuardando(false) }
   }
 

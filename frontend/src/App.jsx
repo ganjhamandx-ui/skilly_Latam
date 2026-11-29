@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import useDialogoAccesible from './useDialogoAccesible.js'
+import { erroresDeCampos, mensajeApi, mensajeExcepcion } from './mensajesApi.mjs'
+import { enfocarContenido, enfocarPrimerError } from './navegarContenido.mjs'
 import './App.css'
 
 const API_SERVICIOS = '/api/marketplace/servicios/'
@@ -14,7 +16,7 @@ function obtenerMensajeError(respuesta) {
     return 'El servicio solicitado no existe o dejó de estar publicado.'
   }
 
-  return `No fue posible consultar Skilly (HTTP ${respuesta.status}).`
+  return mensajeApi(null, respuesta.status)
 }
 
 /**
@@ -161,10 +163,13 @@ function App() {
   const [categoria, setCategoria] = useState('Todos')
   const [modalidadFiltro, setModalidadFiltro] = useState('Todas')
   const [soloDisponibles, setSoloDisponibles] = useState(false)
-  const [catalogo, setCatalogo] = useState([])
-  const [resultados, setResultados] = useState([])
-  const [cargando, setCargando] = useState(true)
-  const [errorCatalogo, setErrorCatalogo] = useState('')
+  const [catalogo, setCatalogo] = useState({ servicios: null, error: '', pendiente: true })
+  const [resultados, setResultados] = useState({ servicios: null, error: '', consulta: '', pendiente: true })
+  const consulta = busqueda.trim()
+  const vistaCatalogo = consulta ? resultados : catalogo
+  const cargando = vistaCatalogo.pendiente || Boolean(consulta && resultados.consulta !== consulta)
+  const errorCatalogo = cargando ? '' : vistaCatalogo.error
+  const serviciosVisibles = vistaCatalogo.servicios ?? catalogo.servicios
   const [recargar, setRecargar] = useState(0)
   const [servicioActivo, setServicioActivo] = useState(null)
   const [cargandoDetalle, setCargandoDetalle] = useState(false)
@@ -182,7 +187,9 @@ function App() {
   const servicioDisparadorId = useRef(null)
   const devolverFocoAlCerrar = useRef(false)
   const busquedaRef = useRef(null)
+  const formularioSolicitudRef = useRef(null)
   const [errorSolicitud, setErrorSolicitud] = useState('')
+  const [erroresSolicitud, setErroresSolicitud] = useState({})
   const [solicitudCreada, setSolicitudCreada] = useState(null)
   const [datosSolicitud, setDatosSolicitud] = useState({
     id_disponibilidad: '',
@@ -240,31 +247,24 @@ function App() {
     return () => window.cancelAnimationFrame(id)
   }, [])
 
-  // Consultar el catálogo completo para construir las categorías reales
   useEffect(() => {
-    // Carga los servicios iniciales y cancela la consulta al salir de la pantalla.
     const controlador = new AbortController()
-
-    /**
-     * Consulta el catálogo completo usado para construir las categorías disponibles.
-     * Ignora resultados de una consulta cancelada y presenta los demás errores.
-     * @returns {Promise<void>} Finalización de la lectura del catálogo.
-     */
+    // El mismo resultado alimenta las tarjetas sin búsqueda y sus categorías.
     async function cargarCatalogo() {
+      setCatalogo((anterior) => ({ ...anterior, pendiente: true, error: '' }))
       try {
         const servicios = await consultarServicios('', controlador.signal)
         if (!controlador.signal.aborted) {
-          setCatalogo(servicios)
+          setCatalogo({ servicios, pendiente: false, error: '' })
         }
       } catch (error) {
         if (!controlador.signal.aborted) {
-          setErrorCatalogo(error.message)
+          setCatalogo((anterior) => ({ ...anterior, pendiente: false, error: mensajeExcepcion(error) }))
         }
       }
     }
-
-    cargarCatalogo()
-
+    // Una salida antes de la siguiente tarea no inicia una lectura de red.
+    queueMicrotask(() => { if (!controlador.signal.aborted) void cargarCatalogo() })
     return () => controlador.abort()
   }, [recargar])
 
@@ -277,52 +277,46 @@ function App() {
       }
     }
     window.addEventListener('focus', refrescarAlRegresar)
-    document.addEventListener('visibilitychange', refrescarAlRegresar)
     return () => {
       window.removeEventListener('focus', refrescarAlRegresar)
-      document.removeEventListener('visibilitychange', refrescarAlRegresar)
     }
   }, [])
 
   // Buscar en Django, no solamente en los elementos visibles de React
   useEffect(() => {
-    // Agrupa cambios rápidos de filtros antes de enviar otra consulta.
+    if (!consulta) return undefined
     const controlador = new AbortController()
 
     const temporizador = setTimeout(async () => {
-      // Consulta los resultados después de la pausa y comunica el fallo si corresponde.
-      setCargando(true)
-      setErrorCatalogo('')
+      setResultados((anterior) => ({ ...anterior, consulta, pendiente: true, error: '' }))
 
       try {
         const servicios = await consultarServicios(
-          busqueda,
+          consulta,
           controlador.signal,
         )
 
         if (!controlador.signal.aborted) {
-          setResultados(servicios)
-          setCargando(false)
+          setResultados({ servicios, consulta, pendiente: false, error: '' })
         }
       } catch (error) {
         if (!controlador.signal.aborted) {
-          setErrorCatalogo(error.message)
-          setCargando(false)
+          setResultados((anterior) => ({ ...anterior, consulta, pendiente: false, error: mensajeExcepcion(error) }))
         }
       }
-    }, busqueda ? 300 : 0)
+    }, 300)
 
     return () => {
       clearTimeout(temporizador)
       controlador.abort()
     }
-  }, [busqueda, recargar])
+  }, [consulta, recargar])
 
   const categorias = useMemo(() => {
     // Deduplica categorías por identificador para armar los filtros del catálogo.
     const unicas = new Map()
 
-    catalogo.forEach((servicio) => {
+    catalogo.servicios?.forEach((servicio) => {
       const item = servicio.categoria
 
       if (item?.id_categoria != null && item.nombre) {
@@ -333,11 +327,11 @@ function App() {
     return [...unicas.values()].sort((a, b) =>
       a.nombre.localeCompare(b.nombre, 'es'),
     )
-  }, [catalogo])
+  }, [catalogo.servicios])
 
   const serviciosFiltrados = useMemo(() => {
     // Calcula el listado visible a partir de los resultados de la consulta.
-    return resultados.filter((servicio) => {
+    return (serviciosVisibles ?? []).filter((servicio) => {
       // Aplica categoría, modalidad y disponibilidad a los resultados de la búsqueda.
       const categoriaCoincide =
         categoria === 'Todos' ||
@@ -356,16 +350,14 @@ function App() {
         disponibilidadCoincide
       )
     })
-  }, [resultados, categoria, modalidadFiltro, soloDisponibles])
+  }, [serviciosVisibles, categoria, modalidadFiltro, soloDisponibles])
 
   /**
    * Desplaza la página al catálogo y cierra el menú de navegación.
    * @returns {void}
    */
   function irAlMarketplace() {
-    document.getElementById('marketplace')?.scrollIntoView({
-      behavior: 'smooth',
-    })
+    enfocarContenido(document.getElementById('marketplace'))
     setMenuAbierto(false)
   }
 
@@ -374,7 +366,6 @@ function App() {
    * @returns {void}
    */
   function reintentar() {
-    setErrorCatalogo('')
     setRecargar((anterior) => anterior + 1)
   }
 
@@ -386,7 +377,20 @@ function App() {
   function actualizarSolicitud(evento) {
     const { name, value } = evento.target
     setDatosSolicitud((actual) => ({ ...actual, [name]: value }))
+    if (erroresSolicitud[name]) setErroresSolicitud((actual) => ({ ...actual, [name]: '' }))
   }
+
+  function mostrarErroresSolicitud(campos) {
+    setErroresSolicitud(campos)
+    enfocarPrimerError(formularioSolicitudRef.current)
+  }
+
+  const atributosSolicitud = (campo) => erroresSolicitud[campo]
+    ? { 'aria-invalid': true, 'aria-describedby': `solicitud-error-${campo}` }
+    : {}
+  const mostrarErrorSolicitud = (campo) => erroresSolicitud[campo] && (
+    <small className="error-solicitud-campo" id={`solicitud-error-${campo}`}>{erroresSolicitud[campo]}</small>
+  )
 
   /**
    * Valida horario y RUT antes de enviar la solicitud vinculada al servicio activo.
@@ -399,21 +403,22 @@ function App() {
     evento.preventDefault()
 
     if (!servicioActivo || enviandoSolicitud || solicitudEnCurso.current) return
+    setErrorSolicitud('')
 
     const bloques = servicioActivo.disponibilidad || []
     const idBloque = Number(datosSolicitud.id_disponibilidad)
 
     if (!bloques.some((bloque) => bloque.id_disponibilidad === idBloque)) {
-      setErrorSolicitud('Selecciona un horario disponible.')
+      mostrarErroresSolicitud({ id_disponibilidad: 'Selecciona un horario disponible.' })
       return
     }
 
     if (!rutChilenoValido(datosSolicitud.rut)) {
-      setErrorSolicitud('Ingresa un RUT chileno válido, con dígito verificador correcto.')
+      mostrarErroresSolicitud({ rut: 'Ingresa un RUT chileno válido, con dígito verificador correcto.' })
       return
     }
 
-    setErrorSolicitud('')
+    setErroresSolicitud({})
     solicitudEnCurso.current = true
     setEnviandoSolicitud(true)
 
@@ -454,15 +459,12 @@ function App() {
       const resultado = await respuesta.json().catch(() => ({}))
 
       if (!respuesta.ok) {
-        const detalles = Object.entries(resultado)
-          .map(([campo, valor]) =>
-            `${campo}: ${Array.isArray(valor) ? valor.join(', ') : String(valor)}`,
-          )
-          .join(' | ')
-
-        throw new Error(
-          detalles || `No se pudo enviar la solicitud (HTTP ${respuesta.status}).`,
-        )
+        const campos = respuesta.status === 400 ? erroresDeCampos(resultado, Object.keys(datosSolicitud)) : {}
+        if (Object.keys(campos).length) {
+          mostrarErroresSolicitud(campos)
+          return
+        }
+        throw new Error(mensajeApi(resultado, respuesta.status, { incierto: true }))
       }
 
       const solicitud = resultado.solicitud || resultado
@@ -497,7 +499,7 @@ function App() {
         // La solicitud ya se creó: una falla al refrescar no la revierte.
       }
     } catch (error) {
-      setErrorSolicitud(error.message)
+      setErrorSolicitud(mensajeExcepcion(error, undefined, { incierto: true }))
     } finally {
       solicitudEnCurso.current = false
       setEnviandoSolicitud(false)
@@ -546,7 +548,7 @@ function App() {
       const detalle = await respuesta.json()
       setServicioActivo(detalle)
     } catch (error) {
-      setErrorDetalle(error.message)
+      setErrorDetalle(mensajeExcepcion(error))
     } finally {
       setCargandoDetalle(false)
     }
@@ -752,7 +754,7 @@ function App() {
           </div>
         </section>
 
-        <section className="marketplace-section" id="marketplace">
+        <section className="marketplace-section" id="marketplace" tabIndex={-1} data-destino-navegacion>
           <div className="contenedor">
             <div className="encabezado-seccion">
               <div>
@@ -861,7 +863,7 @@ function App() {
             <div className="resultados-cabecera">
               <p aria-live="polite">
                 {cargando
-                  ? 'Consultando servicios...'
+                  ? serviciosVisibles ? 'Actualizando servicios…' : 'Consultando servicios…'
                   : errorCatalogo
                     ? 'No se pudo consultar el catálogo'
                     : (
@@ -875,13 +877,14 @@ function App() {
               </p>
             </div>
 
-            {cargando ? (
+            {cargando && !serviciosVisibles && (
               <div className="estado-catalogo" role="status">
                 <div className="indicador-carga" />
                 <h3>Cargando servicios</h3>
                 <p>Estamos consultando el catálogo de Skilly.</p>
               </div>
-            ) : errorCatalogo ? (
+            )}
+            {errorCatalogo && (
               <div className="estado-catalogo" role="alert">
                 <span className="estado-icono">!</span>
                 <h3>No pudimos cargar los servicios</h3>
@@ -894,7 +897,8 @@ function App() {
                   Reintentar conexión
                 </button>
               </div>
-            ) : serviciosFiltrados.length === 0 ? (
+            )}
+            {serviciosVisibles && (serviciosFiltrados.length === 0 ? (
               <div className="sin-resultados">
                 <span>⌕</span>
                 <h3>No encontramos servicios disponibles</h3>
@@ -983,7 +987,7 @@ function App() {
                   </article>
                 ))}
               </div>
-            )}
+            ))}
 
             <p className="aviso-demo">Los servicios publicados se consultan desde Skilly. Las solicitudes, reservas y pagos siguen las validaciones correspondientes del sistema.</p>
           </div>
@@ -1247,13 +1251,21 @@ function App() {
                         <button
                           type="button"
                           className="boton boton-primario modal-boton"
-                          onClick={() => setMostrarFormulario(true)}
+                          onClick={() => {
+                            setErroresSolicitud({})
+                            setErrorSolicitud('')
+                            setMostrarFormulario(true)
+                            window.requestAnimationFrame(() => enfocarContenido(formularioSolicitudRef.current))
+                          }}
                         >
                           Solicitar este servicio
                         </button>
                       ) : (
                         <form
                           className="formulario-solicitud"
+                          ref={formularioSolicitudRef}
+                          tabIndex={-1}
+                          data-destino-navegacion
                           onSubmit={enviarSolicitud}
                         >
                           <h3>Solicitud de servicio</h3>
@@ -1265,7 +1277,7 @@ function App() {
                           <label>
                             Horario disponible *
                             <select
-                              name="id_disponibilidad"
+                              name="id_disponibilidad" {...atributosSolicitud('id_disponibilidad')}
                               value={datosSolicitud.id_disponibilidad}
                               onChange={actualizarSolicitud}
                               required
@@ -1280,78 +1292,89 @@ function App() {
                                 </option>
                               ))}
                             </select>
+                            {mostrarErrorSolicitud('id_disponibilidad')}
                           </label>
 
                           <div className="formulario-dos-columnas">
                             <label>
                               Organización *
-                              <input name="nombre_organizacion"
+                              <input name="nombre_organizacion" {...atributosSolicitud('nombre_organizacion')}
                                 value={datosSolicitud.nombre_organizacion}
                                 onChange={actualizarSolicitud}
                                 maxLength={180} required />
+                              {mostrarErrorSolicitud('nombre_organizacion')}
                             </label>
                             <label>
                               RUT de la organización *
-                              <input name="rut" value={datosSolicitud.rut}
+                              <input name="rut" {...atributosSolicitud('rut')} value={datosSolicitud.rut}
                                 onChange={actualizarSolicitud}
                                 placeholder="Ej.: 12.345.678-5"
                                 maxLength={20} required />
+                              {mostrarErrorSolicitud('rut')}
                             </label>
                             <label>
                               Rubro (opcional)
-                              <input name="rubro" value={datosSolicitud.rubro}
+                              <input name="rubro" {...atributosSolicitud('rubro')} value={datosSolicitud.rubro}
                                 onChange={actualizarSolicitud}
                                 maxLength={120} />
+                              {mostrarErrorSolicitud('rubro')}
                             </label>
                             <label>
                               Sitio web (opcional)
-                              <input name="sitio_web"
+                              <input name="sitio_web" {...atributosSolicitud('sitio_web')}
                                 value={datosSolicitud.sitio_web}
                                 onChange={actualizarSolicitud}
                                 maxLength={255} />
+                              {mostrarErrorSolicitud('sitio_web')}
                             </label>
                             <label>
                               Nombre de contacto *
-                              <input name="nombre_contacto"
+                              <input name="nombre_contacto" {...atributosSolicitud('nombre_contacto')}
                                 value={datosSolicitud.nombre_contacto}
                                 onChange={actualizarSolicitud}
                                 maxLength={150} required />
+                              {mostrarErrorSolicitud('nombre_contacto')}
                             </label>
                             <label>
                               Cargo (opcional)
-                              <input name="cargo_contacto"
+                              <input name="cargo_contacto" {...atributosSolicitud('cargo_contacto')}
                                 value={datosSolicitud.cargo_contacto}
                                 onChange={actualizarSolicitud}
                                 maxLength={120} />
+                              {mostrarErrorSolicitud('cargo_contacto')}
                             </label>
                             <label>
                               Correo de contacto *
-                              <input type="email" name="correo_contacto"
+                              <input type="email" name="correo_contacto" {...atributosSolicitud('correo_contacto')}
                                 value={datosSolicitud.correo_contacto}
                                 onChange={actualizarSolicitud}
                                 maxLength={150} required />
+                              {mostrarErrorSolicitud('correo_contacto')}
                             </label>
                             <label>
                               Teléfono (opcional)
-                              <input type="tel" name="telefono_contacto"
+                              <input type="tel" name="telefono_contacto" {...atributosSolicitud('telefono_contacto')}
                                 value={datosSolicitud.telefono_contacto}
                                 onChange={actualizarSolicitud}
                                 maxLength={30} />
+                              {mostrarErrorSolicitud('telefono_contacto')}
                             </label>
                           </div>
 
                           <label>
                             Objetivo de la solicitud *
-                            <input name="objetivo" value={datosSolicitud.objetivo}
+                            <input name="objetivo" {...atributosSolicitud('objetivo')} value={datosSolicitud.objetivo}
                               onChange={actualizarSolicitud}
                               maxLength={250} required />
+                            {mostrarErrorSolicitud('objetivo')}
                           </label>
                           <label>
                             Describe lo que necesita tu empresa *
-                            <textarea name="descripcion_necesidad"
+                            <textarea name="descripcion_necesidad" {...atributosSolicitud('descripcion_necesidad')}
                               value={datosSolicitud.descripcion_necesidad}
                               onChange={actualizarSolicitud}
                               rows={4} required />
+                            {mostrarErrorSolicitud('descripcion_necesidad')}
                           </label>
                           <div className="formulario-dos-columnas">
                             <div>
@@ -1361,10 +1384,11 @@ function App() {
                             </div>
                             <label>
                               Urgencia (opcional)
-                              <input name="urgencia"
+                              <input name="urgencia" {...atributosSolicitud('urgencia')}
                                 value={datosSolicitud.urgencia}
                                 onChange={actualizarSolicitud}
                                 maxLength={20} />
+                              {mostrarErrorSolicitud('urgencia')}
                             </label>
                           </div>
 

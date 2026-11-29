@@ -17,7 +17,7 @@ from coordinacion.models import PrestacionServicio
 from pagos.models import Pago, ReversaPago
 from profesionales.models import Profesional
 from solicitudes.referencias import leer_referencia_seguimiento
-from .models import AvanceServicio, Entrega, ObservacionEntrega, ReclamoPrestacion, ResolucionReclamo
+from .models import ESTADOS_PRESTACION_CON_TRABAJO, AvanceServicio, Entrega, ObservacionEntrega, ReclamoPrestacion, ResolucionReclamo
 from .politicas_reportes_profesional import ESTADOS_AVANCE_PRIVADOS
 from .serializers import AvanceServicioSerializer, EntregaSerializer, ObservacionEntregaSerializer, ReclamoPrestacionSerializer, RegistrarAvanceServicioSerializer, RegistrarEntregaSerializer, RevisarEntregaEmpresaSerializer, ResolverReclamoSerializer, ResolucionReclamoSerializer
 
@@ -59,7 +59,7 @@ class SeguimientoPrestacionProfesionalView(APIView):
 
         Returns:
             Response: 201 con el avance, 400 por datos inválidos, 404 por perfil o
-            prestación no disponibles y 409 si está FINALIZADA, CANCELADA o POSTERGADA.
+            prestación no disponibles y 409 si aún no está contratada o no admite trabajo.
             Revalida bajo bloqueo y registra trazabilidad, sin cambiar el estado
             de la prestación al estado informado en el avance.
         """
@@ -69,8 +69,8 @@ class SeguimientoPrestacionProfesionalView(APIView):
         prestacion = PrestacionServicio.objects.filter(id_prestacion=id_prestacion, id_profesional=profesional).first()
         if prestacion is None:
             return Response({'mensaje': 'La prestación solicitada no existe o no pertenece al profesional.'}, status=status.HTTP_404_NOT_FOUND)
-        if prestacion.estado in ['FINALIZADA', 'CANCELADA', 'POSTERGADA']:
-            return Response({'mensaje': 'La prestación se encuentra cerrada para registrar nuevos avances.'}, status=status.HTTP_409_CONFLICT)
+        if prestacion.estado not in ESTADOS_PRESTACION_CON_TRABAJO:
+            return Response({'mensaje': 'La prestación no admite nuevos avances en su estado actual.'}, status=status.HTTP_409_CONFLICT)
         entrada_serializer = RegistrarAvanceServicioSerializer(data=request.data)
         if not entrada_serializer.is_valid():
             return Response(entrada_serializer.errors, status=status.HTTP_400_BAD_REQUEST)
@@ -78,7 +78,7 @@ class SeguimientoPrestacionProfesionalView(APIView):
             prestacion_actual = PrestacionServicio.objects.select_for_update().filter(id_prestacion=prestacion.id_prestacion, id_profesional=profesional).first()
             if prestacion_actual is None:
                 return Response({'mensaje': 'La prestación solicitada no existe.'}, status=status.HTTP_404_NOT_FOUND)
-            if prestacion_actual.estado in ['FINALIZADA', 'CANCELADA', 'POSTERGADA']:
+            if prestacion_actual.estado not in ESTADOS_PRESTACION_CON_TRABAJO:
                 return Response({'mensaje': 'La prestación no admite nuevos registros en su estado actual.'}, status=status.HTTP_409_CONFLICT)
             prestacion = prestacion_actual
             avance = AvanceServicio.objects.create(id_prestacion=prestacion, estado=entrada_serializer.validated_data['estado'], detalle=entrada_serializer.validated_data.get('detalle'), fecha_registro=timezone.now())
@@ -321,8 +321,8 @@ class EntregasPrestacionProfesionalView(APIView):
 
         Returns:
             Response: 201 con entrega ENTREGADA, 400 por datos inválidos, 404 por
-            perfil o prestación ajena/inexistente y 409 para FINALIZADA, CANCELADA
-            o POSTERGADA. Bajo bloqueo asigna la siguiente versión y registra el
+            perfil o prestación ajena/inexistente y 409 si aún no está contratada
+            o no admite trabajo. Bajo bloqueo asigna la siguiente versión y registra el
             evento; este endpoint no almacena archivos adjuntos.
         """
         profesional = Profesional.objects.filter(id_usuario=request.user).first()
@@ -331,8 +331,8 @@ class EntregasPrestacionProfesionalView(APIView):
         prestacion = PrestacionServicio.objects.filter(id_prestacion=id_prestacion, id_profesional=profesional).first()
         if prestacion is None:
             return Response({'mensaje': 'La prestación solicitada no existe o no pertenece al profesional.'}, status=status.HTTP_404_NOT_FOUND)
-        if prestacion.estado in ['FINALIZADA', 'CANCELADA', 'POSTERGADA']:
-            return Response({'mensaje': 'La prestación se encuentra cerrada para registrar nuevas entregas.'}, status=status.HTTP_409_CONFLICT)
+        if prestacion.estado not in ESTADOS_PRESTACION_CON_TRABAJO:
+            return Response({'mensaje': 'La prestación no admite nuevas entregas en su estado actual.'}, status=status.HTTP_409_CONFLICT)
         entrada_serializer = RegistrarEntregaSerializer(data=request.data)
         if not entrada_serializer.is_valid():
             return Response(entrada_serializer.errors, status=status.HTTP_400_BAD_REQUEST)
@@ -343,7 +343,7 @@ class EntregasPrestacionProfesionalView(APIView):
             prestacion_actual = PrestacionServicio.objects.select_for_update().filter(id_prestacion=prestacion.id_prestacion, id_profesional=profesional).first()
             if prestacion_actual is None:
                 return Response({'mensaje': 'La prestación solicitada no existe.'}, status=status.HTTP_404_NOT_FOUND)
-            if prestacion_actual.estado in ['FINALIZADA', 'CANCELADA', 'POSTERGADA']:
+            if prestacion_actual.estado not in ESTADOS_PRESTACION_CON_TRABAJO:
                 return Response({'mensaje': 'La prestación no admite nuevos registros en su estado actual.'}, status=status.HTTP_409_CONFLICT)
             prestacion = prestacion_actual
             ultima_version = Entrega.objects.filter(id_prestacion=prestacion).aggregate(ultima=Max('version')).get('ultima')

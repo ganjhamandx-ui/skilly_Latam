@@ -1,3 +1,5 @@
+import { erroresDeCampos, mensajeApi as obtenerError, mensajeExcepcion } from './mensajesApi.mjs'
+import { enfocarPrimerError } from './navegarContenido.mjs'
 // Registra la cuenta profesional con validaciones locales complementarias a las del servidor.
 import { useState } from 'react'
 import './RegistroProfesional.css'
@@ -15,36 +17,6 @@ const inicial = {
 }
 
 /**
- * Convierte mensajes generales o errores por campo en una explicación del rechazo.
- * @param {Object|null} datos Respuesta JSON del registro.
- * @param {number} estado Código HTTP si no hay detalle del servidor.
- * @returns {string} Mensaje de error para el formulario.
- */
-function obtenerError(datos, estado) {
-  if (typeof datos?.mensaje === 'string') return datos.mensaje
-  if (typeof datos?.detail === 'string') return datos.detail
-
-  if (datos && typeof datos === 'object') {
-    const errores = Object.entries(datos)
-      .map(([campo, valor]) => {
-        // Compone errores por campo para orientar la corrección del registro.
-        const detalle = Array.isArray(valor)
-          ? valor.join(', ')
-          : typeof valor === 'string'
-            ? valor
-            : JSON.stringify(valor)
-
-        return `${campo}: ${detalle}`
-      })
-      .join(' | ')
-
-    if (errores) return errores
-  }
-
-  return `No se pudo crear la cuenta (HTTP ${estado}).`
-}
-
-/**
  * Registra cuenta y perfil mediante el endpoint de alta profesional.
  * @param {Object} props Acciones del contenedor del formulario.
  * @param {function(): void} [props.onRegistrado] Se invoca al pulsar el botón para volver al acceso,
@@ -56,6 +28,7 @@ export default function RegistroProfesional({ onRegistrado }) {
   const [mostrarClave, setMostrarClave] = useState(false)
   const [enviando, setEnviando] = useState(false)
   const [error, setError] = useState('')
+  const [errores, setErrores] = useState({})
   const [exito, setExito] = useState('')
 
   /**
@@ -65,6 +38,12 @@ export default function RegistroProfesional({ onRegistrado }) {
    * @returns {void}
    */
   function cambiar(campo, valor) {
+    setErrores((actual) => {
+      if (!actual[campo]) return actual
+      const siguiente = { ...actual }
+      delete siguiente[campo]
+      return siguiente
+    })
     setFormulario((actual) => ({
       ...actual,
       [campo]: valor,
@@ -78,6 +57,12 @@ export default function RegistroProfesional({ onRegistrado }) {
    */
   async function registrar(evento) {
     evento.preventDefault()
+    const form = evento.currentTarget
+
+    function mostrarErrores(campos) {
+      setErrores(campos)
+      enfocarPrimerError(form)
+    }
 
     if (enviando) return
 
@@ -96,12 +81,13 @@ export default function RegistroProfesional({ onRegistrado }) {
       formulario.contrasena !==
       formulario.confirmar_contrasena
     ) {
-      setError('Las contrase\u00f1as no coinciden.')
+      mostrarErrores({ confirmar_contrasena: 'Las contraseñas no coinciden.' })
       return
     }
 
     setEnviando(true)
     setError('')
+    setErrores({})
     setExito('')
 
     try {
@@ -146,6 +132,11 @@ export default function RegistroProfesional({ onRegistrado }) {
       const datos = await respuesta.json().catch(() => ({}))
 
       if (!respuesta.ok) {
+        const campos = respuesta.status === 400 ? erroresDeCampos(datos, Object.keys(inicial)) : {}
+        if (Object.keys(campos).length) {
+          mostrarErrores(campos)
+          return
+        }
         throw new Error(obtenerError(datos, respuesta.status))
       }
 
@@ -157,14 +148,19 @@ export default function RegistroProfesional({ onRegistrado }) {
       )
     } catch (fallo) {
       setError(
-        fallo instanceof Error
-          ? fallo.message
-          : 'No fue posible crear la cuenta.',
+        mensajeExcepcion(fallo, 'No fue posible crear la cuenta.'),
       )
     } finally {
       setEnviando(false)
     }
   }
+
+  const atributosError = (campo) => errores[campo]
+    ? { 'aria-invalid': true, 'aria-describedby': `rp-error-${campo}` }
+    : {}
+  const mostrarCampo = (campo) => errores[campo] && (
+    <p className="rp-error-campo" id={`rp-error-${campo}`}>{errores[campo]}</p>
+  )
 
   return (
     <section className="rp-registro">
@@ -203,6 +199,7 @@ export default function RegistroProfesional({ onRegistrado }) {
           <label htmlFor="rp-correo">Correo electr&oacute;nico *</label>
           <input
             id="rp-correo"
+            {...atributosError('correo')}
             type="email"
             required
             maxLength={150}
@@ -213,12 +210,14 @@ export default function RegistroProfesional({ onRegistrado }) {
               cambiar('correo', evento.target.value)
             }
           />
+          {mostrarCampo('correo')}
 
           <div className="rp-dos-columnas">
             <div className="rp-campo">
               <label htmlFor="rp-clave">Contrase&ntilde;a *</label>
               <input
                 id="rp-clave"
+                {...atributosError('contrasena')}
                 type={mostrarClave ? 'text' : 'password'}
                 required
                 maxLength={128}
@@ -229,6 +228,7 @@ export default function RegistroProfesional({ onRegistrado }) {
                   cambiar('contrasena', evento.target.value)
                 }
               />
+              {mostrarCampo('contrasena')}
             </div>
 
             <div className="rp-campo">
@@ -237,6 +237,7 @@ export default function RegistroProfesional({ onRegistrado }) {
               </label>
               <input
                 id="rp-confirmar"
+                {...atributosError('confirmar_contrasena')}
                 type={mostrarClave ? 'text' : 'password'}
                 required
                 maxLength={128}
@@ -247,6 +248,7 @@ export default function RegistroProfesional({ onRegistrado }) {
                   cambiar('confirmar_contrasena', evento.target.value)
                 }
               />
+              {mostrarCampo('confirmar_contrasena')}
             </div>
           </div>
 
@@ -268,6 +270,7 @@ export default function RegistroProfesional({ onRegistrado }) {
               <label htmlFor="rp-nombres">Nombres *</label>
               <input
                 id="rp-nombres"
+                {...atributosError('nombres')}
                 required
                 value={formulario.nombres}
                 disabled={enviando}
@@ -275,12 +278,14 @@ export default function RegistroProfesional({ onRegistrado }) {
                   cambiar('nombres', evento.target.value)
                 }
               />
+              {mostrarCampo('nombres')}
             </div>
 
             <div className="rp-campo">
               <label htmlFor="rp-apellidos">Apellidos *</label>
               <input
                 id="rp-apellidos"
+                {...atributosError('apellidos')}
                 required
                 value={formulario.apellidos}
                 disabled={enviando}
@@ -288,12 +293,14 @@ export default function RegistroProfesional({ onRegistrado }) {
                   cambiar('apellidos', evento.target.value)
                 }
               />
+              {mostrarCampo('apellidos')}
             </div>
           </div>
 
           <label htmlFor="rp-telefono">Tel&eacute;fono</label>
           <input
             id="rp-telefono"
+            {...atributosError('telefono')}
             type="tel"
             value={formulario.telefono}
             disabled={enviando}
@@ -301,32 +308,38 @@ export default function RegistroProfesional({ onRegistrado }) {
               cambiar('telefono', evento.target.value)
             }
           />
+          {mostrarCampo('telefono')}
 
           <h3>Datos profesionales</h3>
 
           <label htmlFor="rp-titulo">T&iacute;tulo profesional</label>
           <input
             id="rp-titulo"
+            {...atributosError('titulo_profesional')}
             value={formulario.titulo_profesional}
             disabled={enviando}
             onChange={(evento) =>
               cambiar('titulo_profesional', evento.target.value)
             }
           />
+          {mostrarCampo('titulo_profesional')}
 
           <label htmlFor="rp-ubicacion">Ubicaci&oacute;n</label>
           <input
             id="rp-ubicacion"
+            {...atributosError('ubicacion')}
             value={formulario.ubicacion}
             disabled={enviando}
             onChange={(evento) =>
               cambiar('ubicacion', evento.target.value)
             }
           />
+          {mostrarCampo('ubicacion')}
 
           <label htmlFor="rp-resumen">Resumen profesional</label>
           <textarea
             id="rp-resumen"
+            {...atributosError('resumen')}
             rows={4}
             value={formulario.resumen}
             disabled={enviando}
@@ -335,6 +348,7 @@ export default function RegistroProfesional({ onRegistrado }) {
             }
             placeholder="Describe tu experiencia y especialidad"
           />
+          {mostrarCampo('resumen')}
 
           <p className="rp-nota">
             Los campos con * son obligatorios.

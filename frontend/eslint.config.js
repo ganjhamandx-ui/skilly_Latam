@@ -1,3 +1,4 @@
+// Aplica las reglas de JavaScript, React y sus hooks al código fuente que se mantiene.
 import js from '@eslint/js'
 import globals from 'globals'
 import reactHooks from 'eslint-plugin-react-hooks'

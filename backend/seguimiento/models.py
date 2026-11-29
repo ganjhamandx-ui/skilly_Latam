@@ -2,6 +2,9 @@
 
 from django.db import models
 
+
+ESTADOS_PRESTACION_CON_TRABAJO = frozenset({"CONTRATADA", "EN_EJECUCION", "EN_PROGRESO"})
+
 from acceso.models import Usuario
 from coordinacion.models import PrestacionServicio
 from solicitudes.models import ContactoEmpresa

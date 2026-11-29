@@ -1,7 +1,9 @@
+// Cubre cancelación lógica y descarte de respuestas asíncronas fuera de orden.
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { crearControlConsultas, ejecutarConsulta } from '../src/cargaAsincrona.mjs'
 
+// Expone una promesa controlable para verificar el orden de llegada de las respuestas.
 function pendiente() {
   let resolver, rechazar
   const promesa = new Promise((resolve, reject) => { resolver = resolve; rechazar = reject })

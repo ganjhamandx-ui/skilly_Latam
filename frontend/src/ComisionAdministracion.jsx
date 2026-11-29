@@ -1,3 +1,4 @@
+import { mensajeExcepcion, mensajeApi as mensajeError } from './mensajesApi.mjs'
 
 import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
@@ -5,19 +6,6 @@ import AdminNavegacion from './AdminNavegacion.jsx'
 import './Administracion.css'
 
 const URL = '/api/backoffice/configuracion/comision/'
-
-/**
- * Prioriza el mensaje general o el error de valor_nuevo de la configuración.
- * @param {Object|null} datos Respuesta JSON del servidor.
- * @param {number} codigo Estado HTTP de respaldo.
- * @returns {string} Mensaje según el contrato textual de la API.
- */
-function mensajeError(datos, codigo) {
-  return datos?.mensaje || datos?.detail ||
-    (datos?.valor_nuevo
-      ? String(datos.valor_nuevo)
-      : `Error HTTP ${codigo}.`)
-}
 
 /**
  * Formatea una tasa de comisión con hasta cuatro decimales.
@@ -131,8 +119,7 @@ export default function ComisionAdministracion() {
       } catch (fallo) {
         if (activo) {
           setError(
-            fallo.message ||
-            'No se pudo consultar la comisión.',
+            mensajeExcepcion(fallo, 'No se pudo consultar la comisión.'),
           )
         }
       } finally {
@@ -292,8 +279,7 @@ export default function ComisionAdministracion() {
       setRevision((anterior) => anterior + 1)
     } catch (fallo) {
       setErrorFormulario(
-        fallo.message ||
-        'No se pudo guardar la comisión.',
+        mensajeExcepcion(fallo, 'No se pudo guardar la comisión.'),
       )
     } finally {
       setGuardando(false)

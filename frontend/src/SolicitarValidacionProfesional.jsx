@@ -1,18 +1,6 @@
+import { mensajeApi as obtenerError, mensajeExcepcion } from './mensajesApi.mjs'
 import { useCallback, useEffect, useState } from 'react'
 import './SolicitarValidacionProfesional.css'
-
-/**
- * Extrae el mensaje textual de la API o identifica el fallo mediante su código HTTP.
- * @param {Object|null} datos Respuesta del servidor.
- * @param {number} codigo Estado de la respuesta.
- * @returns {string} Explicación del rechazo.
- */
-function obtenerError(datos, codigo) {
-  if (typeof datos?.mensaje === 'string') return datos.mensaje
-  if (typeof datos?.detail === 'string') return datos.detail
-
-  return `No fue posible completar la solicitud (HTTP ${codigo}).`
-}
 
 /**
  * Consulta documentos y validación existente antes de permitir presentar antecedentes.
@@ -83,9 +71,7 @@ export default function SolicitarValidacionProfesional() {
       setConsultado(true)
     } catch (fallo) {
       setError(
-        fallo instanceof Error
-          ? fallo.message
-          : 'No se pudo consultar la validaci\u00f3n.',
+        mensajeExcepcion(fallo, 'No se pudo consultar la validaci\u00f3n.'),
       )
     } finally {
       setConsultando(false)
@@ -172,9 +158,7 @@ export default function SolicitarValidacionProfesional() {
       )
     } catch (fallo) {
       setError(
-        fallo instanceof Error
-          ? fallo.message
-          : 'No se pudo enviar la solicitud.',
+        mensajeExcepcion(fallo, 'No se pudo enviar la solicitud.'),
       )
     } finally {
       setEnviando(false)

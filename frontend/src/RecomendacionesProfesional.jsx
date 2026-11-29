@@ -1,3 +1,4 @@
+import { mensajeApi as obtenerMensaje, mensajeExcepcion } from './mensajesApi.mjs'
 import { useCallback, useEffect, useState } from 'react'
 import './RecomendacionesProfesional.css'
 
@@ -111,19 +112,6 @@ function normalizarLista(datos) {
 }
 
 /**
- * Prioriza mensaje o detail textuales y usa el estado HTTP como alternativa.
- * @param {Object|null} datos JSON del servidor.
- * @param {number} estado Código HTTP recibido.
- * @returns {string} Mensaje de error de consulta.
- */
-function obtenerMensaje(datos, estado) {
-  if (typeof datos?.mensaje === 'string') return datos.mensaje
-  if (typeof datos?.detail === 'string') return datos.detail
-
-  return `La solicitud no pudo completarse (HTTP ${estado}).`
-}
-
-/**
  * Consulta recomendaciones comunicadas al profesional y permite abrir su detalle autorizado.
  * @returns {import('react').ReactElement} Listado y detalle de solo lectura con cargas independientes.
  */
@@ -179,9 +167,7 @@ export default function RecomendacionesProfesional() {
       setConsultadas(true)
     } catch (fallo) {
       setError(
-        fallo instanceof Error
-          ? fallo.message
-          : 'No fue posible consultar las recomendaciones.',
+        mensajeExcepcion(fallo, 'No fue posible consultar las recomendaciones.'),
       )
     } finally {
       setCargando(false)
@@ -231,9 +217,7 @@ export default function RecomendacionesProfesional() {
       setDetalle(datos.recomendacion ?? datos)
     } catch (fallo) {
       setErrorDetalle(
-        fallo instanceof Error
-          ? fallo.message
-          : 'No fue posible consultar el detalle.',
+        mensajeExcepcion(fallo, 'No fue posible consultar el detalle.'),
       )
     } finally {
       setCargandoDetalle(false)

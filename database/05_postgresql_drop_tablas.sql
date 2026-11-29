@@ -1,6 +1,7 @@
 -- Skilly Latam - PostgreSQL - Eliminación de tablas
 -- Rúbrica B1: script separado DROP TABLE.
 -- Ejecutar después de 04_postgresql_drop_fk.sql.
+-- Operación destructiva para una base de ensayo descartable con respaldo comprobado.
 BEGIN;
 SET search_path TO skilly;
 

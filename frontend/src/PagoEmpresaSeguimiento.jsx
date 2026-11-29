@@ -1,3 +1,4 @@
+import { mensajeApi as obtenerMensaje, mensajeExcepcion, resultadoIncierto } from './mensajesApi.mjs'
 
 import { useEffect, useState } from 'react'
 import AvisoPoliticaCancelacionE3 from './AvisoPoliticaCancelacionE3.jsx'
@@ -63,37 +64,6 @@ function formatoFecha(valor) {
     dateStyle: 'medium',
     timeStyle: 'short',
   })
-}
-
-/**
- * Prioriza un mensaje general o reúne errores de campos representados como listas.
- * @param {Object|null} datos Cuerpo de respuesta.
- * @param {number} codigo Estado HTTP usado como respaldo.
- * @returns {string} Explicación del fallo.
- */
-function obtenerMensaje(datos, codigo) {
-  if (typeof datos?.mensaje === 'string') {
-    return datos.mensaje
-  }
-
-  if (typeof datos?.detail === 'string') {
-    return datos.detail
-  }
-
-  if (datos && typeof datos === 'object') {
-    const errores = Object.entries(datos).flatMap(
-      ([campo, valor]) =>
-        Array.isArray(valor)
-          ? valor.map((mensaje) => `${campo}: ${mensaje}`)
-          : [],
-    )
-
-    if (errores.length) {
-      return errores.join(' | ')
-    }
-  }
-
-  return `Operación no completada (HTTP ${codigo}).`
 }
 
 /**
@@ -233,7 +203,7 @@ function PagoEmpresa({ referencia, prestacion }) {
       if (!r.ok) throw new Error(obtenerMensaje(d,r.status))
       return d
     }).then(d => { if (!controller.signal.aborted) setPolitica(d) })
-      .catch(e => { if (!controller.signal.aborted) setPoliticaError(e.message || 'No se consultó la política.') })
+      .catch(e => { if (!controller.signal.aborted) setPoliticaError(mensajeExcepcion(e, 'No se consultó la política.')) })
     return () => controller.abort()
   }, [referencia, revision])
 
@@ -271,7 +241,7 @@ function PagoEmpresa({ referencia, prestacion }) {
       if (!r.ok) throw new Error(obtenerMensaje(d,r.status))
       if (d.aceptada !== true) throw new Error('No se confirmó la aceptación. Consulta el estado antes de continuar.')
       setPolitica(d); setAcepto(false); cerrarAvisoPolitica()
-    } catch(e) { setPoliticaError(e.message || 'No se pudo registrar la aceptación.') }
+    } catch(e) { setPoliticaError(mensajeExcepcion(e, 'No se pudo registrar la aceptación.')) }
     finally { setAceptando(false) }
   }
 
@@ -340,9 +310,7 @@ function PagoEmpresa({ referencia, prestacion }) {
       } catch (fallo) {
         if (!controlador.signal.aborted) {
           setError(
-            fallo instanceof Error
-              ? fallo.message
-              : 'No fue posible consultar el pago.',
+            mensajeExcepcion(fallo, 'No fue posible consultar el pago.'),
           )
         }
       } finally {
@@ -385,7 +353,7 @@ function PagoEmpresa({ referencia, prestacion }) {
       })
       .catch((fallo) => {
         if (!controlador.signal.aborted) {
-          setConsultaCuenta({ revision, cuenta: null, mensaje: fallo.message || 'No fue posible consultar la cuenta receptora.' })
+          setConsultaCuenta({ revision, cuenta: null, mensaje: mensajeExcepcion(fallo, 'No fue posible consultar la cuenta receptora.') })
         }
       })
     return () => controlador.abort()
@@ -413,12 +381,14 @@ function PagoEmpresa({ referencia, prestacion }) {
         },
       )
       const datos = await respuesta.json().catch(() => ({}))
-      if (!respuesta.ok) throw new Error(obtenerMensaje(datos, respuesta.status))
+      if (!respuesta.ok) throw new Error(obtenerMensaje(datos, respuesta.status, { incierto: true }))
+      if (typeof datos.url !== 'string' || typeof datos.token !== 'string' || !datos.token) {
+        throw new Error(resultadoIncierto)
+      }
       const destino = new URL(datos.url)
       if (destino.protocol !== 'https:' || destino.hostname !== 'webpay3gint.transbank.cl') {
-        throw new Error('La URL de Webpay no corresponde al ambiente de integración.')
+        throw new Error(resultadoIncierto)
       }
-      if (!datos.token || typeof datos.token !== 'string') throw new Error('Token Webpay ausente.')
       const formulario = document.createElement('form')
       formulario.method = 'POST'; formulario.action = destino.toString()
       const campo = document.createElement('input')
@@ -427,7 +397,7 @@ function PagoEmpresa({ referencia, prestacion }) {
       formulario.submit()
       // La navegación externa reemplaza la pantalla. No almacenar tarjetas ni credenciales.
     } catch (fallo) {
-      setError(fallo instanceof Error ? fallo.message : 'No fue posible iniciar Webpay.')
+      setError(mensajeExcepcion(fallo, resultadoIncierto, { incierto: true }))
       setGuardando(false)
     }
   }
@@ -531,7 +501,7 @@ function PagoEmpresa({ referencia, prestacion }) {
 
       if (!respuesta.ok) {
         throw new Error(
-          obtenerMensaje(datos, respuesta.status),
+          obtenerMensaje(datos, respuesta.status, { incierto: true }),
         )
       }
 
@@ -552,9 +522,7 @@ function PagoEmpresa({ referencia, prestacion }) {
       )
     } catch (fallo) {
       setError(
-        fallo instanceof Error
-          ? fallo.message
-          : 'No fue posible informar la transferencia.',
+        mensajeExcepcion(fallo, resultadoIncierto, { incierto: true }),
       )
     } finally {
       setGuardando(false)

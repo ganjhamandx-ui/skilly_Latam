@@ -166,12 +166,11 @@ try {
         if ($null -eq $process) {
             continue
         }
-        if ($null -eq (Get-Process -Id $process.Id -ErrorAction SilentlyContinue)) {
+        if ($process.HasExited) {
             continue
         }
-        Stop-Process -Id $process.Id -Force -ErrorAction Stop
-        Wait-Process -Id $process.Id -Timeout 10 -ErrorAction SilentlyContinue
-        if ($null -ne (Get-Process -Id $process.Id -ErrorAction SilentlyContinue)) {
+        Stop-Process -InputObject $process -Force -ErrorAction Stop
+        if (-not $process.WaitForExit(10000)) {
             throw "El PID $($process.Id) no terminó; se conservó el estado para recuperación."
         }
         Write-Host "Proceso SKILLY PID $($process.Id) detenido."

@@ -1,3 +1,4 @@
+import { mensajeExcepcion, mensajeApi as textoError } from './mensajesApi.mjs'
 
 import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
@@ -83,20 +84,6 @@ function etiquetaAccion(codigo) {
   return (
     texto.charAt(0).toUpperCase() +
     texto.slice(1)
-  )
-}
-
-/**
- * Selecciona el error de trazabilidad o un texto con el estado HTTP.
- * @param {Object|null} datos Respuesta JSON.
- * @param {number} codigo Estado HTTP de respaldo.
- * @returns {string} Mensaje según el contrato textual de la API.
- */
-function textoError(datos, codigo) {
-  return (
-    datos?.mensaje ||
-    datos?.detail ||
-    `Error al consultar trazabilidad (HTTP ${codigo}).`
   )
 }
 
@@ -224,8 +211,7 @@ export default function TrazabilidadAdministracion() {
       } catch (fallo) {
         if (activo) {
           setError(
-            fallo.message ||
-            'No se pudo consultar trazabilidad.',
+            mensajeExcepcion(fallo, 'No se pudo consultar trazabilidad.'),
           )
         }
       } finally {
@@ -303,8 +289,7 @@ export default function TrazabilidadAdministracion() {
       } catch (fallo) {
         if (activo) {
           setErrorDetalle(
-            fallo.message ||
-            'No se pudo consultar el evento.',
+            mensajeExcepcion(fallo, 'No se pudo consultar el evento.'),
           )
         }
       } finally {

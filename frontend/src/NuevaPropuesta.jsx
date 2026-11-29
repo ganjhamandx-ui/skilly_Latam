@@ -1,3 +1,4 @@
+import { mensajeApi as obtenerError, mensajeExcepcion } from './mensajesApi.mjs'
 // Crea propuestas con categorías y competencias válidas antes de enviarlas a revisión.
 import { useState } from 'react'
 import './NuevaPropuesta.css'
@@ -10,32 +11,6 @@ const formularioInicial = {
   alcance: '',
   referencia_precio: '',
   ids_competencias: [],
-}
-
-/**
- * Compone un mensaje de rechazo a partir del detalle general o los errores de campo.
- * @param {Object} datos Cuerpo JSON recibido de la API.
- * @param {number} codigo Estado HTTP usado si el cuerpo no aporta detalles.
- * @returns {string} Explicación del error al crear la propuesta.
- */
-function obtenerError(datos, codigo) {
-  if (typeof datos.mensaje === 'string') return datos.mensaje
-  if (typeof datos.detail === 'string') return datos.detail
-
-  const campos = Object.entries(datos)
-    .map(([campo, valor]) => {
-      // Conserva el nombre del campo para identificar qué dato rechazó el servidor.
-      const texto = Array.isArray(valor)
-        ? valor.join(', ')
-        : typeof valor === 'string'
-          ? valor
-          : JSON.stringify(valor)
-
-      return `${campo}: ${texto}`
-    })
-    .join(' | ')
-
-  return campos || `Error HTTP ${codigo}`
 }
 
 /**
@@ -104,9 +79,7 @@ export default function NuevaPropuesta({ onCreada }) {
     } catch (fallo) {
       setCatalogosCargados(false)
       setError(
-        fallo instanceof Error
-          ? fallo.message
-          : 'No se pudieron cargar los cat\u00e1logos.',
+        mensajeExcepcion(fallo, 'No se pudieron cargar los cat\u00e1logos.'),
       )
     } finally {
       setCargandoCatalogos(false)
@@ -239,9 +212,7 @@ export default function NuevaPropuesta({ onCreada }) {
     } catch (fallo) {
       if (!creada) {
         setError(
-          fallo instanceof Error
-            ? fallo.message
-            : 'No fue posible registrar la propuesta.',
+          mensajeExcepcion(fallo, 'No fue posible registrar la propuesta.'),
         )
       }
     } finally {

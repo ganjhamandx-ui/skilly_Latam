@@ -1,3 +1,4 @@
+import { mensajeApi, mensajeExcepcion, resultadoIncierto } from './mensajesApi.mjs'
 // Registra constancias de abono simulado y consulta su destino; no calcula saldos bancarios.
 import { useCallback, useState } from 'react'
 import useCargaAsincrona from './useCargaAsincrona.js'
@@ -16,12 +17,13 @@ const csrf = async () => {
 /**
  * Lee la respuesta y convierte los rechazos HTTP en errores comunicables.
  * @param {Response} r Respuesta fetch de la API de abonos.
+ * @param {boolean} [incierto=false] Indica si la petición registra un abono.
  * @returns {Promise<Object>} Cuerpo JSON o un objeto vacío si no puede leerse.
  * @throws {Error} Si el estado HTTP no es satisfactorio.
  */
-async function leer(r){
+async function leer(r, incierto = false){
   const d=await r.json().catch(()=>({}))
-  if(!r.ok)throw new Error(d.mensaje||d.detail||Object.values(d).flat().join(' · ')||`Error HTTP ${r.status}`)
+  if(!r.ok)throw new Error(mensajeApi(d, r.status, { incierto }))
   return d
 }
 /**
@@ -51,7 +53,7 @@ function RegistroAbono({pago}){
  const ruta=`/api/profesionales/administracion/pagos/${pago.id_pago}/destino-abono/`
  const consultar=useCallback(async signal=>leer(await fetch(ruta,{credentials:'same-origin',cache:'no-store',signal})),[ruta])
  const aplicarConsulta=useCallback(d=>{setDatos(d);setError('');setCargando(false)},[])
- const fallarConsulta=useCallback(e=>{setError(e.message);setCargando(false)},[])
+ const fallarConsulta=useCallback(e=>{setError(mensajeExcepcion(e));setCargando(false)},[])
  const recargar=useCargaAsincrona(consultar,aplicarConsulta,fallarConsulta)
  /**
   * Reinicia el estado de consulta y recarga destino y abono del pago seleccionado.
@@ -72,10 +74,11 @@ function RegistroAbono({pago}){
    const token=await csrf()
    const d=await leer(await fetch(ruta,{method:'POST',credentials:'same-origin',
     headers:{'Content-Type':'application/json','X-CSRFToken':token},
-    body:JSON.stringify({accion:'REGISTRAR_ABONO',referencia_abono:referencia.trim(),observacion:observacion.trim(),confirmado:true})}))
+    body:JSON.stringify({accion:'REGISTRAR_ABONO',referencia_abono:referencia.trim(),observacion:observacion.trim(),confirmado:true})}), true)
+   if (!d.abono?.id_abono) throw new Error(resultadoIncierto)
    setAviso(d.mensaje);setReferencia('');setObservacion('');setConfirmado(false)
    await cargar()
-  }catch(e){setError(e.message)}finally{setCargando(false)}
+  }catch(e){setError(mensajeExcepcion(e, undefined, { incierto: true }))}finally{setCargando(false)}
  }
  if(pago.estado_pago!=='LIBERADO')return null
  return <section className="raa-modulo">

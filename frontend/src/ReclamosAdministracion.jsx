@@ -1,3 +1,4 @@
+import { mensajeExcepcion, mensajeApi as mensajeError } from './mensajesApi.mjs'
 
 import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
@@ -59,40 +60,6 @@ function dinero(valor, moneda = 'CLP') {
   return `${new Intl.NumberFormat('es-CL', {
     maximumFractionDigits: 2,
   }).format(numero)} ${moneda}`
-}
-
-/**
- * Prioriza mensajes generales y reúne el contenido de errores por campo.
- * @param {Object|null} datos Respuesta de la API.
- * @param {number} codigo Estado HTTP de respaldo.
- * @returns {string} Explicación del rechazo.
- */
-function mensajeError(datos, codigo) {
-  if (typeof datos?.mensaje === 'string') {
-    return datos.mensaje
-  }
-
-  if (typeof datos?.detail === 'string') {
-    return datos.detail
-  }
-
-  if (datos && typeof datos === 'object') {
-    const errores = Object.entries(datos).map(
-      ([campo, valor]) => {
-        const mensaje = Array.isArray(valor)
-          ? valor.join(', ')
-          : String(valor)
-
-        return `${campo}: ${mensaje}`
-      },
-    )
-
-    if (errores.length > 0) {
-      return errores.join(' | ')
-    }
-  }
-
-  return `La operación no pudo completarse (HTTP ${codigo}).`
 }
 
 /**
@@ -164,8 +131,7 @@ export default function ReclamosAdministracion() {
       } catch (fallo) {
         if (activo) {
           setError(
-            fallo.message ||
-            'No se pudo consultar la bandeja.',
+            mensajeExcepcion(fallo, 'No se pudo consultar la bandeja.'),
           )
         }
       } finally {
@@ -250,8 +216,7 @@ export default function ReclamosAdministracion() {
       } catch (fallo) {
         if (activo) {
           setErrorDetalle(
-            fallo.message ||
-            'No se pudo consultar el reclamo.',
+            mensajeExcepcion(fallo, 'No se pudo consultar el reclamo.'),
           )
         }
       } finally {
@@ -444,8 +409,7 @@ export default function ReclamosAdministracion() {
       setRevision((actual) => actual + 1)
     } catch (fallo) {
       setErrorDetalle(
-        fallo.message ||
-        'No se pudo resolver el reclamo.',
+        mensajeExcepcion(fallo, 'No se pudo resolver el reclamo.'),
       )
     } finally {
       setGuardando(false)

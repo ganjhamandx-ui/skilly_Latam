@@ -12,9 +12,8 @@ from rest_framework.views import APIView
 from acceso.authentication import SesionSkillyAuthentication
 from acceso.permissions import EsAdministracionSkilly
 
-from .models import SolicitudValidacion, ValidacionDocumento, DocumentoProfesional
 from .serializers import RevisionValidacionAdministracionSerializer
-from .revision_documental import documentos_vigentes
+from .revision_documental import bloquear_solicitud_documental, documentos_vigentes
 
 
 @method_decorator(csrf_protect, name="dispatch")
@@ -79,16 +78,7 @@ class ResolverValidacionDocumentalAdminView(APIView):
             )
 
         with transaction.atomic():
-            solicitud = (
-                SolicitudValidacion.objects
-                .select_for_update()
-                .select_related(
-                    "id_profesional",
-                    "id_profesional__id_usuario",
-                )
-                .filter(id_validacion=id_validacion)
-                .first()
-            )
+            solicitud = bloquear_solicitud_documental(id_validacion)
 
             if solicitud is None:
                 return Response(

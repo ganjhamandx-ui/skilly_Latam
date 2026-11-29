@@ -1,3 +1,4 @@
+import { mensajeApi, mensajeExcepcion } from './mensajesApi.mjs'
 import './EntregablesPorServicioAdministracionE3.css'
 import { useEffect, useState } from 'react'
 
@@ -27,13 +28,13 @@ export default function AdjuntosEntregaEmpresaE3({ referencia, idEntrega }) {
           headers: { Accept: 'application/json' },
         })
         const d = await r.json().catch(() => ({}))
-        if (!r.ok) throw new Error(d.mensaje || 'No se pudieron consultar los archivos.')
+        if (!r.ok) throw new Error(mensajeApi(d, r.status))
         if (!controller.signal.aborted) {
           setArchivos((d.archivos || []).filter((a) => Number(a.id_entrega) === Number(idEntrega)))
           setError('')
         }
       } catch (e) {
-        if (!controller.signal.aborted) setError(e.message || 'Error de archivos.')
+        if (!controller.signal.aborted) setError(mensajeExcepcion(e, 'Error de archivos.'))
       }
     }
     void consultar()

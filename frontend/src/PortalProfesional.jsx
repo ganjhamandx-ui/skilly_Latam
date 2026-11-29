@@ -1,3 +1,5 @@
+import { mensajeApi, mensajeExcepcion } from './mensajesApi.mjs'
+import { enfocarContenido } from './navegarContenido.mjs'
 import SolicitarValidacionProfesional from './SolicitarValidacionProfesional'
 import { ReagendamientosProfesional } from './ReagendamientosSkilly.jsx'
 import DocumentosCarga from './DocumentosCarga'
@@ -286,9 +288,7 @@ function PortalProfesional() {
       window.location.assign('/acceso-profesional')
     } catch (error) {
       setErrorSesion(
-        error instanceof Error
-          ? error.message
-          : 'Error al cerrar la sesi\u00f3n.',
+        mensajeExcepcion(error, 'Error al cerrar la sesi\u00f3n.'),
       )
       setCerrando(false)
     }
@@ -325,21 +325,13 @@ function PortalProfesional() {
       const datos = await respuesta.json().catch(() => ({}))
 
       if (!respuesta.ok) {
-        throw new Error(
-          typeof datos.mensaje === 'string'
-            ? datos.mensaje
-            : typeof datos.detail === 'string'
-              ? datos.detail
-              : `No fue posible consultar la versi\u00f3n (HTTP ${respuesta.status}).`,
-        )
+        throw new Error(mensajeApi(datos, respuesta.status))
       }
 
       setVersionRevisada(datos)
     } catch (fallo) {
       setErrorAccionServicio(
-        fallo instanceof Error
-          ? fallo.message
-          : 'No se pudo consultar la versi\u00f3n.',
+        mensajeExcepcion(fallo, 'No se pudo consultar la versi\u00f3n.'),
       )
     } finally {
       setCargandoVersion(false)
@@ -452,12 +444,7 @@ function PortalProfesional() {
       const datos = await respuesta.json().catch(() => ({}))
 
       if (!respuesta.ok) {
-        const mensaje = datos.mensaje ?? datos.detail
-        throw new Error(
-          typeof mensaje === 'string'
-            ? mensaje
-            : `No se pudo completar la operaci\u00f3n (HTTP ${respuesta.status}).`,
-        )
+        throw new Error(mensajeApi(datos, respuesta.status))
       }
 
       setAvisoAccionServicio(
@@ -488,9 +475,7 @@ function PortalProfesional() {
       await cargarServicios()
     } catch (fallo) {
       setErrorAccionServicio(
-        fallo instanceof Error
-          ? fallo.message
-          : 'No fue posible completar la operaci\u00f3n.',
+        mensajeExcepcion(fallo, 'No fue posible completar la operaci\u00f3n.'),
       )
     } finally {
       setAccionServicio('')
@@ -528,12 +513,7 @@ function PortalProfesional() {
       const datos = await respuesta.json().catch(() => ({}))
 
       if (!respuesta.ok) {
-        const mensaje = datos.mensaje ?? datos.detail
-        throw new Error(
-          typeof mensaje === 'string'
-            ? mensaje
-            : `No se pudo consultar el servicio (HTTP ${respuesta.status}).`,
-        )
+        throw new Error(mensajeApi(datos, respuesta.status))
       }
 
       const servicio = datos.servicio ?? datos
@@ -545,9 +525,7 @@ function PortalProfesional() {
       setDetalleServicio(servicio)
     } catch (fallo) {
       setErrorDetalleServicio(
-        fallo instanceof Error
-          ? fallo.message
-          : 'No se pudo consultar el servicio.',
+        mensajeExcepcion(fallo, 'No se pudo consultar el servicio.'),
       )
     } finally {
       setCargandoDetalleServicio(false)
@@ -574,11 +552,7 @@ function PortalProfesional() {
       const datos = await respuesta.json().catch(() => ({}))
 
       if (!respuesta.ok) {
-        throw new Error(
-          typeof datos.detail === 'string'
-            ? datos.detail
-            : `No fue posible consultar mis servicios (HTTP ${respuesta.status}).`,
-        )
+        throw new Error(mensajeApi(datos, respuesta.status))
       }
 
       const lista = Array.isArray(datos)
@@ -597,7 +571,7 @@ function PortalProfesional() {
       registrarConsulta('servicios')
     } catch (error) {
       setErrorServicios(
-        error instanceof Error ? error.message : 'Error al consultar servicios.',
+        mensajeExcepcion(error, 'Error al consultar servicios.'),
       )
     } finally {
       setCargandoServicios(false)
@@ -624,18 +598,14 @@ function PortalProfesional() {
       const datos = await respuesta.json().catch(() => ({}))
 
       if (!respuesta.ok) {
-        throw new Error(
-          typeof datos.detail === 'string'
-            ? datos.detail
-            : `No fue posible consultar el perfil (HTTP ${respuesta.status}).`,
-        )
+        throw new Error(mensajeApi(datos, respuesta.status))
       }
 
       setPerfil(datos.perfil ?? datos.profesional ?? datos)
       registrarConsulta('perfil')
     } catch (fallo) {
       setErrorPerfil(
-        fallo instanceof Error ? fallo.message : 'Error al consultar el perfil.',
+        mensajeExcepcion(fallo, 'Error al consultar el perfil.'),
       )
     } finally {
       setCargandoPerfil(false)
@@ -676,10 +646,7 @@ function PortalProfesional() {
 
       for (let indice = 0; indice < respuestas.length; indice += 1) {
         if (!respuestas[indice].ok) {
-          throw new Error(
-            `No fue posible consultar la informaci\u00f3n profesional ` +
-            `(HTTP ${respuestas[indice].status}).`,
-          )
+          throw new Error(mensajeApi(datos[indice], respuestas[indice].status))
         }
       }
 
@@ -688,9 +655,7 @@ function PortalProfesional() {
       registrarConsulta('validacion')
     } catch (fallo) {
       setErrorValidacion(
-        fallo instanceof Error
-          ? fallo.message
-          : 'No fue posible consultar la validaci\u00f3n.',
+        mensajeExcepcion(fallo, 'No fue posible consultar la validaci\u00f3n.'),
       )
     } finally {
       setCargandoValidacion(false)
@@ -724,10 +689,7 @@ function PortalProfesional() {
       const datos = await respuesta.json().catch(() => ({}))
 
       if (!respuesta.ok) {
-        throw new Error(
-          datos.mensaje ?? datos.detail ??
-          `No fue posible consultar los horarios (HTTP ${respuesta.status}).`,
-        )
+        throw new Error(mensajeApi(datos, respuesta.status))
       }
 
       if (!Array.isArray(datos.bloques_disponibles)) {
@@ -740,7 +702,7 @@ function PortalProfesional() {
       registrarConsulta('reserva')
     } catch (fallo) {
       setErrorReserva(
-        fallo instanceof Error ? fallo.message : 'Error al consultar horarios.',
+        mensajeExcepcion(fallo, 'Error al consultar horarios.'),
       )
     } finally {
       setCargandoBloques(false)
@@ -811,10 +773,7 @@ function PortalProfesional() {
       const datos = await respuesta.json().catch(() => ({}))
 
       if (!respuesta.ok) {
-        throw new Error(
-          datos.mensaje ?? datos.detail ??
-          `No fue posible reservar (HTTP ${respuesta.status}).`,
-        )
+        throw new Error(mensajeApi(datos, respuesta.status))
       }
 
       setEntrevista(datos.entrevista ?? null)
@@ -827,7 +786,7 @@ function PortalProfesional() {
       setBloquesConsultados(false)
     } catch (fallo) {
       setErrorReserva(
-        fallo instanceof Error ? fallo.message : 'Error al reservar.',
+        mensajeExcepcion(fallo, 'Error al reservar.'),
       )
     } finally {
       setReservandoEntrevista(false)
@@ -939,16 +898,7 @@ function PortalProfesional() {
           throw new Error(mensaje)
         }
 
-        const validaciones = Object.entries(datos)
-          .map(([campo, valor]) =>
-            `${campo}: ${Array.isArray(valor) ? valor.join(', ') : String(valor)}`,
-          )
-          .join(' | ')
-
-        throw new Error(
-          validaciones ||
-          `No fue posible registrar la entrega (HTTP ${respuesta.status}).`,
-        )
+        throw new Error(mensajeApi(datos, respuesta.status))
       }
 
       setDescripcionNuevaEntrega('')
@@ -961,9 +911,7 @@ function PortalProfesional() {
       await cargarEntregasProfesional(entregasSeleccionadas)
     } catch (fallo) {
       setErrorNuevaEntrega(
-        fallo instanceof Error
-          ? fallo.message
-          : 'No fue posible registrar la entrega.',
+        mensajeExcepcion(fallo, 'No fue posible registrar la entrega.'),
       )
     } finally {
       setRegistrandoEntrega(false)
@@ -1006,11 +954,7 @@ function PortalProfesional() {
       const datos = await respuesta.json().catch(() => ({}))
 
       if (!respuesta.ok) {
-        throw new Error(
-          typeof datos.mensaje === 'string'
-            ? datos.mensaje
-            : `No fue posible consultar entregas (HTTP ${respuesta.status}).`,
-        )
+        throw new Error(mensajeApi(datos, respuesta.status))
       }
 
       const lista = entregasDeRespuesta(datos)
@@ -1033,17 +977,17 @@ function PortalProfesional() {
           { credentials: 'same-origin', cache: 'no-store', headers: { Accept: 'application/json' } },
         )
         const d = await r.json().catch(() => ({}))
-        if (!r.ok) throw new Error(d.mensaje || 'No se pudo verificar el formato de entrega.')
+        if (!r.ok) throw new Error(mensajeApi(d, r.status))
         setHabilitaArchivoEntrega(d.permitir_archivos === true)
         setFormatosEntrega(Array.isArray(d.formatos_permitidos) ? d.formatos_permitidos : [])
         setOrientacionEntrega(typeof d.orientacion === 'string' ? d.orientacion : '')
         setArchivosEntregaE3(Array.isArray(d.archivos) ? d.archivos : [])
       } catch (e) {
-        setErrorAdjuntosE3(e.message || 'No se pudieron consultar los adjuntos.')
+        setErrorAdjuntosE3(mensajeExcepcion(e, 'No se pudieron consultar los adjuntos.'))
       }
     } catch (fallo) {
       setErrorEntregas(
-        fallo instanceof Error ? fallo.message : 'Error al consultar entregas.',
+        mensajeExcepcion(fallo, 'Error al consultar entregas.'),
       )
     } finally {
       setCargandoEntregas(false)
@@ -1078,19 +1022,13 @@ function PortalProfesional() {
       const datos = await respuesta.json().catch(() => ({}))
 
       if (!respuesta.ok) {
-        throw new Error(
-          typeof datos.mensaje === 'string'
-            ? datos.mensaje
-            : `No fue posible consultar el seguimiento (HTTP ${respuesta.status}).`,
-        )
+        throw new Error(mensajeApi(datos, respuesta.status))
       }
 
       setSeguimientoProfesional(datos)
     } catch (fallo) {
       setErrorSeguimiento(
-        fallo instanceof Error
-          ? fallo.message
-          : 'Error al consultar el seguimiento.',
+        mensajeExcepcion(fallo, 'Error al consultar el seguimiento.'),
       )
     } finally {
       setCargandoSeguimiento(false)
@@ -1121,13 +1059,7 @@ function PortalProfesional() {
       const datos = await respuesta.json().catch(() => ({}))
 
       if (!respuesta.ok) {
-        throw new Error(
-          typeof datos.mensaje === 'string'
-            ? datos.mensaje
-            : typeof datos.detail === 'string'
-              ? datos.detail
-              : `No fue posible consultar los pagos (HTTP ${respuesta.status}).`,
-        )
+        throw new Error(mensajeApi(datos, respuesta.status))
       }
 
       const lista = Array.isArray(datos)
@@ -1148,9 +1080,7 @@ function PortalProfesional() {
     } catch (fallo) {
       setPagosProfesional([])
       setErrorPagos(
-        fallo instanceof Error
-          ? fallo.message
-          : 'No fue posible consultar los pagos.',
+        mensajeExcepcion(fallo, 'No fue posible consultar los pagos.'),
       )
     } finally {
       setCargandoPagos(false)
@@ -1181,11 +1111,7 @@ function PortalProfesional() {
       const datos = await respuesta.json().catch(() => ({}))
 
       if (!respuesta.ok) {
-        throw new Error(
-          typeof datos.mensaje === 'string'
-            ? datos.mensaje
-            : `No fue posible consultar las prestaciones (HTTP ${respuesta.status}).`,
-        )
+        throw new Error(mensajeApi(datos, respuesta.status))
       }
 
       const lista = serviciosCoordinadosDeRespuesta(datos)
@@ -1199,9 +1125,7 @@ function PortalProfesional() {
       registrarConsulta('coordinados')
     } catch (fallo) {
       setErrorCoordinados(
-        fallo instanceof Error
-          ? fallo.message
-          : 'Error al consultar los servicios coordinados.',
+        mensajeExcepcion(fallo, 'Error al consultar los servicios coordinados.'),
       )
     } finally {
       setCargandoCoordinados(false)
@@ -1246,14 +1170,14 @@ function PortalProfesional() {
       })
       const datos = await respuesta.json().catch(() => ({}))
       if (!respuesta.ok) {
-        throw new Error(datos.mensaje ?? datos.detail ?? `No se pudo cancelar (HTTP ${respuesta.status}).`)
+        throw new Error(mensajeApi(datos, respuesta.status, { incierto: true }))
       }
       setEntrevista(datos.entrevista)
       setMotivoCancelacion('')
       setAvisoEntrevista(datos.mensaje ?? 'Entrevista cancelada.')
       registrarConsulta('entrevista')
     } catch (error) {
-      setErrorEntrevista(error instanceof Error ? error.message : 'No se pudo cancelar.')
+      setErrorEntrevista(mensajeExcepcion(error, 'No se pudo cancelar.'))
     } finally {
       setCancelandoEntrevista(false)
     }
@@ -1280,12 +1204,7 @@ function PortalProfesional() {
       const datos = await respuesta.json().catch(() => ({}))
 
       if (!respuesta.ok) {
-        const mensaje = datos.mensaje ?? datos.detail
-        throw new Error(
-          typeof mensaje === 'string'
-            ? mensaje
-            : `No fue posible consultar la entrevista (HTTP ${respuesta.status}).`,
-        )
+        throw new Error(mensajeApi(datos, respuesta.status))
       }
 
       setEntrevista(datos)
@@ -1293,9 +1212,7 @@ function PortalProfesional() {
       setEntrevistaConsultada(true)
     } catch (fallo) {
       setErrorEntrevista(
-        fallo instanceof Error
-          ? fallo.message
-          : 'Error al consultar la entrevista.',
+        mensajeExcepcion(fallo, 'Error al consultar la entrevista.'),
       )
     } finally {
       setCargandoEntrevista(false)
@@ -1456,8 +1373,11 @@ return (
                   className={`pp-menu-tarjeta${moduloPortal === modulo.id ? ' activa' : ''}`}
                   aria-pressed={moduloPortal === modulo.id}
                   onClick={() => {
+                    if (moduloPortal === modulo.id) return
                     setModuloPortal(modulo.id)
-                    window.scrollTo({ top: 0, behavior: 'smooth' })
+                    window.requestAnimationFrame(() => enfocarContenido(
+                      document.getElementById('pp-opciones-modulo'), { soloFueraDeVista: true },
+                    ))
                   }}
                 >
                   <span className="pp-menu-icono" aria-hidden="true">
@@ -1472,7 +1392,8 @@ return (
               ))}
             </nav>
 
-            <div className="pp-opciones-secciones" aria-label="Acciones del módulo">
+            <div className="pp-opciones-secciones" id="pp-opciones-modulo" role="region"
+              aria-label="Acciones del módulo" tabIndex={-1} data-destino-navegacion>
               {opcionesPorModulo[moduloPortal].map(([id, titulo, descripcion, icono]) => (
                 <button type="button" className="pp-opcion-seccion" key={id}
                   onClick={() => abrirOpcion(id)}>

@@ -1,3 +1,5 @@
+import { mensajeApi as mensajeDeApi, mensajeExcepcion } from './mensajesApi.mjs'
+import { enfocarContenido } from './navegarContenido.mjs'
 
 import { useState } from 'react'
 import './Seguimiento.css'
@@ -31,31 +33,6 @@ function formatoFecha(valor) {
   const partes = fecha.split('-')
   if (partes.length !== 3) return fecha
   return `${partes[2]}-${partes[1]}-${partes[0]}`
-}
-
-/**
- * Prioriza mensajes generales y reúne campos de error antes del respaldo HTTP.
- * @param {Object|null} datos Respuesta de la API.
- * @param {number} estado Estado HTTP.
- * @param {string} porDefecto Descripción usada cuando no hay detalles.
- * @returns {string} Mensaje legible para la operación.
- */
-function mensajeDeApi(datos, estado, porDefecto) {
-  if (typeof datos?.mensaje === 'string') return datos.mensaje
-  if (typeof datos?.detail === 'string') return datos.detail
-
-  if (datos && typeof datos === 'object') {
-    const campos = Object.entries(datos)
-      .filter(([nombre]) => nombre !== 'mensaje' && nombre !== 'detail')
-      .map(([nombre, valor]) => {
-        const detalle = Array.isArray(valor) ? valor.join(', ') : String(valor)
-        return `${nombre}: ${detalle}`
-      })
-
-    if (campos.length > 0) return campos.join(' | ')
-  }
-
-  return `${porDefecto} (HTTP ${estado}).`
 }
 
 /**
@@ -190,17 +167,11 @@ function Seguimiento() {
       const datos = await respuesta.json().catch(() => ({}))
 
       if (!respuesta.ok) {
-        const mensaje = datos.mensaje || datos.detail
-
         if (respuesta.status === 404) {
           throw new Error('La referencia no existe o no es válida.')
         }
 
-        throw new Error(
-          typeof mensaje === 'string'
-            ? mensaje
-            : `No fue posible consultar la solicitud (HTTP ${respuesta.status}).`,
-        )
+        throw new Error(mensajeDeApi(datos, respuesta.status))
       }
 
       if (!datos.solicitud || typeof datos.solicitud !== 'object') {
@@ -209,6 +180,9 @@ function Seguimiento() {
 
       setResultado(datos)
       setReferenciaConsultada(codigo)
+      window.requestAnimationFrame(() => enfocarContenido(
+        document.getElementById('sg-solicitud'), { soloFueraDeVista: true },
+      ))
 
       try {
         const respuestaPrestacion = await fetch(
@@ -268,7 +242,6 @@ function Seguimiento() {
                 mensajeDeApi(
                   datosFeedback,
                   respuestaFeedback.status,
-                  'No se pudo consultar la retroalimentación',
                 ),
               )
             }
@@ -291,16 +264,12 @@ function Seguimiento() {
         }
       } catch (errorSeguimiento) {
         setErrorPrestacion(
-          errorSeguimiento instanceof Error
-            ? errorSeguimiento.message
-            : 'No fue posible consultar la prestación.',
+          mensajeExcepcion(errorSeguimiento, 'No fue posible consultar la prestación.'),
         )
       }
     } catch (err) {
       setError(
-        err instanceof Error
-          ? err.message
-          : 'No fue posible completar la consulta.',
+        mensajeExcepcion(err, 'No fue posible completar la consulta.'),
       )
     } finally {
       setCargando(false)
@@ -387,13 +356,7 @@ function Seguimiento() {
       const datos = await respuesta.json().catch(() => ({}))
 
       if (!respuesta.ok) {
-        const mensaje = datos.mensaje || datos.detail
-
-        throw new Error(
-          typeof mensaje === 'string'
-            ? mensaje
-            : `No fue posible revisar la entrega (HTTP ${respuesta.status}).`,
-        )
+        throw new Error(mensajeDeApi(datos, respuesta.status))
       }
 
       setAvisoRevision(
@@ -438,9 +401,7 @@ function Seguimiento() {
       setSeguimientoPrestacion(datosActualizados)
     } catch (errorAccion) {
       setErrorRevision(
-        errorAccion instanceof Error
-          ? errorAccion.message
-          : 'No fue posible completar la revisión.',
+        mensajeExcepcion(errorAccion, 'No fue posible completar la revisión.'),
       )
     } finally {
       setRevisandoEntrega(null)
@@ -516,7 +477,7 @@ function Seguimiento() {
           mensajeDeApi(
             datos,
             respuesta.status,
-            'No se pudo registrar el reclamo',
+            { incierto: true },
           ),
         )
       }
@@ -532,8 +493,7 @@ function Seguimiento() {
       setEvidenciaCancelacion(null)
     } catch (fallo) {
       setErrorReclamo(
-        fallo.message ||
-        'No se pudo registrar el reclamo.',
+        mensajeExcepcion(fallo, 'No se pudo registrar el reclamo.', { incierto: true }),
       )
     } finally {
       setEnviandoReclamo(false)
@@ -603,7 +563,6 @@ function Seguimiento() {
           mensajeDeApi(
             datos,
             respuesta.status,
-            'No se pudo enviar la retroalimentación',
           ),
         )
       }
@@ -617,8 +576,7 @@ function Seguimiento() {
       setContenidoFeedback('')
     } catch (fallo) {
       setErrorFeedback(
-        fallo.message ||
-        'No se pudo enviar la retroalimentación.',
+        mensajeExcepcion(fallo, 'No se pudo enviar la retroalimentación.'),
       )
     } finally {
       setEnviandoFeedback(false)
@@ -747,6 +705,8 @@ function Seguimiento() {
         {solicitud && (
           <section
             id="sg-solicitud"
+            tabIndex={-1}
+            data-destino-navegacion
             className="sg-tarjeta sg-resultado"
             aria-live="polite"
           >

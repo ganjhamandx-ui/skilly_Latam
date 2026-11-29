@@ -1,3 +1,4 @@
+// Verifica visibilidad y clave de aceptación de la política de cancelación.
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { mostrarAvisoPolitica, claveAvisoPolitica } from '../src/avisoPoliticaCancelacionE3.mjs'

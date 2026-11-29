@@ -1,30 +1,9 @@
+import { mensajeApi as extraerError, mensajeExcepcion } from './mensajesApi.mjs'
 // Publica condiciones administrativas únicamente sobre una prestación coordinada vigente.
 import { useState } from 'react'
 import CondicionesPrestacionE3 from './CondicionesPrestacionE3.jsx'
 
 const API = '/api'
-
-/**
- * Extrae un mensaje general o los errores de campos representados como listas.
- * @param {Object|null} datos Respuesta de la API.
- * @param {number} codigo Estado HTTP usado cuando no hay un mensaje reconocible.
- * @returns {string} Explicación del rechazo.
- */
-function extraerError(datos, codigo) {
-  if (typeof datos?.mensaje === 'string') return datos.mensaje
-  if (typeof datos?.detail === 'string') return datos.detail
-
-  if (datos && typeof datos === 'object') {
-    const mensajes = Object.entries(datos).flatMap(([campo, valor]) =>
-      Array.isArray(valor)
-        ? valor.map((mensaje) => `${campo}: ${mensaje}`)
-        : [],
-    )
-    if (mensajes.length) return mensajes.join(' | ')
-  }
-
-  return `No fue posible registrar las condiciones (HTTP ${codigo}).`
-}
 
 /**
  * Publica condiciones de una prestación pendiente y muestra las ya registradas.
@@ -123,7 +102,7 @@ export default function ComunicarCondicionesAdministracion({
       setAviso('Las condiciones fueron publicadas en el seguimiento de SKILLY.')
       onRegistrado?.(datos.prestacion)
     } catch (fallo) {
-      setError(fallo instanceof Error ? fallo.message : 'No se pudo guardar la comunicación.')
+      setError(mensajeExcepcion(fallo, 'No se pudo guardar la comunicación.'))
     } finally {
       setGuardando(false)
     }

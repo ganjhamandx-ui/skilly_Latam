@@ -1,38 +1,9 @@
+import { mensajeApi as obtenerError, mensajeExcepcion } from './mensajesApi.mjs'
 import { useState } from 'react'
 import RegistroProfesional from './RegistroProfesional'
 import './AccesoProfesional.css'
 
 const API = '/api/acceso/'
-
-/**
- * Prioriza el mensaje del servidor y reúne errores de campo cuando no hay un detalle general.
- * @param {Object|null} datos Cuerpo JSON del rechazo.
- * @param {number} estado Código HTTP usado como diagnóstico alternativo.
- * @returns {string} Explicación apta para el formulario de acceso.
- */
-function obtenerError(datos, estado) {
-  if (typeof datos?.mensaje === 'string') return datos.mensaje
-  if (typeof datos?.detail === 'string') return datos.detail
-
-  if (datos && typeof datos === 'object') {
-    const errores = Object.entries(datos)
-      .map(([campo, valor]) => {
-        // Aplana los errores por campo para explicar el rechazo del formulario.
-        const detalle = Array.isArray(valor)
-          ? valor.join(', ')
-          : typeof valor === 'string'
-            ? valor
-            : JSON.stringify(valor)
-
-        return `${campo}: ${detalle}`
-      })
-      .join(' | ')
-
-    if (errores) return errores
-  }
-
-  return `La operación no pudo completarse (HTTP ${estado}).`
-}
 
 /**
  * Solicita un token CSRF mediante las cookies del mismo origen.
@@ -181,9 +152,7 @@ export default function AccesoProfesional() {
     } catch (error) {
       setContrasena('')
       setError(
-        error instanceof Error
-          ? error.message
-          : 'No fue posible iniciar sesión.',
+        mensajeExcepcion(error, 'No fue posible iniciar sesión.'),
       )
     } finally {
       setCargando(false)
@@ -220,9 +189,7 @@ export default function AccesoProfesional() {
       setVista('restablecer')
     } catch (error) {
       setError(
-        error instanceof Error
-          ? error.message
-          : 'No fue posible solicitar la recuperación.',
+        mensajeExcepcion(error, 'No fue posible solicitar la recuperación.'),
       )
     } finally {
       setCargando(false)
@@ -281,9 +248,7 @@ export default function AccesoProfesional() {
       setConfirmarContrasena('')
 
       setError(
-        error instanceof Error
-          ? error.message
-          : 'No fue posible cambiar la contraseña.',
+        mensajeExcepcion(error, 'No fue posible cambiar la contraseña.'),
       )
     } finally {
       setCargando(false)

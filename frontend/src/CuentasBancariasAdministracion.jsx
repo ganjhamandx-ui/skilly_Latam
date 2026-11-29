@@ -1,3 +1,4 @@
+import { mensajeApi, mensajeExcepcion } from './mensajesApi.mjs'
 // Administra cuentas receptoras y su vigencia mediante operaciones autenticadas con CSRF.
 import { useCallback, useState } from 'react'
 import useCargaAsincrona from './useCargaAsincrona.js'
@@ -33,11 +34,11 @@ export default function CuentasBancariasAdministracion() {
   const consultar=useCallback(async (signal)=>{
       const r=await fetch(API,{credentials:'same-origin',headers:{Accept:'application/json'},signal})
       const d=await r.json().catch(()=>({}))
-      if(!r.ok) throw new Error(d.mensaje || `HTTP ${r.status}`)
+      if(!r.ok) throw new Error(mensajeApi(d, r.status))
       return d
   },[])
   const aplicarConsulta=useCallback(d=>{setCuentas(d.cuentas || []);setError('');setCargando(false)},[])
-  const fallarConsulta=useCallback(e=>{setError(e.message);setCargando(false)},[])
+  const fallarConsulta=useCallback(e=>{setError(mensajeExcepcion(e));setCargando(false)},[])
   const recargar=useCargaAsincrona(consultar,aplicarConsulta,fallarConsulta)
   /**
    * Reinicia los indicadores y espera la recarga gestionada por el hook.
@@ -51,8 +52,8 @@ export default function CuentasBancariasAdministracion() {
    */
   async function historialCuentas(){
     try {const r=await fetch(`${API}historial/`,{credentials:'same-origin'});const d=await r.json();
-      if(!r.ok)throw new Error(d.mensaje||`HTTP ${r.status}`);setHistorial(d.historial||[]);setVerHistorial(true)}
-    catch(e){setError(e.message)}
+      if(!r.ok)throw new Error(mensajeApi(d, r.status));setHistorial(d.historial||[]);setVerHistorial(true)}
+    catch(e){setError(mensajeExcepcion(e))}
   }
   /**
    * Solicita el token asociado a las cookies de la sesión.
@@ -76,9 +77,9 @@ export default function CuentasBancariasAdministracion() {
   async function enviar(url,method,body){
     setTrabajando(true);setError('')
     try {const csrf=await obtenerCsrf();const r=await fetch(url,{method,credentials:'same-origin',headers:{'Content-Type':'application/json','X-CSRFToken':csrf},body:JSON.stringify(body)});
-      const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.mensaje || `HTTP ${r.status}`)
+      const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(mensajeApi(d, r.status))
       setForm(vacio);setEditando(null);await cargar();if(verHistorial) await historialCuentas()
-    }catch(e){setError(e.message)}finally{setTrabajando(false)}
+    }catch(e){setError(mensajeExcepcion(e))}finally{setTrabajando(false)}
   }
   /**
    * Inicia la creación o modificación según la cuenta en edición.

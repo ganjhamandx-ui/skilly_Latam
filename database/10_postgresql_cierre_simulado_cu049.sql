@@ -1,5 +1,5 @@
--- Aplicar después de respaldar las cinco tablas económicas y verificar la identidad.
--- No cambia datos: reemplaza tres CHECK en una transacción y valida todas las filas.
+-- Aplicar despuÃ©s de respaldar las cinco tablas econÃ³micas y verificar la identidad.
+-- No cambia datos: reemplaza tres CHECK en una transacciÃ³n y valida todas las filas.
 BEGIN;
 SET LOCAL lock_timeout = '5s';
 SET LOCAL statement_timeout = '30s';

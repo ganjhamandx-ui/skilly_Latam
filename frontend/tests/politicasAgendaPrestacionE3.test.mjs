@@ -1,3 +1,4 @@
+// Verifica las guardas de interfaz para acciones y bloques de agenda elegibles.
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { accionesDisponibles, bloquesElegibles, validarCambioAgenda } from '../src/politicasAgendaPrestacionE3.mjs'

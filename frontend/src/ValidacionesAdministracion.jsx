@@ -1,3 +1,4 @@
+import { mensajeApi as mensajeError, mensajeExcepcion } from './mensajesApi.mjs'
 // Bandeja administrativa para revisar antecedentes, entrevistas y documentos profesionales.
 import AdminNavegacion from './AdminNavegacion.jsx'
 import VentanaAdministracion from './VentanaAdministracion.jsx'
@@ -14,18 +15,6 @@ const FILTROS = [
   { valor: 'APROBADA', texto: 'Aprobadas' },
   { valor: 'RECHAZADA', texto: 'Rechazadas' },
 ]
-
-/**
- * Recupera un mensaje textual de la API o explica el estado HTTP.
- * @param {Object|null} datos Respuesta recibida.
- * @param {number} estado Estado HTTP.
- * @returns {string} Mensaje del rechazo.
- */
-function mensajeError(datos, estado) {
-  if (typeof datos?.mensaje === 'string') return datos.mensaje
-  if (typeof datos?.detail === 'string') return datos.detail
-  return `No se pudo completar la consulta (HTTP ${estado}).`
-}
 
 /**
  * Admite una lista directa o las claves de colección reconocidas por la bandeja.
@@ -204,9 +193,7 @@ function DocumentosRevision({ documentos, idValidacion, onResolver, procesando, 
       window.setTimeout(() => URL.revokeObjectURL(url), 1500)
     } catch (fallo) {
       setError(
-        fallo instanceof Error
-          ? fallo.message
-          : 'No se pudo descargar el documento.',
+        mensajeExcepcion(fallo, 'No se pudo descargar el documento.'),
       )
     } finally {
       setDescargando(null)
@@ -387,9 +374,7 @@ export default function ValidacionesAdministracion() {
       } catch (fallo) {
         if (vigente) {
           setError(
-            fallo instanceof Error
-              ? fallo.message
-              : 'No se pudo cargar la bandeja.',
+            mensajeExcepcion(fallo, 'No se pudo cargar la bandeja.'),
           )
         }
       } finally {
@@ -470,9 +455,7 @@ export default function ValidacionesAdministracion() {
       setMensajeAccion(datos.mensaje || 'Operacion completada.')
     } catch (fallo) {
       setErrorDetalle(
-        fallo instanceof Error
-          ? fallo.message
-          : 'No se pudo completar la operacion.',
+        mensajeExcepcion(fallo, 'No se pudo completar la operacion.'),
       )
     } finally {
       setProcesando(false)
@@ -542,9 +525,7 @@ export default function ValidacionesAdministracion() {
       setObservacionEntrevista('')
       setConfirmoEntrevista(false)
     } catch (fallo) {
-      setErrorDetalle(fallo instanceof Error
-        ? fallo.message
-        : 'No se pudo registrar el resultado de la entrevista.')
+      setErrorDetalle(mensajeExcepcion(fallo, 'No se pudo registrar el resultado de la entrevista.'))
     } finally {
       setProcesandoEntrevista(false)
     }
@@ -591,9 +572,7 @@ export default function ValidacionesAdministracion() {
       }
     } catch (fallo) {
       setErrorDetalle(
-        fallo instanceof Error
-          ? fallo.message
-          : 'No se pudo consultar el detalle.',
+        mensajeExcepcion(fallo, 'No se pudo consultar el detalle.'),
       )
     } finally {
       setCargandoDetalle(false)

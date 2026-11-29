@@ -1,3 +1,4 @@
+// Cubre los formatos de respuesta admitidos por el listado de servicios coordinados.
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { serviciosCoordinadosDeRespuesta } from '../src/serviciosCoordinadosApi.mjs'

@@ -203,7 +203,7 @@
 }
 
 @media (max-width: 580px) {
-  .dp-cabecera { padding: 16px; gap: 14px; }
+  .dp-cabecera { padding: 16px; gap: 14px; flex-wrap: wrap; }
   .dp-contenido { padding: 30px 16px 46px; }
   .dp-tarjeta { padding: 22px 18px; }
   .dp-intro h1 { font-size: 33px; }
@@ -234,7 +234,7 @@
 
 @media (max-width: 580px) {
   .dp-navegacion {
-    flex-direction: column;
-    align-items: end;
+    flex-wrap: wrap;
+    gap: 8px 14px;
   }
 }

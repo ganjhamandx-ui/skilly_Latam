@@ -1,3 +1,4 @@
+// Cubre la lectura y agrupación de condiciones publicadas sin alterar su contenido.
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { extraerSeccionesCondiciones, agruparSeccionesCondiciones } from '../src/condicionesPrestacionE3.mjs'

@@ -1,3 +1,4 @@
+import { mensajeApi as detalleError, mensajeExcepcion } from './mensajesApi.mjs'
 // Configura el porcentaje de cancelación; la evaluación y la liquidación usan flujos separados.
 import { useEffect, useState } from 'react'
 import AdminNavegacion from './AdminNavegacion.jsx'
@@ -28,20 +29,6 @@ const fechaLocal = (valor) => {
   const fecha = new Date(valor)
   return Number.isNaN(fecha.getTime()) ? 'Fecha no disponible' :
     fecha.toLocaleString('es-CL', { dateStyle: 'medium', timeStyle: 'short' })
-}
-
-/**
- * Prioriza mensaje, detail y errores de valor_nuevo al explicar un rechazo.
- * @param {Object|null} datos Cuerpo de la respuesta.
- * @param {number} codigo Estado HTTP usado cuando faltan detalles del servidor.
- * @returns {string} Mensaje para el formulario, según el contrato textual de la API.
- */
-const detalleError = (datos, codigo) => {
-  if (datos?.mensaje) return datos.mensaje
-  if (datos?.detail) return String(datos.detail)
-  if (datos?.valor_nuevo) return Array.isArray(datos.valor_nuevo)
-    ? datos.valor_nuevo.join(' ') : String(datos.valor_nuevo)
-  return `No se pudo completar la operación (HTTP ${codigo}).`
 }
 
 /**
@@ -82,7 +69,7 @@ export default function CargoCancelacionAdministracionE3() {
           setError('')
         }
       } catch (fallo) {
-        if (activo) setError(fallo.message || 'No fue posible consultar el porcentaje.')
+        if (activo) setError(mensajeExcepcion(fallo, 'No fue posible consultar el porcentaje.'))
       } finally {
         if (activo) setCargando(false)
       }
@@ -131,7 +118,7 @@ export default function CargoCancelacionAdministracionE3() {
       setCargando(true)
       setRevision((v) => v + 1)
     } catch (fallo) {
-      setError(fallo.message || 'No se pudo guardar el cambio.')
+      setError(mensajeExcepcion(fallo, 'No se pudo guardar el cambio.'))
       setConfirmando(false)
     } finally {
       setGuardando(false)

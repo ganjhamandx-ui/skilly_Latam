@@ -1,6 +1,7 @@
 -- Skilly Latam - PostgreSQL - Creación de tablas
 -- Rúbrica B1: script separado de tablas.
 -- Ejecutar antes de llaves primarias y foráneas.
+-- Base vacía: prepara las tablas previas a las migraciones Django.
 BEGIN;
 CREATE SCHEMA IF NOT EXISTS skilly;
 SET search_path TO skilly;

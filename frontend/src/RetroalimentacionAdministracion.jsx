@@ -1,3 +1,4 @@
+import { mensajeExcepcion, mensajeApi } from './mensajesApi.mjs'
 
 import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
@@ -24,38 +25,6 @@ function fecha(valor) {
     dateStyle: 'medium',
     timeStyle: 'short',
   })
-}
-
-/**
- * Prioriza mensajes generales y reúne errores de campos como texto.
- * @param {Object|null} datos Respuesta de la API.
- * @param {number} codigo Estado HTTP de respaldo.
- * @returns {string} Mensaje para la bandeja o el detalle.
- */
-function mensajeApi(datos, codigo) {
-  if (typeof datos?.mensaje === 'string') {
-    return datos.mensaje
-  }
-
-  if (typeof datos?.detail === 'string') {
-    return datos.detail
-  }
-
-  if (datos && typeof datos === 'object') {
-    const mensajes = Object.entries(datos).map(
-      ([campo, valor]) => {
-        const contenido = Array.isArray(valor)
-          ? valor.join(', ')
-          : String(valor)
-
-        return `${campo}: ${contenido}`
-      },
-    )
-
-    if (mensajes.length) return mensajes.join(' | ')
-  }
-
-  return `No se pudo completar la operación (HTTP ${codigo}).`
 }
 
 /**
@@ -148,8 +117,7 @@ export default function RetroalimentacionAdministracion() {
       } catch (fallo) {
         if (vigente) {
           setError(
-            fallo.message ||
-            'No se pudo consultar la bandeja.',
+            mensajeExcepcion(fallo, 'No se pudo consultar la bandeja.'),
           )
         }
       } finally {
@@ -214,8 +182,7 @@ export default function RetroalimentacionAdministracion() {
       } catch (fallo) {
         if (vigente) {
           setErrorDetalle(
-            fallo.message ||
-            'No se pudo abrir el detalle.',
+            mensajeExcepcion(fallo, 'No se pudo abrir el detalle.'),
           )
         }
       } finally {
@@ -386,8 +353,7 @@ export default function RetroalimentacionAdministracion() {
       refrescarDetalle()
     } catch (fallo) {
       setErrorDetalle(
-        fallo.message ||
-        'No se pudo registrar la recomendación.',
+        mensajeExcepcion(fallo, 'No se pudo registrar la recomendación.'),
       )
     } finally {
       setGuardando(false)
@@ -465,8 +431,7 @@ export default function RetroalimentacionAdministracion() {
       refrescarDetalle()
     } catch (fallo) {
       setErrorDetalle(
-        fallo.message ||
-        'No se pudo comunicar la recomendación.',
+        mensajeExcepcion(fallo, 'No se pudo comunicar la recomendación.'),
       )
     } finally {
       setGuardando(false)

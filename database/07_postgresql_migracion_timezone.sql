@@ -1,5 +1,6 @@
 -- Skilly
 -- Migracion unica de timestamp without time zone a timestamptz.
+-- Referencia histórica: las tablas de instalación actuales ya declaran TIMESTAMPTZ.
 --
 -- Regla de conversion:
 -- 1) Los datos sembrados por 06_postgresql_datos_prueba.sql

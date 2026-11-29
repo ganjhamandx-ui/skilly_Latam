@@ -1,3 +1,4 @@
+import { mensajeExcepcion } from './mensajesApi.mjs'
 // Interfaz compartida del flujo bilateral para organización, profesional y administración.
 import { useCallback, useEffect, useRef, useState } from 'react'
 import useCargaAsincrona from './useCargaAsincrona.js'
@@ -142,24 +143,25 @@ function EditorAlternativas({ disponibles = [], valor, onChange, disabled = fals
  * @returns {{datos: Object|null, estado: string, error: string, cargar: Function}} Estado de lectura y recarga.
  */
 function useBandejaReagendamientos(url) {
-  const [datos, setDatos] = useState(null)
+  const [lectura, setLectura] = useState(null)
   const [estado, setEstado] = useState('cargando')
   const [error, setError] = useState('')
   const consultar = useCallback((signal) => {
-    setEstado('cargando')
-    setError('')
     if (!url) return Promise.reject(new Error('No se ha seleccionado una prestación.'))
     return solicitudHttp(url, { signal })
   }, [url])
   const completar = useCallback((respuesta) => {
-    setDatos(respuesta); setEstado('lista'); setError('')
-  }, [])
+    setLectura({ url, datos: respuesta }); setEstado('lista'); setError('')
+  }, [url])
   const fallar = useCallback((fallo) => {
-    setError(fallo instanceof Error ? fallo.message : 'No se pudieron consultar los reagendamientos.')
+    setLectura((actual) => ({ url, datos: actual?.url === url ? actual.datos : null }))
+    setError(mensajeExcepcion(fallo, 'No se pudieron consultar los reagendamientos.'))
     setEstado('error')
-  }, [])
+  }, [url])
   const cargar = useCargaAsincrona(consultar, completar, fallar)
-  return { datos, estado, error, cargar }
+  return lectura?.url === url
+    ? { datos: lectura.datos, estado, error, cargar }
+    : { datos: null, estado: 'cargando', error: '', cargar }
 }
 
 /**
@@ -319,7 +321,7 @@ function ReagendamientosOrganizacionContenido({ referencia, estadoPrestacion }) 
       const respuesta = await solicitudHttp(url, { method: 'POST', body: JSON.stringify(data) })
       setAviso(respuesta.mensaje); await cargar(); setMotivo(''); setSeleccion('')
       setFormularioVisible(false); setPoliticaAceptada(false)
-    } catch (fallo) { setError(fallo.message) } finally {
+    } catch (fallo) { setError(mensajeExcepcion(fallo)) } finally {
       escribiendo.current = false; setCargando(false)
     }
   }
@@ -433,7 +435,7 @@ export function ReagendamientosAdministracion() {
         }),
       })
       setAviso(respuesta.mensaje); await cargar()
-    } catch (fallo) { setError(fallo.message) } finally {
+    } catch (fallo) { setError(mensajeExcepcion(fallo)) } finally {
       escribiendo.current = false; setCargando(false)
     }
   }
@@ -529,7 +531,7 @@ export function ReagendamientosProfesional() {
         method: 'POST', body: JSON.stringify({ id: item?.id, accion, ...campos }),
       })
       setAviso(respuesta.mensaje); await cargar()
-    } catch (fallo) { setError(fallo.message) } finally {
+    } catch (fallo) { setError(mensajeExcepcion(fallo)) } finally {
       escribiendo.current = false; setCargando(false)
     }
   }
@@ -558,7 +560,7 @@ export function ReagendamientosProfesional() {
       const respuesta = await solicitudHttp(`${API}profesional/`, { method: 'POST', body: datos })
       setAviso(respuesta.mensaje); await cargar(); setInicioVisible(false)
       setPrestacionId(''); setMotivoInicio(''); setEvidencia(null); setEditorInicio(alternativasVacias())
-    } catch (fallo) { setError(fallo.message) } finally {
+    } catch (fallo) { setError(mensajeExcepcion(fallo)) } finally {
       escribiendo.current = false; setCargando(false)
     }
   }

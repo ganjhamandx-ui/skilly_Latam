@@ -181,13 +181,14 @@ class SubirDocumentoProfesionalView(APIView):
 
         referencia = None
 
-        # El candado se comprueba dentro de la transacción y sobre el perfil
-        # bloqueado, de modo que otra petición concurrente no eluda la regla.
+        # La carga y la revisión administrativa bloquean primero el perfil y
+        # después la solicitud, antes de consultar o modificar sus documentos.
         try:
             with transaction.atomic():
                 perfil = (Profesional.objects.select_for_update()
                     .get(pk=profesional.pk))
                 solicitud = (SolicitudValidacion.objects
+                    .select_for_update()
                     .filter(id_profesional=perfil)
                     .order_by("-fecha_solicitud", "-id_validacion")
                     .first())
@@ -207,11 +208,16 @@ class SubirDocumentoProfesionalView(APIView):
                                 id_documento_id=reemplazado_id).first())
                     if (anterior is None
                         or anterior.id_documento.id_profesional_id != perfil.pk
-                        or anterior.estado_revision != "RECHAZADA"
                         or anterior.id_documento.tipo_documento != tipo):
                         raise ValueError(
                             "Solo puedes reemplazar el documento rechazado indicado, del mismo tipo."
                         )
+                    if anterior.estado_revision == "REEMPLAZADA":
+                        raise ValueError("Ya enviaste una corrección para este rechazo.")
+                    if anterior.estado_revision == "PENDIENTE":
+                        raise ValueError("Este documento está pendiente de revisión. Solo puedes corregirlo si SKILLY lo rechaza.")
+                    if anterior.estado_revision != "RECHAZADA":
+                        raise ValueError("Solo puedes corregir un documento rechazado por SKILLY.")
                 elif solicitud is not None and not validado:
                     raise ValueError(
                         "La documentación inicial ya fue enviada. No puedes agregar documentos nuevos hasta completar la validación profesional. Solo puedes corregir archivos rechazados."
