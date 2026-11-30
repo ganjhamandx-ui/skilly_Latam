@@ -14,7 +14,7 @@
 
 .re-encabezado h3 {
   margin: 0;
-  color: var(--sk-verde-oscuro);
+  color: var(--sk-primario-hover);
 }
 
 .re-estado {

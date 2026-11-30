@@ -4,10 +4,11 @@
 .adm-header nav a{color:var(--sk-texto-secundario);text-decoration:none;font-weight:600}
 .adm-header button,.adm-secundario{background:var(--sk-superficie);color:var(--sk-primario);border:1px solid var(--sk-borde-control);border-radius:var(--sk-radio-control);padding:12px 16px;cursor:pointer;font-weight:700}
 .adm-contenedor{max-width:var(--sk-ancho-contenido);margin:auto;padding:clamp(24px, 4vw, 48px) var(--sk-margen-pagina) var(--sk-espacio-8)}
-.adm-eyebrow{font-size:12px;font-weight:800;color:var(--sk-verde-oscuro);letter-spacing:.095em}
+.adm-eyebrow{font-size:12px;font-weight:800;color:var(--sk-primario-hover);letter-spacing:.095em}
 .adm-intro{max-width:none;border-bottom:1px solid var(--sk-borde);margin-bottom:var(--sk-espacio-5)}
 .adm-intro-con-accion{display:flex;align-items:flex-end;justify-content:space-between;flex-wrap:wrap;gap:0 20px}
 .adm-intro-con-accion>a{margin-block-end:var(--sk-espacio-5)}
+.adm-intro-con-accion{padding:var(--sk-espacio-5) clamp(16px, 3vw, 40px);border-radius:var(--sk-radio-destacado);border:1px solid var(--sk-borde);background:linear-gradient(110deg,var(--sk-superficie) 50%,var(--sk-primario-suave));box-shadow:var(--sk-sombra-panel)}
 .adm-intro h1{font-size:var(--sk-titulo-pagina);margin:12px 0;letter-spacing:-.046em;line-height:1.15;color:var(--sk-texto)}
 .adm-intro p{color:var(--sk-texto-secundario);margin-bottom:var(--sk-espacio-5);line-height:1.65;max-width:72ch}
 .adm-panel{background:var(--sk-superficie);border:1px solid var(--sk-borde);border-radius:var(--sk-radio-panel);padding:30px;margin-top:25px;box-shadow:var(--sk-sombra-panel)}
@@ -101,11 +102,11 @@
 
 .adm-accion:hover:not(:disabled) {
   background: var(--sk-primario-hover);
-  border-color: #254b3f;
+  border-color: var(--sk-primario-hover);
 }
 
 .adm-accion:focus-visible {
-  outline: 3px solid #dfad64;
+  outline: 3px solid var(--sk-lavanda-clara);
   outline-offset: 3px;
 }
 
@@ -127,7 +128,7 @@
   flex: 1 1 260px;
   min-width: 0;
   margin: 0;
-  color: #596e64;
+  color: var(--sk-texto-secundario);
   line-height: 1.55;
 }
 

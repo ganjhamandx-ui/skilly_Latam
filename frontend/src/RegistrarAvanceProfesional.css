@@ -29,7 +29,7 @@
 
 .rap-campo label {
   font-weight: 700;
-  color: var(--sk-verde-oscuro);
+  color: var(--sk-primario-hover);
 }
 
 .rap-campo input,
@@ -61,7 +61,7 @@
   padding: 14px 16px;
   border-radius: 10px;
   background: var(--sk-advertencia-fondo);
-  color: #735321;
+  color: var(--sk-advertencia);
 }
 
 .rap-exito {
@@ -77,9 +77,9 @@
   gap: 12px;
   margin-top: 22px;
   padding: 18px;
-  border: 1px solid #c8d8d0;
+  border: 1px solid var(--sk-borde-control);
   border-radius: 14px;
-  background: #f8faf9;
+  background: var(--sk-fondo);
 }
 .rap-aviso-profesional h3 { margin: 0 0 8px; }
 .rap-aviso-profesional p { margin: 0; line-height: 1.5; }

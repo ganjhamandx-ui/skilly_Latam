@@ -7,7 +7,7 @@
 
 .dv-contenedor h3 {
   margin: 0 0 14px;
-  color: var(--sk-verde-oscuro);
+  color: var(--sk-primario-hover);
 }
 
 .dv-campos {
@@ -48,7 +48,7 @@
 
 .dv-grupo h4 {
   margin: 8px 0 12px;
-  color: var(--sk-verde-oscuro);
+  color: var(--sk-primario-hover);
 }
 
 .dv-elementos {

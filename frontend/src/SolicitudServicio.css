@@ -44,7 +44,7 @@
   padding: var(--sk-espacio-4);
   border: 1px solid var(--sk-borde);
   border-radius: var(--sk-radio-panel);
-  background: var(--sk-fondo);
+  background: linear-gradient(160deg, var(--sk-fondo), var(--sk-primario-suave));
 }
 
 .solicitud-resumen h3,
@@ -73,7 +73,7 @@
 .solicitud-nota-precio { color: var(--sk-texto-secundario); }
 .aviso-solicitud {
   padding: var(--sk-espacio-3);
-  border-inline-start: 3px solid var(--sk-cobre);
+  border-inline-start: 3px solid var(--sk-champan);
   border-radius: var(--sk-radio-control);
   background: var(--sk-advertencia-fondo);
   color: var(--sk-advertencia);

@@ -907,19 +907,19 @@ function App() {
 
             <div className="pasos-grid">
               <div className="paso-card">
-                <span className="paso-icono">⌕</span>
+                <span className="paso-icono paso-icono--explorar" aria-hidden="true" />
                 <h3>Explora</h3>
                 <p>Encuentra servicios publicados para tu organización.</p>
               </div>
 
               <div className="paso-card">
-                <span className="paso-icono">▦</span>
+                <span className="paso-icono paso-icono--seleccionar" aria-hidden="true" />
                 <h3>Selecciona</h3>
                 <p>Consulta el alcance, precio y disponibilidad del servicio.</p>
               </div>
 
               <div className="paso-card">
-                <span className="paso-icono">✦</span>
+                <span className="paso-icono paso-icono--conectar" aria-hidden="true" />
                 <h3>Conecta</h3>
                 <p>Continúa con la solicitud y el proceso de coordinación acompañado por Skilly, segun las condiciones de contratación.</p>
               </div>

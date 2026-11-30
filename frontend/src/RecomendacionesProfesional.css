@@ -34,7 +34,7 @@
 .rp-tarjeta h3,
 .rp-detalle h3 {
   margin-top: 0;
-  color: var(--sk-verde-oscuro);
+  color: var(--sk-primario-hover);
 }
 
 .rp-tarjeta p {

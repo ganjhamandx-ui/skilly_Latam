@@ -12,7 +12,7 @@
   overscroll-behavior-inline: contain;
   scroll-snap-type: inline proximity;
   scrollbar-width: thin;
-  scrollbar-color: #94a3b8 var(--sk-fondo-secundario);
+  scrollbar-color: var(--sk-borde-control) var(--sk-fondo-secundario);
   padding: var(--sk-espacio-2) var(--sk-margen-pagina);
 }
 
@@ -50,7 +50,7 @@
 .sk-admin-menu__enlace[aria-current="page"] {
   background: var(--sk-primario-suave);
   color: var(--sk-primario-hover);
-  border-color: #a9c1ff;
+  border-color: var(--sk-primario);
   font-weight: 750;
 }
 .sk-admin-menu__enlace:focus-visible { outline-offset: -3px; }

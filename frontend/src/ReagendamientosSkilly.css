@@ -8,12 +8,12 @@
 .rea-estado, .rea-caso { border: 1px solid var(--sk-borde); border-radius: 10px; padding: 1rem; margin: 1rem 0; background: var(--sk-fondo-secundario); }
 .rea-estado { margin: 0; }
 .rea-estado p { margin: .45rem 0; }
-.rea-panel label { display: flex; flex-direction: column; gap: .35rem; margin: .75rem 0; font-weight: 600; color: var(--sk-verde-oscuro); }
+.rea-panel label { display: flex; flex-direction: column; gap: .35rem; margin: .75rem 0; font-weight: 600; color: var(--sk-primario-hover); }
 .rea-panel input, .rea-panel select, .rea-panel textarea { padding: .7rem; border: 1px solid var(--sk-borde-control); border-radius: 7px; background: #ffffff; color: var(--sk-texto); width: 100%; box-sizing: border-box; font: inherit; }
 .rea-panel button { cursor: pointer; border: 1px solid var(--sk-primario); border-radius: var(--sk-radio-control); background: var(--sk-primario); color: #fff; font: inherit; padding: .55rem .85rem; margin: .3rem .35rem .3rem 0; }
 .rea-panel button:hover:not(:disabled) { background: var(--sk-primario-hover); border-color: var(--sk-primario-hover); }
 .rea-panel .rea-titulo button { border-color: var(--sk-borde); background: var(--sk-superficie); color: var(--sk-primario); border: 1px solid var(--sk-borde-control); border-radius: var(--sk-radio-control); }
-.rea-panel .rea-titulo button:hover:not(:disabled) { background: var(--sk-fondo-secundario); border-color: #83aa95; }
+.rea-panel .rea-titulo button:hover:not(:disabled) { background: var(--sk-fondo-secundario); border-color: var(--sk-primario); }
 .rea-panel button:focus-visible, .rea-panel input:focus-visible, .rea-panel select:focus-visible, .rea-panel textarea:focus-visible { outline: 2px solid var(--sk-foco); outline-offset: 2px; }
 .rea-panel button:disabled { opacity: .55; cursor: not-allowed; }
 .rea-controles { margin-top: .75rem; }
@@ -24,9 +24,9 @@
 @media(max-width:650px) { .rea-panel { padding: .85rem; } }
 
 /* Avisos coherentes con restricciones de agenda; sin sustituir el estado del backend. */
-.rea-panel .rea-advertencia { border-left: 3px solid var(--sk-cobre); background: var(--sk-advertencia-fondo); color: var(--sk-advertencia); padding: .75rem .9rem; border-radius: 5px; }
+.rea-panel .rea-advertencia { border-left: 3px solid var(--sk-champan); background: var(--sk-advertencia-fondo); color: var(--sk-advertencia); padding: .75rem .9rem; border-radius: 5px; }
 .rea-cierre { margin-top: .85rem; padding: .6rem .2rem; }
-.rea-cierre summary { cursor: pointer; font-weight: 600; color: var(--sk-verde-oscuro); }
+.rea-cierre summary { cursor: pointer; font-weight: 600; color: var(--sk-primario-hover); }
 
 /* Política: se muestra únicamente tras una acción explícita y bloquea el
    formulario hasta que la persona acepte la versión vigente. */
@@ -44,7 +44,7 @@
   border: 1px solid var(--sk-borde);
   border-radius: 10px;
 }
-.rea-alternativas legend { padding: 0 .35rem; font-weight: 700; color: var(--sk-verde-oscuro); }
+.rea-alternativas legend { padding: 0 .35rem; font-weight: 700; color: var(--sk-primario-hover); }
 .rea-lista-bloques { display: grid; gap: .45rem; margin-bottom: .8rem; }
 .rea-panel .rea-opcion-bloque {
   display: flex;

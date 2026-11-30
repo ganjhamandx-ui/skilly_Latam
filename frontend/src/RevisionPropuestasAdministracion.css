@@ -44,7 +44,7 @@
   font-size: 11px;
   letter-spacing: .14em;
   font-weight: 800;
-  color: var(--sk-verde-oscuro);
+  color: var(--sk-primario-hover);
 }
 
 .rp-titulo h1 {
@@ -74,7 +74,7 @@
 }
 
 .rp-boton:hover {
-  background: #25493f;
+  background: var(--sk-noche-hover);
 }
 
 .rp-boton:disabled {
@@ -83,13 +83,13 @@
 }
 
 .rp-boton--suave {
-  background: #e9f0eb;
-  color: #2d5b4b;
-  border-color: #d3e1d6;
+  background: var(--sk-primario-suave);
+  color: var(--sk-primario-hover);
+  border-color: var(--sk-borde);
 }
 
 .rp-boton--suave:hover {
-  background: #dae9df;
+  background: var(--sk-primario-suave);
 }
 
 .rp-metricas {
@@ -102,7 +102,7 @@
 .rp-metricas article {
   background: white;
   border: 1px solid var(--sk-borde);
-  border-top: 3px solid #80a18d;
+  border-top: 3px solid var(--sk-plata);
   border-radius: 16px;
   padding: 22px;
   display: grid;
@@ -117,7 +117,7 @@
 
 .rp-metricas strong {
   font-size: clamp(28px,3vw,36px);
-  color: #244f3e;
+  color: var(--sk-texto);
 }
 
 .rp-panel {
@@ -136,9 +136,9 @@
 }
 
 .rp-pestanas button {
-  border: 1px solid #dbe6dc;
-  background: #f5f8f5;
-  color: #375b4e;
+  border: 1px solid var(--sk-borde);
+  background: var(--sk-fondo);
+  color: var(--sk-texto);
   border-radius: 999px;
   padding: 10px 15px;
   cursor: pointer;
@@ -157,7 +157,7 @@
   gap: 8px;
   font-weight: 650;
   font-size: 13px;
-  color: #466357;
+  color: var(--sk-texto-secundario);
   margin-bottom: 18px;
 }
 
@@ -175,7 +175,7 @@
 }
 
 .rp-formulario :is(input, textarea, select):focus-visible {
-  outline: 2px solid #477e64;
+  outline: 2px solid var(--sk-foco);
   outline-offset: 2px;
 }
 
@@ -197,7 +197,7 @@
 }
 
 .rp-referencia {
-  color: #648375;
+  color: var(--sk-texto-secundario);
   font-size: 12px;
   font-weight: 800;
 }
@@ -210,17 +210,17 @@
 
 .rp-tarjeta p {
   margin: 6px 0;
-  color: #516d63;
+  color: var(--sk-texto-secundario);
 }
 
 .rp-tarjeta small {
-  color: #728a80;
+  color: var(--sk-texto-secundario);
   display: block;
   margin-top: 8px;
 }
 
 .rp-insignia {
-  color: #356751;
+  color: var(--sk-primario-hover);
   background: var(--sk-fondo-secundario);
   border-radius: 999px;
   padding: 9px 13px;
@@ -241,15 +241,15 @@
   border-radius: 12px;
   padding: 14px 16px;
   margin: 14px 0;
-  background: #e7f5eb;
-  color: #286243;
+  background: var(--sk-exito-fondo);
+  color: var(--sk-exito);
   border: 1px solid #cde5d2;
 }
 
 .rp-vacio {
   padding: 22px;
   text-align: center;
-  color: #70837a;
+  color: var(--sk-texto-secundario);
 }
 
 .rp-datos {
@@ -261,7 +261,7 @@
 
 .rp-datos > div {
   border-radius: 13px;
-  border: 1px solid #e2ebe5;
+  border: 1px solid var(--sk-borde);
   background: var(--sk-fondo-secundario);
   padding: 15px;
   display: grid;
@@ -270,7 +270,7 @@
 }
 
 .rp-datos strong {
-  color: #375e51;
+  color: var(--sk-texto);
   font-size: 13px;
 }
 
@@ -280,15 +280,15 @@
 }
 
 .rp-decisiones {
-  border-top: 1px solid #e0e9e0;
+  border-top: 1px solid var(--sk-borde);
   padding-top: 20px;
 }
 
 .rp-nota {
-  background: #f0f5f1;
+  background: var(--sk-fondo);
   padding: 14px;
   border-radius: 12px;
-  color: #45675a;
+  color: var(--sk-texto-secundario);
   line-height: 1.5;
 }
 
@@ -301,12 +301,12 @@
   display: grid;
   gap: 7px;
   font-weight: 700;
-  color: var(--sk-verde-oscuro);
+  color: var(--sk-primario-hover);
 }
 
 .rp-formulario label small {
   font-weight: 400;
-  color: #74877f;
+  color: var(--sk-texto-secundario);
 }
 
 .rp-formulario textarea {
@@ -338,7 +338,7 @@
 
 .rp-competencias legend {
   font-weight: 700;
-  color: var(--sk-verde-oscuro);
+  color: var(--sk-primario-hover);
 }
 
 .rp-competencias label {
@@ -369,19 +369,19 @@
 }
 
 .rp-estado a {
-  color: #2d5f50;
+  color: var(--sk-primario-hover);
   font-weight: 700;
 }
 
 /* Etapa 2: refinamiento estrictamente visual de propuestas */
 .rp-titulo > div { max-width: 750px; }
 .rp-boton:focus-visible, .rp-pestanas button:focus-visible, .rp-cabecera a:focus-visible,
-.rp-busqueda input:focus-visible, .rp-cerrar:focus-visible { outline: 3px solid #3d8062; outline-offset: 3px; }
+.rp-busqueda input:focus-visible, .rp-cerrar:focus-visible { outline: 3px solid var(--sk-foco); outline-offset: 3px; }
 
 
 /* Etapa 2: claridad en estado de historial, sin transformar su valor. */
-.rp-estado-etiqueta {display:inline-flex; align-items:center; vertical-align:middle; padding:3px 9px; border-radius:999px; background:#edf1ee; color:#36594d; font-size:12px; font-weight:750; overflow-wrap:anywhere;}
-.rp-estado-etiqueta--aprobada,.rp-estado-etiqueta--aprobado {background:var(--sk-fondo-secundario);color:#245b40;}
+.rp-estado-etiqueta {display:inline-flex; align-items:center; vertical-align:middle; padding:3px 9px; border-radius:999px; background:var(--sk-primario-suave); color:var(--sk-primario-hover); font-size:12px; font-weight:750; overflow-wrap:anywhere;}
+.rp-estado-etiqueta--aprobada,.rp-estado-etiqueta--aprobado {background:var(--sk-fondo-secundario);color:var(--sk-exito);}
 .rp-estado-etiqueta--rechazada,.rp-estado-etiqueta--rechazado {background:#fbe7e5;color:#8f3530;}
 .rp-estado-etiqueta--pendiente {background:#fbf0d9;color:#77511d;}
 

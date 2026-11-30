@@ -32,7 +32,7 @@
   padding: 40px 22px 80px;
 }
 
-.dp-intro { margin-bottom: 30px; background: var(--sk-superficie); border: 1px solid var(--sk-borde); border-radius: var(--sk-radio-panel); box-shadow: var(--sk-sombra-panel); padding: clamp(18px, 4vw, 34px); border-inline-start: 4px solid var(--sk-verde-oscuro); }
+.dp-intro { margin-bottom: 30px; background: var(--sk-superficie); border: 1px solid var(--sk-borde); border-radius: var(--sk-radio-panel); box-shadow: var(--sk-sombra-panel); padding: clamp(18px, 4vw, 34px); border-inline-start: 4px solid var(--sk-primario-hover); }
 .dp-intro h1 {
   font-size: var(--sk-titulo-pagina);
   margin: 8px 0 12px;
@@ -42,7 +42,7 @@
 .dp-intro p { color: var(--sk-texto-secundario); line-height: 1.8; }
 
 .dp-etiqueta {
-  color: var(--sk-verde-oscuro);
+  color: var(--sk-primario-hover);
   font-size: 11px;
   letter-spacing: 2px;
   font-weight: 850;

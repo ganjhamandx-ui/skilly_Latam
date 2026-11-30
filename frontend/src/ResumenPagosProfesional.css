@@ -50,7 +50,7 @@
   font-size: 13px;
   font-weight: 700;
   background: var(--sk-fondo-secundario);
-  color: #455b52;
+  color: var(--sk-texto-secundario);
 }
 
 .rpp-positivo {
@@ -106,7 +106,7 @@
 
 .rpp-nota {
   margin-bottom: 0;
-  color: #62766b;
+  color: var(--sk-texto-secundario);
   font-size: 13px;
 }
 
@@ -127,7 +127,7 @@
   padding: 16px;
   border: 1px solid var(--sk-borde);
   border-radius: 12px;
-  background: #fafcfb;
+  background: var(--sk-fondo);
 }
 
 .rpp-linea {
@@ -139,7 +139,7 @@
 }
 
 .rpp-linea strong {
-  color: #253f38;
+  color: var(--sk-texto);
   text-align: right;
   white-space: nowrap;
 }
@@ -157,7 +157,7 @@
 }
 
 .rpp-neto strong {
-  color: var(--sk-verde-oscuro);
+  color: var(--sk-primario-hover);
   font-size: clamp(22px, 3vw, 28px);
   line-height: 1.2;
   overflow-wrap: anywhere;

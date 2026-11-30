@@ -39,7 +39,7 @@
 }
 
 .ap-etiqueta {
-  color: #b9ceff;
+  color: var(--sk-lavanda-clara);
   font-size: .75rem;
   font-weight: 850;
   letter-spacing: .11em;
@@ -54,7 +54,8 @@
   justify-content: center;
   min-height: 430px;
   color: #fff;
-  background: var(--sk-noche);
+  background: var(--sk-cabecera-noche);
+  box-shadow: inset 0 1px var(--sk-borde-inverso), var(--sk-sombra-panel);
   border-radius: var(--sk-radio-destacado);
 }
 
@@ -68,7 +69,7 @@
 }
 
 .ap-presentacion p {
-  color: #dae4f5;
+  color: var(--sk-texto-inverso-suave);
   line-height: 1.65;
   max-width: 36ch;
   margin-inline: 0;

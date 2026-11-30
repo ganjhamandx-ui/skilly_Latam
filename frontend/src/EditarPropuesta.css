@@ -17,7 +17,7 @@
 }
 
 .ep-cabecera h3 {
-  color: var(--sk-verde-oscuro);
+  color: var(--sk-primario-hover);
   margin: 0;
 }
 
@@ -44,7 +44,7 @@
 
 .ep-campo label,
 .ep-competencias legend {
-  color: var(--sk-verde-oscuro);
+  color: var(--sk-primario-hover);
   font-weight: 700;
 }
 
@@ -100,7 +100,7 @@
   padding: 12px;
   border-radius: 8px;
   background: var(--sk-advertencia-fondo);
-  color: #735321;
+  color: var(--sk-advertencia);
   font-size: 14px;
 }
 

@@ -5,7 +5,7 @@
 }
 
 .cpp-panel h2 {
-  color: var(--sk-verde-oscuro);
+  color: var(--sk-primario-hover);
 }
 
 .cpp-formulario {
@@ -30,7 +30,7 @@
 }
 
 .cpp-campo label {
-  color: var(--sk-verde-oscuro);
+  color: var(--sk-primario-hover);
   font-weight: 700;
 }
 

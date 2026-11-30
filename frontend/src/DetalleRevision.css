@@ -9,9 +9,9 @@
   margin: 0 0 16px;
   padding: 14px 16px;
   background: #eef6f2;
-  border-left: 4px solid #317b64;
+  border-left: 4px solid var(--sk-primario);
   border-radius: 8px;
-  color: var(--sk-verde-oscuro);
+  color: var(--sk-primario-hover);
   line-height: 1.6;
 }
 
@@ -59,7 +59,7 @@
   padding: 15px;
   border-radius: 10px;
   background: #fff8e8;
-  color: #725628;
+  color: var(--sk-advertencia);
   overflow-wrap: anywhere;
 }
 

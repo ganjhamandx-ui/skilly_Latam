@@ -36,7 +36,7 @@
 .np-campo label,
 .np-competencias legend {
   font-weight: 700;
-  color: var(--sk-verde-oscuro);
+  color: var(--sk-primario-hover);
 }
 
 .np-campo input,

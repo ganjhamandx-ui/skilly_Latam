@@ -1,27 +1,27 @@
 /* Base visual de SKILLY. Los módulos conservan sus composiciones y estados propios. */
 :root {
-  --sk-texto: #17212d;
-  --sk-texto-secundario: #465665;
-  --sk-texto-auxiliar: #526171;
-  --sk-noche: #17212d;
-  --sk-noche-hover: #2d3b46;
-  --sk-primario: #08736a;
-  --sk-primario-hover: #07574f;
-  --sk-primario-suave: #e8f5f1;
-  --sk-indigo: #515473;
-  --sk-verde: var(--sk-primario);
-  --sk-verde-oscuro: var(--sk-primario-hover);
-  --sk-verde-suave: var(--sk-primario-suave);
-  --sk-cobre: #c78b59;
-  --sk-acento-marca: #8a5333;
-  --sk-jade-claro: #9ee0d3;
-  --sk-texto-inverso-suave: #dce9e5;
-  --sk-fondo: #f6f7f5;
-  --sk-fondo-secundario: #edf1ee;
+  --sk-texto: #182031;
+  --sk-texto-secundario: #485369;
+  --sk-texto-auxiliar: #596378;
+  --sk-noche: #11182c;
+  --sk-noche-hover: #252c45;
+  --sk-primario: #60458e;
+  --sk-primario-hover: #49326f;
+  --sk-primario-suave: #f0ebf8;
+  --sk-indigo: #554876;
+  --sk-champan: #b59b75;
+  --sk-acento-marca: #72593b;
+  --sk-lavanda-clara: #e0d3f6;
+  --sk-plata: #bec8dc;
+  --sk-cabecera-noche: radial-gradient(ellipse at 90% 0%, #30274e, transparent 62%), linear-gradient(120deg, #11182c, #1c2540);
+  --sk-borde-inverso: #bec8dc52;
+  --sk-texto-inverso-suave: #e0e3ef;
+  --sk-fondo: #f5f6fa;
+  --sk-fondo-secundario: #eceef5;
   --sk-superficie: #fff;
-  --sk-borde: #dce5df;
-  --sk-borde-control: #74867f;
-  --sk-foco: #08736a;
+  --sk-borde: #dce0eb;
+  --sk-borde-control: #777f94;
+  --sk-foco: #684d9a;
   --sk-exito: #166534;
   --sk-exito-fondo: #eaf7ed;
   --sk-advertencia: #854d0e;
@@ -29,8 +29,8 @@
   --sk-error: #991b1b;
   --sk-error-hover: #7f1d1d;
   --sk-error-fondo: #fff1f2;
-  --sk-info: #34566e;
-  --sk-info-fondo: #ecf3f6;
+  --sk-info: #435780;
+  --sk-info-fondo: #edf0f7;
   --sk-fuente: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
   --sk-fuente-titulos: "Segoe UI Variable Display", var(--sk-fuente);
   --sk-fuente-mono: Consolas, ui-monospace, monospace;
@@ -46,9 +46,9 @@
   --sk-radio-panel: 16px;
   --sk-radio-destacado: 24px;
   --sk-radio-etiqueta: 999px;
-  --sk-sombra-panel: 0 1px 2px #17212d08, 0 14px 36px -22px #17212d35;
-  --sk-sombra-dialogo: 0 24px 72px #17212d40;
-  --sk-velo: #17212db3;
+  --sk-sombra-panel: 0 1px 2px #11182c0b, 0 14px 32px -24px #25335248;
+  --sk-sombra-dialogo: 0 26px 80px #10152960;
+  --sk-velo: #0c1126b8;
   --sk-control: 44px;
   --sk-transicion: 150ms ease;
   --sk-capa-cabecera: 20;
@@ -96,7 +96,8 @@
   gap: var(--sk-espacio-3);
   padding: var(--sk-espacio-4) var(--sk-relleno-dialogo);
   border-bottom: 1px solid var(--sk-borde);
-  background: var(--sk-superficie);
+  background: linear-gradient(105deg, var(--sk-superficie) 55%, var(--sk-primario-suave));
+  box-shadow: inset 0 2px var(--sk-plata);
 }
 
 .sk-dialogo-cabecera > div { min-width: 0; overflow-wrap: anywhere; }
@@ -171,7 +172,7 @@
 }
 
 .sk-etiqueta {
-  color: var(--sk-verde-oscuro);
+  color: var(--sk-primario-hover);
   font-size: .75rem;
   font-weight: 750;
   letter-spacing: .085em;
@@ -188,6 +189,7 @@
   border: 1px solid transparent;
   border-radius: var(--sk-radio-control);
   background: var(--sk-primario);
+  box-shadow: inset 0 1px #ffffff2e;
   color: #fff;
   font-weight: 700;
   line-height: 1.35;
@@ -196,6 +198,7 @@
 }
 
 .sk-boton:hover:not(:disabled) { background: var(--sk-primario-hover); }
+.sk-boton:active:not(:disabled) { box-shadow: inset 0 1px 3px #11182c38; }
 .sk-boton:disabled { opacity: .62; cursor: not-allowed; }
 .sk-boton--secundario { color: var(--sk-texto); background: var(--sk-superficie); border-color: var(--sk-borde-control); }
 .sk-boton--secundario:hover:not(:disabled) { background: var(--sk-fondo-secundario); }
@@ -240,8 +243,10 @@
 }
 
 .sk-tabla :is(th, td) { padding: 10px 14px; vertical-align: middle; }
-.sk-tabla thead { background: var(--sk-fondo-secundario); color: var(--sk-texto-secundario); }
+.sk-tabla thead { background: var(--sk-fondo-secundario); color: var(--sk-texto); }
+.sk-tabla thead th { font-size: .8rem; letter-spacing: .025em; }
+.sk-tabla tbody tr:nth-child(even) { background: var(--sk-fondo); }
 .sk-tabla tbody tr { border-top: 1px solid var(--sk-borde); }
-.sk-tabla tbody tr:hover, .sk-tabla tbody tr:focus-within { background: var(--sk-fondo); }
+.sk-tabla tbody tr:hover, .sk-tabla tbody tr:focus-within { background: var(--sk-primario-suave); }
 .sk-tabla__fecha { white-space: nowrap; font-variant-numeric: tabular-nums; }
 .sk-tabla .sk-boton { white-space: nowrap; }

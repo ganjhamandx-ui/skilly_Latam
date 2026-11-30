@@ -53,7 +53,7 @@
 .va-resumen > div {
   background: var(--sk-superficie);
   border: 1px solid var(--sk-borde);
-  border-top: 3px solid #80a18d;
+  border-top: 3px solid var(--sk-plata);
   border-radius: var(--sk-radio-panel);
   padding: 24px;
   display: grid;
@@ -174,7 +174,7 @@
 
 .va-detalle strong {
   text-transform: capitalize;
-  color: var(--sk-verde-oscuro);
+  color: var(--sk-primario-hover);
 }
 
 .va-documentos {
@@ -210,7 +210,7 @@
   display: inline-block;
   padding: 10px 14px;
   border-radius: 10px;
-  color: var(--sk-verde-oscuro);
+  color: var(--sk-primario-hover);
   font-weight: 700;
   background: var(--sk-fondo-secundario);
   text-decoration: none;
@@ -246,7 +246,7 @@
   display: flex; flex-direction: column; gap: 5px; min-width: 0;
   padding: 12px; border: 1px solid var(--sk-borde); border-radius: 10px; background: #fff;
 }
-.va-entrevista-campo strong { font-size: 12px; color: var(--sk-verde-oscuro); }
+.va-entrevista-campo strong { font-size: 12px; color: var(--sk-primario-hover); }
 .va-entrevista-campo span { overflow-wrap: anywhere; font-size: 14px; line-height: 1.4; }
 @media (max-width: 700px) {
   .va-cabecera { padding: 16px; flex-wrap: wrap; }
@@ -260,4 +260,4 @@
   .va-item,.va-documento { padding: 15px; }
   .va-filtros button { flex: 1 1 auto; }
 }
-.va-etiqueta { color: var(--sk-verde-oscuro); font-size: .75rem; font-weight: 750; letter-spacing: .085em; }
+.va-etiqueta { color: var(--sk-primario-hover); font-size: .75rem; font-weight: 750; letter-spacing: .085em; }

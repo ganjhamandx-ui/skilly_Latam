@@ -1,7 +1,7 @@
 .ind-pagina {
-  --grafico-azul: var(--sk-info);
-  --grafico-indigo: var(--sk-indigo);
-  --grafico-verde: var(--sk-primario);
+  --grafico-azul: #536c99;
+  --grafico-indigo: #82639a;
+  --grafico-verde: #543a82;
   --grafico-rojo: var(--sk-error);
   --grafico-ambar: var(--sk-acento-marca);
   --grafico-gris: var(--sk-texto-auxiliar);
@@ -16,21 +16,23 @@
   gap: var(--sk-espacio-5);
   padding: clamp(22px, 3.5vw, 38px);
   border-radius: var(--sk-radio-destacado);
-  background: var(--sk-noche);
+  background: var(--sk-cabecera-noche);
+  box-shadow: inset 0 1px var(--sk-borde-inverso), var(--sk-sombra-panel);
   color: #fff;
 }
-.ind-cabecera .sk-etiqueta { color: var(--sk-jade-claro); }
+.ind-cabecera .sk-etiqueta { color: var(--sk-lavanda-clara); }
 .ind-cabecera h1 { margin: 8px 0; font-size: var(--sk-titulo-pagina); line-height: 1.1; letter-spacing: -.045em; }
 .ind-cabecera p { margin: 0; color: var(--sk-texto-inverso-suave); max-width: 54ch; line-height: 1.55; }
 .ind-actualizacion { display: grid; gap: 8px; }
-.ind-actualizacion button { white-space: nowrap; border-color: var(--sk-jade-claro); }
+.ind-actualizacion button { white-space: nowrap; border-color: var(--sk-borde-inverso); }
+.ind-cabecera { --sk-foco: var(--sk-lavanda-clara); }
 .ind-actualizacion p { font-size: .8125rem; }
 .ind-aviso { padding: 14px 16px; border: 1px solid var(--sk-error); border-radius: var(--sk-radio-panel); background: var(--sk-error-fondo); color: var(--sk-error); line-height: 1.5; }
 
 .ind-kpis, .ind-graficos, .ind-espera { display: grid; gap: var(--sk-espacio-4); margin-top: var(--sk-espacio-5); }
 .ind-kpis { grid-template-columns: repeat(auto-fit, minmax(min(100%, 148px), 1fr)); }
 .ind-graficos, .ind-espera { grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); align-items: stretch; }
-.ind-kpi { display: grid; gap: 5px; min-width: 0; text-align: left; color: var(--sk-texto); padding: 15px 18px; }
+.ind-kpi { display: grid; gap: 5px; min-width: 0; text-align: left; color: var(--sk-texto); padding: 15px 18px; border-top: 2px solid var(--sk-plata); transition: background-color var(--sk-transicion), border-color var(--sk-transicion); }
 .ind-kpi:hover { border-color: var(--sk-primario); background: var(--sk-primario-suave); }
 .ind-kpi > span { color: var(--sk-texto-secundario); font-weight: 650; font-size: .875rem; }
 .ind-kpi strong { font-size: 2rem; line-height: 1.2; }
@@ -41,8 +43,8 @@
 .ind-grafico > p { color: var(--sk-texto-secundario); margin: 7px 0 18px; font-size: .875rem; line-height: 1.45; }
 .ind-grafico > button { margin-top: auto; font-size: .8125rem; }
 
-.ind-anillo { display: grid; place-items: center; align-self: center; width: min(100%, 146px); aspect-ratio: 1; margin: 4px 0 12px; border-radius: 50%; background: conic-gradient(var(--ind-segmentos, var(--sk-fondo-secundario) 0 100%)); }
-.ind-anillo > div { display: grid; place-content: center; width: 76%; aspect-ratio: 1; text-align: center; border-radius: 50%; background: var(--sk-superficie); }
+.ind-anillo { display: grid; place-items: center; align-self: center; width: min(100%, 158px); aspect-ratio: 1; margin: 4px 0 12px; border-radius: 50%; background: conic-gradient(var(--ind-segmentos, var(--sk-fondo-secundario) 0 100%)); }
+.ind-anillo > div { display: grid; place-content: center; width: 80%; box-shadow: inset 0 0 0 1px var(--sk-borde); aspect-ratio: 1; text-align: center; border-radius: 50%; background: var(--sk-superficie); }
 .ind-anillo strong { font-size: 1.65rem; letter-spacing: -.05em; line-height: 1.1; }
 .ind-anillo span { color: var(--sk-texto-secundario); font-size: .75rem; }
 .ind-leyenda, .ind-barras, .ind-pie-financiero { display: grid; gap: 12px; margin: 0; }
@@ -56,7 +58,7 @@
 .ind-muestra[data-tono="rojo"] { background: var(--grafico-rojo); }
 .ind-muestra[data-tono="gris"] { background: var(--grafico-gris); }
 .ind-pista span[data-tono="ambar"] { background: var(--grafico-ambar); }
-.ind-pista { grid-column: 1 / -1; border-radius: 5px; background: var(--sk-fondo-secundario); height: 8px; }
+.ind-pista { grid-column: 1 / -1; border-radius: 5px; background: var(--sk-fondo-secundario); height: 10px; }
 .ind-pista span { display: block; height: 100%; border-radius: inherit; }
 .ind-barras a { color: var(--sk-primario-hover); text-underline-offset: 3px; }
 .ind-barras a:hover { text-decoration: underline; }
