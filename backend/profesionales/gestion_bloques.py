@@ -1,7 +1,7 @@
 """Gestiona bloques de entrevista con validación transaccional de disponibilidad."""
 
 from django.db import transaction
-from django.utils import timezone
+from config.reloj_demo import hora_local_funcional, restricciones_temporales_activas
 from django.utils.decorators import method_decorator
 from django.views.decorators.csrf import csrf_protect
 
@@ -117,7 +117,10 @@ def validar_horario(fecha, hora_inicio, hora_fin):
             status.HTTP_400_BAD_REQUEST,
         )
 
-    ahora = timezone.localtime()
+    if not restricciones_temporales_activas():
+        return None
+
+    ahora = hora_local_funcional()
 
     if fecha < ahora.date():
         return respuesta_error(

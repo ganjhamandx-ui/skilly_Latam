@@ -5,6 +5,8 @@ from datetime import datetime, timedelta
 from django.db import transaction
 from django.db.models import Count
 from django.utils import timezone
+
+from config.reloj_demo import ahora_funcional, hora_local_funcional, restricciones_temporales_activas
 from django.utils.decorators import method_decorator
 from django.views.decorators.csrf import csrf_protect
 
@@ -162,10 +164,13 @@ class ReservaEntrevistaProfesionalView(APIView):
         Returns:
             bool: Validez temporal; no comprueba estado, capacidad ni ocupación.
         """
-        if bloque.fecha < ahora.date():
+        if bloque.hora_inicio >= bloque.hora_fin:
             return False
 
-        if bloque.hora_inicio >= bloque.hora_fin:
+        if not restricciones_temporales_activas():
+            return True
+
+        if bloque.fecha < ahora.date():
             return False
 
         if bloque.fecha == ahora.date():
@@ -201,13 +206,15 @@ class ReservaEntrevistaProfesionalView(APIView):
         if error is not None:
             return error
 
-        ahora = timezone.localtime()
+        ahora = hora_local_funcional()
 
         bloques = BloqueEntrevistaValidacion.objects.filter(
             estado="DISPONIBLE",
             capacidad__gt=0,
-            fecha__gte=ahora.date(),
-        ).order_by(
+        )
+        if restricciones_temporales_activas():
+            bloques = bloques.filter(fecha__gte=ahora.date())
+        bloques = bloques.order_by(
             "fecha",
             "hora_inicio",
             "id_bloque_entrevista",
@@ -323,7 +330,7 @@ class ReservaEntrevistaProfesionalView(APIView):
                     status=status.HTTP_404_NOT_FOUND,
                 )
 
-            ahora = timezone.localtime()
+            ahora = hora_local_funcional()
 
             if (
                 bloque.estado != "DISPONIBLE"
@@ -367,7 +374,7 @@ class ReservaEntrevistaProfesionalView(APIView):
                 id_validacion=solicitud,
                 id_bloque_entrevista=bloque,
                 estado="AGENDADA",
-                fecha_reserva=timezone.now(),
+                fecha_reserva=ahora_funcional(),
             )
 
             resultado = EntrevistaProfesionalSerializer(
@@ -456,8 +463,8 @@ class CancelarEntrevistaProfesionalView(APIView):
                 datetime.combine(bloque.fecha, bloque.hora_inicio),
                 timezone.get_current_timezone(),
             )
-            ahora = timezone.now()
-            if inicio <= ahora:
+            ahora = ahora_funcional()
+            if restricciones_temporales_activas() and inicio <= ahora:
                 return Response({
                     "mensaje": "La entrevista ya comenzó o pasó. Solicita revisión a SKILLY."
                 }, status=status.HTTP_409_CONFLICT)

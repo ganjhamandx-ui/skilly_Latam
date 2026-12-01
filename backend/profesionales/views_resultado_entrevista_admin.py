@@ -8,6 +8,8 @@ from datetime import datetime
 
 from django.db import transaction
 from django.utils import timezone
+
+from config.reloj_demo import ahora_funcional, restricciones_temporales_activas
 from django.utils.decorators import method_decorator
 from django.views.decorators.csrf import csrf_protect
 from rest_framework import serializers, status
@@ -148,7 +150,7 @@ class ResolverEntrevistaYValidacionAdminView(APIView):
                     fin_programado, timezone.get_current_timezone()
                 )
 
-            if timezone.now() < fin_programado:
+            if restricciones_temporales_activas() and ahora_funcional() < fin_programado:
                 return Response(
                     {
                         "mensaje": (
@@ -164,7 +166,7 @@ class ResolverEntrevistaYValidacionAdminView(APIView):
             # y observacion obligatoria, despues del horario programado.
             # Se registra en el modelo existente, sin nuevas tablas.
             revisor = getattr(request.user, "pk", None)
-            marca = timezone.now().isoformat()
+            marca = ahora_funcional().isoformat()
             entrevista.estado = "REALIZADA"
             entrevista.observacion = (
                 f"Resultado: {resultado}. "

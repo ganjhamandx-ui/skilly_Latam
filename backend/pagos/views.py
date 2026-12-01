@@ -7,6 +7,8 @@ from django.core.files.storage import default_storage
 from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
 from django.db import transaction, connection
 from django.utils import timezone
+
+from config.reloj_demo import ahora_funcional, restricciones_temporales_activas
 from rest_framework import status
 from rest_framework.exceptions import ValidationError
 from rest_framework.permissions import AllowAny
@@ -344,7 +346,7 @@ class IniciarPagoTransferenciaEmpresaView(APIView):
                 ),
                 timezone.get_current_timezone(),
             )
-            if inicio_bloque <= timezone.now():
+            if restricciones_temporales_activas() and inicio_bloque <= ahora_funcional():
                 return Response(
                     {
                         "mensaje": (
@@ -514,7 +516,7 @@ class IniciarPagoTransferenciaEmpresaView(APIView):
             )
             ruta_archivo = default_storage.save(nombre_archivo, comprobante_archivo)
             try:
-                ahora = timezone.now()
+                ahora = ahora_funcional()
                 pago = Pago.objects.create(
                     id_prestacion=prestacion,
                     monto_total=monto_total,
@@ -1136,7 +1138,7 @@ class DetallePagoAdministracionView(APIView):
                 ),
                 timezone.get_current_timezone(),
             )
-            if inicio_bloque <= timezone.now():
+            if restricciones_temporales_activas() and inicio_bloque <= ahora_funcional():
                 return Response(
                     {
                         "mensaje": (
@@ -1148,7 +1150,7 @@ class DetallePagoAdministracionView(APIView):
                     },
                     status=status.HTTP_409_CONFLICT,
                 )
-            ahora = timezone.now()
+            ahora = ahora_funcional()
             estado_anterior = pago.estado_pago
             pago.estado_pago = "RETENIDO"
             pago.estado_verificacion = "VERIFICADO"
@@ -1513,7 +1515,7 @@ class LiberarPagoAdministracionView(APIView):
                     },
                     status=status.HTTP_409_CONFLICT,
                 )
-            ahora = timezone.now()
+            ahora = ahora_funcional()
             estado_anterior = (
                 pago.estado_pago
             )
@@ -1850,7 +1852,7 @@ class ReversasPagoAdministracionView(APIView):
                 estado_reversa="SOLICITADA",
                 motivo=motivo,
                 referencia_externa=None,
-                fecha_solicitud=timezone.now(),
+                fecha_solicitud=ahora_funcional(),
                 fecha_resolucion=None,
             )
             detalle_evento = (

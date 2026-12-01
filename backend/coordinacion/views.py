@@ -6,6 +6,8 @@ from django.db import transaction
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
 
+from config.reloj_demo import ahora_funcional, restricciones_temporales_activas
+
 from rest_framework import status
 from rest_framework.response import Response
 from rest_framework.views import APIView
@@ -322,7 +324,7 @@ class AsignacionSolicitudAdministracionView(APIView):
                 id_solicitud=solicitud,
                 id_usuario_skilly=usuario_destino,
                 tipo_asignacion=tipo_asignacion,
-                fecha_asignacion=timezone.now(),
+                fecha_asignacion=ahora_funcional(),
                 fecha_fin=None,
                 estado="ACTIVA",
             )
@@ -633,7 +635,7 @@ class CoordinacionSolicitudAdministracionView(APIView):
             ]
         )
 
-        ahora = timezone.now()
+        ahora = ahora_funcional()
 
         with transaction.atomic():
             prestacion = (
@@ -1117,8 +1119,8 @@ class GestionAgendaPrestacionAdministracionView(APIView):
                 )
 
                 if (
-                    fecha_hora_reunion
-                    <= timezone.now()
+                    restricciones_temporales_activas()
+                    and fecha_hora_reunion <= ahora_funcional()
                 ):
                     return Response(
                         {
@@ -1192,7 +1194,7 @@ class GestionAgendaPrestacionAdministracionView(APIView):
                     entrada_serializer.validated_data
                 )
 
-                ahora = timezone.now()
+                ahora = ahora_funcional()
 
                 reunion = (
                     ReunionSolicitud.objects.create(
@@ -1421,7 +1423,7 @@ class GestionAgendaPrestacionAdministracionView(APIView):
                     status=status.HTTP_409_CONFLICT,
                 )
 
-            ahora = timezone.now()
+            ahora = ahora_funcional()
 
             with transaction.atomic():
                 bloque_anterior = (
@@ -1525,7 +1527,7 @@ class GestionAgendaPrestacionAdministracionView(APIView):
             )
 
         if accion == "CANCELAR":
-            ahora = timezone.now()
+            ahora = ahora_funcional()
 
             reserva_actual = (
                 ReservaDisponibilidad.objects

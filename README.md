@@ -23,6 +23,32 @@ El navegador entra exclusivamente por Vite. Las solicitudes a `/api` se redirige
 
 Los scripts de SKILLY no administran ni detienen PostgreSQL.
 
+## Modo de demostración ES4
+
+Define `SKILLY_DEMO_MODE=true` en el `.env` local y reinicia los servicios con
+`detener_skilly.ps1` e `iniciar_skilly.ps1`. En `http://127.0.0.2:57744/`
+aparecerá **Demostración ES4 · Horarios informativos**.
+
+Las fechas se guardan y se muestran. El avance depende de las decisiones de
+los actores, del estado de cada expediente y de que las reservas sean compatibles.
+Los bloqueos por hora real se omiten en validación, disponibilidad, contratación
+y reagendamiento. Sigue siendo necesario reservar una entrevista y registrar la
+decisión administrativa. Para los pagos usa únicamente comprobantes ficticios.
+La integración externa de Webpay queda deshabilitada durante ES4.
+
+La demostración solo admite DEBUG, hosts de loopback y el origen local.
+`GET /api/demo/estado/` comunica la política a la interfaz. Las operaciones
+registran la hora real y las sesiones y códigos conservan sus vencimientos.
+Define `SKILLY_DEMO_MODE=false` y reinicia para aplicar los plazos habituales.
+
+Prueba integral con el esquema PostgreSQL existente, cuentas sintéticas y
+reversión al salir. Las secuencias de identificadores pueden avanzar.
+
+```powershell
+$env:SKILLY_DEMO_MODE = 'true'
+.\.venv\Scripts\python.exe tools\verificar_demo_es4.py
+```
+
 ## Estructura principal
 
 ```text

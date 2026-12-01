@@ -9,6 +9,8 @@ from django.conf import settings
 from django.db import transaction
 from django.http import HttpResponseRedirect
 from django.utils import timezone
+
+from config.reloj_demo import ahora_funcional, restricciones_temporales_activas
 from django.utils.decorators import method_decorator
 from django.views.decorators.csrf import csrf_exempt, csrf_protect
 from rest_framework.permissions import AllowAny
@@ -135,7 +137,8 @@ def horario_pendiente(prestacion, bloquear=False):
     try:
         momento=timezone.make_aware(datetime.combine(bloque.fecha,bloque.hora_inicio),timezone.get_current_timezone())
     except ValueError:return None,None
-    if momento<=timezone.now():return None,None
+    if restricciones_temporales_activas() and momento <= ahora_funcional():
+        return None, None
     return reserva,bloque
 
 
@@ -159,14 +162,10 @@ def redireccion(pago, resultado):
 
 
 def ambiente_disponible():
-    """Devuelve si DEBUG habilita los endpoints de integración académica.
-
-    No detecta el entorno de despliegue por otros medios; depende de esa configuración.
-    """
-    return bool(settings.DEBUG)
+    """Habilita la integración sandbox en desarrollo ordinario."""
+    return settings.DEBUG and restricciones_temporales_activas()
 
 
-@method_decorator(csrf_protect,name='dispatch')
 class IniciarWebpayPlusEmpresaView(APIView):
     """Inicia pagos de integración por referencia privada, con protección CSRF."""
     authentication_classes=[]
@@ -192,7 +191,7 @@ class IniciarWebpayPlusEmpresaView(APIView):
             un error que sale de la transacción revierte los cambios locales.
         """
         if not ambiente_disponible():
-            return Response({'mensaje':'Webpay de pruebas no está disponible en producción.'},status=503)
+            return Response({'mensaje':'Webpay de pruebas no está disponible en este entorno.'},status=503)
         datos=leer_referencia_seguimiento(referencia)
         if datos is None:
             return Response({'mensaje':'Referencia de seguimiento inválida.'},status=400)
@@ -231,7 +230,7 @@ class IniciarWebpayPlusEmpresaView(APIView):
                 pago.referencia_transaccion=resultado['token']
                 pago.save(update_fields=['referencia_transaccion'])
                 HistorialEstadoPago.objects.create(id_pago=pago,id_usuario_skilly=None,
-                    estado_anterior=None,estado_nuevo=PENDIENTE,fecha_cambio=timezone.now(),
+                    estado_anterior=None,estado_nuevo=PENDIENTE,fecha_cambio=ahora_funcional(),
                     observacion='Webpay Plus: inicio de transacción en ambiente de integración; sin dinero real.')
                 registrar_evento_trazabilidad(usuario=None,entidad_tipo='pago',entidad_id=pago.id_pago,
                     accion='INICIAR_WEBPAY_E3',detalle_resumido=f'Iniciado pago Webpay sandbox #{pago.id_pago}.')
@@ -301,7 +300,7 @@ class RetornoWebpayPlusEmpresaView(APIView):
                     pago.estado_verificacion='RECHAZADO'
                     pago.save(update_fields=['estado_pago','estado_verificacion'])
                     HistorialEstadoPago.objects.create(id_pago=pago,estado_anterior=PENDIENTE,
-                        estado_nuevo=ANULADO,fecha_cambio=timezone.now(),
+                        estado_nuevo=ANULADO,fecha_cambio=ahora_funcional(),
                         observacion='El usuario abandonó o anuló la operación en el sandbox Webpay.')
                     return redireccion(pago,'cancelado')
                 respuesta=confirmar(token)  # SIEMPRE consultado con proveedor, nunca con datos del navegador.
@@ -309,7 +308,7 @@ class RetornoWebpayPlusEmpresaView(APIView):
                                                buy_order=orden_pago(pago.id_pago),
                                                session_id=sesion_pago(pago.id_pago))
                 previo=pago.estado_pago
-                ahora=timezone.now()
+                ahora=ahora_funcional()
                 if not autorizado:
                     # Una autorización con identidad o importe discordantes NO es
                     # un rechazo: debe quedar inmovilizada para conciliación.

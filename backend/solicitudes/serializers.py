@@ -2,7 +2,7 @@
 
 import re
 
-from django.utils import timezone
+from config.reloj_demo import fecha_local_funcional, restricciones_temporales_activas
 
 from rest_framework import serializers
 
@@ -87,7 +87,7 @@ class GuardarDisponibilidadProfesionalSerializer(
                 "y hora de término."
             )
 
-        if fecha < timezone.localdate():
+        if restricciones_temporales_activas() and fecha < fecha_local_funcional():
             raise serializers.ValidationError(
                 {
                     "fecha": (

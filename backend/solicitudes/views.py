@@ -3,6 +3,8 @@
 from django.db import transaction
 from django.utils import timezone
 
+from config.reloj_demo import ahora_funcional, restricciones_temporales_activas
+
 from rest_framework import status
 from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
@@ -247,7 +249,7 @@ class MiDisponibilidadProfesionalView(
                     f"{bloque.hora_inicio} y "
                     f"{bloque.hora_fin}."
                 )[:255],
-                fecha_evento=timezone.now(),
+                fecha_evento=ahora_funcional(),
             )
 
         serializer = (
@@ -544,7 +546,7 @@ class DetalleDisponibilidadProfesionalView(
                     f"{bloque.hora_inicio} y "
                     f"{bloque.hora_fin}."
                 )[:255],
-                fecha_evento=timezone.now(),
+                fecha_evento=ahora_funcional(),
             )
 
         serializer = (
@@ -669,7 +671,7 @@ class DetalleDisponibilidadProfesionalView(
                     f"bloque {id_bloque} de "
                     f"disponibilidad."
                 )[:255],
-                fecha_evento=timezone.now(),
+                fecha_evento=ahora_funcional(),
             )
 
             bloque.delete()
@@ -770,7 +772,7 @@ class EnviarSolicitudServicioPublicaView(
                 ),
             )
 
-        ahora = timezone.now()
+        ahora = ahora_funcional()
 
         ahora_local = (
             timezone.localtime(
@@ -860,8 +862,8 @@ class EnviarSolicitudServicioPublicaView(
                 )
 
             if (
-                bloque.fecha
-                < ahora_local.date()
+                restricciones_temporales_activas()
+                and bloque.fecha < ahora_local.date()
             ):
                 return Response(
                     {
@@ -877,8 +879,8 @@ class EnviarSolicitudServicioPublicaView(
                 )
 
             if (
-                bloque.fecha
-                == ahora_local.date()
+                restricciones_temporales_activas()
+                and bloque.fecha == ahora_local.date()
                 and bloque.hora_inicio
                 <= ahora_local.time()
             ):

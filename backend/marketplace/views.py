@@ -1,8 +1,8 @@
 """Implementa catálogo, propuestas y administración del marketplace."""
 
 from django.db import transaction
-from django.db.models import Max, Q
-from django.utils import timezone
+from django.db.models import Exists, Max, OuterRef, Q
+from config.reloj_demo import ahora_funcional, fecha_local_funcional, hora_local_funcional, restricciones_temporales_activas
 from django.utils.dateparse import parse_date, parse_time
 from django.utils.decorators import method_decorator
 from django.views.decorators.csrf import csrf_protect
@@ -300,7 +300,7 @@ class MarketplaceServiciosPublicosView(
                         status.HTTP_400_BAD_REQUEST
                     ),
                 )
-            if fecha < timezone.localdate():
+            if restricciones_temporales_activas() and fecha < fecha_local_funcional():
                 return Response(
                     {
                         "fecha": [
@@ -359,10 +359,9 @@ class MarketplaceServiciosPublicosView(
                     ),
                 )
             if (
-                fecha
-                == timezone.localdate()
-                and hora_inicio
-                <= timezone.localtime().time()
+                restricciones_temporales_activas()
+                and fecha == fecha_local_funcional()
+                and hora_inicio <= hora_local_funcional().time()
             ):
                 return Response(
                     {
@@ -387,15 +386,9 @@ class MarketplaceServiciosPublicosView(
         )
         if filtrar_disponibilidad:
             from solicitudes.models import ReservaDisponibilidad
-            bloques = (
-                Disponibilidad.objects
-                .filter(
-                    estado="DISPONIBLE",
-                    fecha__gte=(
-                        timezone.localdate()
-                    ),
-                )
-            )
+            bloques = Disponibilidad.objects.filter(estado="DISPONIBLE")
+            if restricciones_temporales_activas():
+                bloques = bloques.filter(fecha__gte=fecha_local_funcional())
             bloques = bloques.exclude(
                 id_disponibilidad__in=(
                     ReservaDisponibilidad.objects
@@ -430,6 +423,12 @@ class MarketplaceServiciosPublicosView(
                     ids_profesionales
                 )
             )
+        bloques_visibles = ServicioMarketplaceSerializer.bloques_visibles().filter(
+            id_profesional_id=OuterRef("id_profesional_id")
+        )
+        servicios = servicios.annotate(
+            disponibilidad_publica=Exists(bloques_visibles)
+        )
         serializer = (
             ServicioMarketplaceSerializer(
                 servicios,
@@ -703,7 +702,7 @@ class MisServiciosProfesionalesView(
                 estado_publicacion="BORRADOR",
                 fecha_publicacion=None,
                 fecha_actualizacion=(
-                    timezone.now()
+                    ahora_funcional()
                 ),
             )
             for competencia in competencias:
@@ -1042,7 +1041,7 @@ class DetalleServicioProfesionalPropioView(
                         )
                     )
             servicio.fecha_actualizacion = (
-                timezone.now()
+                ahora_funcional()
             )
             campos_actualizados.append(
                 "fecha_actualizacion"
@@ -1188,7 +1187,7 @@ class EnviarServicioRevisionProfesionalView(
                 "EN_REVISION"
             )
             servicio.fecha_actualizacion = (
-                timezone.now()
+                ahora_funcional()
             )
             servicio.save(
                 update_fields=[
@@ -1544,7 +1543,7 @@ class VersionRevisadaProfesionalView(
                         status.HTTP_409_CONFLICT
                     ),
                 )
-            ahora = timezone.now()
+            ahora = ahora_funcional()
             servicio.nombre = (
                 datos_propuesta["nombre"]
             )
@@ -1795,7 +1794,7 @@ class PublicarServicioProfesionalView(
                         status.HTTP_409_CONFLICT
                     ),
                 )
-            ahora = timezone.now()
+            ahora = ahora_funcional()
             servicio.estado_publicacion = (
                 "PUBLICADO"
             )
@@ -2173,7 +2172,7 @@ class RevisarServicioAdministracionView(
                 accion_evento = (
                     "APROBAR_REVISION_SERVICIO"
                 )
-            ahora = timezone.now()
+            ahora = ahora_funcional()
             revision = (
                 RevisionServicio.objects
                 .create(

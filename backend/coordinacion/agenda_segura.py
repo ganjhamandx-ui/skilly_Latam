@@ -6,6 +6,8 @@ from datetime import datetime
 from django.db import transaction
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
+
+from config.reloj_demo import ahora_funcional, restricciones_temporales_activas
 from django.utils.decorators import method_decorator
 from django.views.decorators.csrf import csrf_protect
 from rest_framework import status
@@ -261,7 +263,7 @@ class GestionAgendaPrestacionSeguraAdministracionView(
                         "Debe revisarse antes de postergar."
                     )
 
-                ahora = timezone.now()
+                ahora = ahora_funcional()
                 reserva_actual.estado = "POSTERGADA"
                 reserva_actual.fecha_cambio = ahora
                 reserva_actual.motivo_cambio = motivo
@@ -388,7 +390,7 @@ class GestionAgendaPrestacionSeguraAdministracionView(
                         status.HTTP_400_BAD_REQUEST,
                     )
                 fecha_nueva = inicio_bloque(bloque)
-                if fecha_nueva <= timezone.now():
+                if restricciones_temporales_activas() and fecha_nueva <= ahora_funcional():
                     return conflicto("El nuevo horario está en el pasado.")
                 if ReservaDisponibilidad.objects.filter(
                     id_disponibilidad_id=id_nuevo,
@@ -409,7 +411,7 @@ class GestionAgendaPrestacionSeguraAdministracionView(
                         pk=prestacion.id_solicitud_id
                     ).values_list("modalidad", flat=True).first()
                 )
-                ahora = timezone.now()
+                ahora = ahora_funcional()
                 nueva_reserva = ReservaDisponibilidad.objects.create(
                     id_disponibilidad=bloque,
                     id_solicitud_id=prestacion.id_solicitud_id,
@@ -534,7 +536,7 @@ class GestionAgendaPrestacionSeguraAdministracionView(
             ).exclude(pk=reserva_actual.pk).exists():
                 return conflicto("El bloque anterior tiene otra reserva activa.")
             fecha_nueva = inicio_bloque(nuevo)
-            if fecha_nueva <= timezone.now():
+            if restricciones_temporales_activas() and fecha_nueva <= ahora_funcional():
                 return conflicto("El nuevo horario está en el pasado.")
             if reunion is not None and reunion.fecha_hora != inicio_bloque(anterior):
                 return conflicto(

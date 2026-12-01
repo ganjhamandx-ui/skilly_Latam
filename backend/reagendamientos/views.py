@@ -12,6 +12,8 @@ from types import SimpleNamespace
 from django.db import IntegrityError, transaction
 from django.http import HttpResponse
 from django.utils import timezone
+
+from config.reloj_demo import ahora_funcional, fecha_local_funcional, restricciones_temporales_activas
 from django.utils.decorators import method_decorator
 from django.views.decorators.csrf import csrf_protect
 from rest_framework import serializers, status
@@ -82,7 +84,7 @@ class BloqueNuevoSerializer(serializers.Serializer):
         candidato = SimpleNamespace(
             fecha=data["fecha"], hora_inicio=data["hora_inicio"]
         )
-        if comienzo(candidato) <= timezone.now():
+        if restricciones_temporales_activas() and comienzo(candidato) <= ahora_funcional():
             raise serializers.ValidationError("Todos los bloques deben ser futuros.")
         return data
 
@@ -174,7 +176,7 @@ def disponible(bloque, prestacion, original_id):
         and bloque.pk != original_id
         and bloque.estado == "DISPONIBLE"
         and bloque.hora_inicio < bloque.hora_fin
-        and comienzo(bloque) > timezone.now()
+        and (not restricciones_temporales_activas() or comienzo(bloque) > ahora_funcional())
         and not ReservaDisponibilidad.objects.filter(
             id_disponibilidad_id=bloque.pk, estado="ACTIVA"
         ).exists()
@@ -204,8 +206,10 @@ def opciones(prestacion, original_id):
     bloques = Disponibilidad.objects.filter(
         id_profesional_id=prestacion.id_profesional_id,
         estado="DISPONIBLE",
-        fecha__gte=timezone.localdate(),
-    ).order_by("fecha", "hora_inicio", "id_disponibilidad")[:250]
+    )
+    if restricciones_temporales_activas():
+        bloques = bloques.filter(fecha__gte=fecha_local_funcional())
+    bloques = bloques.order_by("fecha", "hora_inicio", "id_disponibilidad")[:250]
     return [horario(bloque) for bloque in bloques if disponible(bloque, prestacion, original_id)]
 
 
@@ -243,7 +247,11 @@ def inicio_vencido(prestacion, reserva=None):
     """
 
     reserva = reserva if reserva is not None else reserva_vigente(prestacion)
-    return reserva is not None and comienzo(reserva.id_disponibilidad) <= timezone.now()
+    return reserva is not None and horario_vencido(reserva.id_disponibilidad)
+
+
+def horario_vencido(bloque):
+    return bool(bloque and restricciones_temporales_activas() and comienzo(bloque) <= ahora_funcional())
 
 
 def acceso_solicitud(prestacion):
@@ -606,7 +614,7 @@ def serializar(obj, actor="ADMINISTRACION", mostrar_eventos=True):
         ),
         "fecha_creacion": obj.fecha_creacion.isoformat(),
         "fecha_actualizacion": obj.fecha_actualizacion.isoformat(),
-        "plazo_vencido": bool(original and comienzo(original) <= timezone.now()),
+        "plazo_vencido": horario_vencido(original),
     }
     if actor in {"ADMINISTRACION", "PROFESIONAL"}:
         datos["evidencia_disponible"] = bool(obj.evidencia_sha256)
@@ -763,7 +771,7 @@ class OrganizacionReagendamientoView(APIView):
                         profesional_confirmo_bloque=False,
                         politica_version=POLITICA_VERSION,
                         politica_actor="ORGANIZACION",
-                        politica_aceptada_en=timezone.now(),
+                        politica_aceptada_en=ahora_funcional(),
                     )
                     evento(obj, "ORGANIZACION", "SOLICITAR", motivo)
                     return Response({
@@ -934,10 +942,8 @@ class AdministracionReagendamientoView(APIView):
 
             if accion in {"CERRAR_SIN_ACUERDO", "CERRAR_VENCIDA"}:
                 original = Disponibilidad.objects.filter(pk=obj.bloque_original_id).first()
-                if accion == "CERRAR_VENCIDA" and (
-                    original is None or comienzo(original) > timezone.now()
-                ):
-                    return error("El horario original todavía no ha comenzado.")
+                if accion == "CERRAR_VENCIDA" and not horario_vencido(original):
+                    return error("La solicitud no está vencida según la política temporal vigente.")
                 motivo = texto_motivo(request.data.get("motivo"))
                 if accion == "CERRAR_SIN_ACUERDO" and not 10 <= len(motivo) <= 500:
                     return error("Indica el motivo de cierre (10 a 500 caracteres).", 400)
@@ -1191,7 +1197,7 @@ class ProfesionalReagendamientoView(APIView):
                         requiere_confirmacion_organizacion=True,
                         politica_version=POLITICA_VERSION,
                         politica_actor="PROFESIONAL",
-                        politica_aceptada_en=timezone.now(),
+                        politica_aceptada_en=ahora_funcional(),
                         **evidencia,
                     )
                     bloques = registrar_alternativas(

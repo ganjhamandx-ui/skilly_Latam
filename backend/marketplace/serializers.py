@@ -3,7 +3,7 @@
 import json
 import re
 
-from django.utils import timezone
+from config.reloj_demo import hora_local_funcional, restricciones_temporales_activas
 
 from rest_framework import serializers
 
@@ -1017,38 +1017,28 @@ class ServicioMarketplaceSerializer(
             bool: Si existe un bloque DISPONIBLE desde hoy cuyo término aún no pasó.
             Puede incluir un bloque ya iniciado; el alta de solicitud revalida el inicio.
         """
-        from solicitudes.models import (
-            Disponibilidad,
-            ReservaDisponibilidad,
+        if hasattr(servicio, "disponibilidad_publica"):
+            return servicio.disponibilidad_publica
+        return self.bloques_visibles().filter(
+            id_profesional_id=servicio.id_profesional_id,
+        ).exists()
+
+    @staticmethod
+    def bloques_visibles():
+        """Devuelve los bloques visibles para el catálogo y el detalle públicos."""
+        from solicitudes.models import Disponibilidad, ReservaDisponibilidad
+
+        bloques = Disponibilidad.objects.filter(estado="DISPONIBLE").exclude(
+            id_disponibilidad__in=ReservaDisponibilidad.objects.filter(
+                estado__in=["PENDIENTE_PAGO", "ACTIVA"]
+            ).values_list("id_disponibilidad_id", flat=True)
         )
-
-        ahora = timezone.localtime()
-        fecha_actual = ahora.date()
-        hora_actual = ahora.time()
-
-        return (
-            Disponibilidad.objects
-            .filter(
-                id_profesional=(
-                    servicio.id_profesional
-                ),
-                estado="DISPONIBLE",
-                fecha__gte=fecha_actual,
+        if restricciones_temporales_activas():
+            ahora = hora_local_funcional()
+            bloques = bloques.filter(fecha__gte=ahora.date()).exclude(
+                fecha=ahora.date(), hora_fin__lte=ahora.time()
             )
-            .exclude(
-                fecha=fecha_actual,
-                hora_fin__lte=hora_actual,
-            )
-
-            .exclude(
-                id_disponibilidad__in=(
-                    ReservaDisponibilidad.objects
-                    .filter(estado__in=["PENDIENTE_PAGO", "ACTIVA"])
-                    .values_list("id_disponibilidad_id", flat=True)
-                )
-            )
-            .exists()
-        )
+        return bloques
 
     def get_categoria(
         self,
@@ -1137,50 +1127,13 @@ class ServicioMarketplaceSerializer(
             y bloques de hoy terminados, pero no los que comenzaron y aún no terminan.
             La disponibilidad definitiva se comprueba al enviar la solicitud.
         """
-        from solicitudes.models import (
-            Disponibilidad,
-            ReservaDisponibilidad,
-        )
-
-        ahora = timezone.localtime()
-        fecha_actual = ahora.date()
-        hora_actual = ahora.time()
-
-        bloques = (
-            Disponibilidad.objects
-            .filter(
-                id_profesional=(
-                    servicio.id_profesional
-                ),
-                estado="DISPONIBLE",
-                fecha__gte=fecha_actual,
-            )
-
-            .exclude(
-                id_disponibilidad__in=(
-                    ReservaDisponibilidad.objects
-                    .filter(estado__in=["PENDIENTE_PAGO", "ACTIVA"])
-                    .values_list("id_disponibilidad_id", flat=True)
-                )
-            )
-            .order_by(
-                "fecha",
-                "hora_inicio",
-                "id_disponibilidad",
-            )
-        )
+        bloques = ServicioMarketplaceSerializer.bloques_visibles().filter(
+            id_profesional_id=servicio.id_profesional_id,
+        ).order_by("fecha", "hora_inicio", "id_disponibilidad")
 
         resultado = []
 
         for bloque in bloques:
-            if (
-                bloque.fecha
-                == fecha_actual
-                and bloque.hora_fin
-                <= hora_actual
-            ):
-                continue
-
             resultado.append(
                 {
                     "id_disponibilidad": (

@@ -8,6 +8,7 @@ from django.core.exceptions import ImproperlyConfigured
 from dotenv import load_dotenv
 
 from .origenes import normalizar_origen_frontend, ORIGEN_FRONTEND_POR_DEFECTO
+from .reloj_demo import verificar_entorno
 from .cache_acceso import configurar_cache_acceso
 
 
@@ -92,6 +93,7 @@ INSTALLED_APPS = [
 
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
+    "config.reloj_demo.reloj_demo_middleware",
     "corsheaders.middleware.CorsMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.common.CommonMiddleware",
@@ -228,6 +230,11 @@ except ValueError:
     raise ImproperlyConfigured(
         "FRONTEND_ORIGIN debe ser un origen HTTP(S), sin credenciales ni ruta."
     ) from None
+
+
+SKILLY_DEMO_MODE = obtener_booleano("SKILLY_DEMO_MODE")
+if SKILLY_DEMO_MODE:
+    verificar_entorno(DEBUG, ALLOWED_HOSTS, FRONTEND_ORIGIN)
 
 
 RECUPERACION_MINUTOS = int(
