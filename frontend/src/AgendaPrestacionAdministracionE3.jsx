@@ -1,5 +1,6 @@
 import { mensajeApi as textoError, mensajeExcepcion } from './mensajesApi.mjs'
 import { useEffect, useState } from 'react'
+import { useModoDemostracion } from './relojDemo.mjs'
 import { ACCIONES, accionesDisponibles, bloquesElegibles, validarCambioAgenda } from './politicasAgendaPrestacionE3.mjs'
 import './AgendaPrestacionAdministracionE3.css'
 
@@ -26,6 +27,7 @@ function fechaBloque(b) {
  * @returns {import('react').ReactElement|null} Panel si el estado inicial admite acciones.
  */
 export default function AgendaPrestacionAdministracionE3({ idPrestacion, estadoPrestacion, onActualizado }) {
+  const modoDemostracion = useModoDemostracion()
   const [abierto, setAbierto] = useState(false)
   const [datos, setDatos] = useState(null)
   const [revision, setRevision] = useState(0)
@@ -73,7 +75,7 @@ export default function AgendaPrestacionAdministracionE3({ idPrestacion, estadoP
 
   const estado = datos?.prestacion?.estado ?? estadoPrestacion
   const opciones = accionesDisponibles(estado)
-  const bloques = bloquesElegibles(datos?.bloques_profesional)
+  const bloques = bloquesElegibles(datos?.bloques_profesional, undefined, modoDemostracion)
   const reservaActiva = (datos?.reservas ?? []).find((reserva) => reserva.estado === 'ACTIVA')
 
   /**
@@ -85,7 +87,7 @@ export default function AgendaPrestacionAdministracionE3({ idPrestacion, estadoP
   async function ejecutar(evento) {
     evento.preventDefault()
     if (guardando || cargando || !datos) return
-    const problema = validarCambioAgenda({ estado, accion, motivo, bloqueId, bloques: datos.bloques_profesional })
+    const problema = validarCambioAgenda({ estado, accion, motivo, bloqueId, bloques: datos.bloques_profesional, modoDemostracion })
     if (problema) { setError(problema); return }
     const explicacion = accion === 'CANCELAR'
       ? `Vas a CANCELAR DEFINITIVAMENTE la prestación #${idPrestacion}. Esta decisión no devuelve dinero automáticamente. ¿Confirmas?`
@@ -147,7 +149,7 @@ export default function AgendaPrestacionAdministracionE3({ idPrestacion, estadoP
               <div className="sk-agenda-e3-resumen">
                 <span><small>Prestación</small><strong>{estado}</strong></span>
                 <span><small>Reserva activa</small><strong>{reservaActiva ? `#${reservaActiva.id_reserva}` : 'No registrada'}</strong></span>
-                <span><small>Horarios futuros libres</small><strong>{bloques.length}</strong></span>
+                <span><small>{modoDemostracion ? 'Horarios libres' : 'Horarios futuros libres'}</small><strong>{bloques.length}</strong></span>
               </div>
               {opciones.length === 0 ? (
                 <p className="adm-nota">Esta prestación no admite modificaciones de agenda.</p>
@@ -164,7 +166,7 @@ export default function AgendaPrestacionAdministracionE3({ idPrestacion, estadoP
                     <label>
                       Nuevo horario del profesional
                       <select value={bloqueId} required disabled={guardando} onChange={(e) => setBloqueId(e.target.value)}>
-                        <option value="">Selecciona un bloque futuro</option>
+                        <option value="">{modoDemostracion ? 'Selecciona un bloque disponible' : 'Selecciona un bloque futuro'}</option>
                         {bloques.map((bloque) => (
                           <option key={bloque.id_disponibilidad} value={bloque.id_disponibilidad}>
                             {fechaBloque(bloque)}

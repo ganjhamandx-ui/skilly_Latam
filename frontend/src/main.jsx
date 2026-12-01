@@ -4,6 +4,7 @@ import { createRoot } from 'react-dom/client'
 import CargaPantalla from './CargaPantalla.jsx'
 import PantallaActual from './PantallaActual.jsx'
 import SaltarContenido from './SaltarContenido.jsx'
+import ModoDemostracion from './RelojDemo.jsx'
 
 import './index.css'
 
@@ -11,8 +12,10 @@ import './index.css'
 createRoot(document.getElementById('root')).render(
   <StrictMode>
     <SaltarContenido />
-    <CargaPantalla>
-      <PantallaActual />
-    </CargaPantalla>
+    <ModoDemostracion>
+      <CargaPantalla>
+        <PantallaActual />
+      </CargaPantalla>
+    </ModoDemostracion>
   </StrictMode>,
 )

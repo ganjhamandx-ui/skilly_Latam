@@ -27,3 +27,14 @@ test('motivo obligatorio con límites de 20 a 500 caracteres', () => {
   assert.ok(validarCambioAgenda({ estado: 'CONTRATADA', accion: 'CANCELAR', motivo: 'x'.repeat(501), bloques: [] }))
   assert.equal(validarCambioAgenda({ estado: 'CONTRATADA', accion: 'CANCELAR', motivo, bloques: [] }), '')
 })
+
+test('ES4 permite un bloque pasado, pero conserva disponibilidad y reserva', () => {
+  const pasado = { ...futuro, fecha: '2020-01-01' }
+  const reservado = { ...pasado, id_disponibilidad: 13, tiene_reserva_activa: true }
+  const ocupado = { ...pasado, id_disponibilidad: 14, estado: 'RESERVADA' }
+  const inválido = { ...pasado, id_disponibilidad: 15, fecha: 'errónea' }
+  assert.deepEqual(bloquesElegibles([pasado, reservado, ocupado, inválido], undefined, true), [pasado])
+  assert.equal(validarCambioAgenda({
+    estado: 'CONTRATADA', accion: 'REAGENDAR', motivo, bloqueId: '12', bloques: [pasado], modoDemostracion: true,
+  }), '')
+})

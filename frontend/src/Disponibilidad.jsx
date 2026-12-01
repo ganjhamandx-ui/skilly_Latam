@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import useCargaAsincrona from './useCargaAsincrona.js'
 import { enfocarContenido } from './navegarContenido.mjs'
 import MarcaSkilly from './MarcaSkilly.jsx'
+import { useModoDemostracion } from './relojDemo.mjs'
 import './Disponibilidad.css'
 
 const API = '/api/solicitudes/mi-disponibilidad/'
@@ -100,6 +101,7 @@ function tieneReservaVigente(bloque) {
  * @returns {import('react').ReactElement} Agenda editable y controles de sesión.
  */
 function Disponibilidad() {
+  const modoDemostracion = useModoDemostracion()
   const [bloques, setBloques] = useState([])
   const [formulario, setFormulario] = useState(vacio)
   const [editando, setEditando] = useState(null)
@@ -259,7 +261,7 @@ function Disponibilidad() {
       String(hoy.getDate()).padStart(2, '0'),
     ].join('-')
 
-    if (formulario.fecha < fechaLocal) {
+    if (!modoDemostracion && formulario.fecha < fechaLocal) {
       setError('No puedes publicar bloques en fechas pasadas.')
       return
     }

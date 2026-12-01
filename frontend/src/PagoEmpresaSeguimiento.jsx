@@ -1,6 +1,7 @@
 import { mensajeApi as obtenerMensaje, mensajeExcepcion, resultadoIncierto } from './mensajesApi.mjs'
 
 import { useEffect, useState } from 'react'
+import { useModoDemostracion } from './relojDemo.mjs'
 import AvisoPoliticaCancelacionE3 from './AvisoPoliticaCancelacionE3.jsx'
 import { mostrarAvisoPolitica, mostrarBloquePolitica, claveAvisoPolitica } from './avisoPoliticaCancelacionE3.mjs'
 import CuentaReceptoraOrganizacion from './CuentaReceptoraOrganizacion.jsx'
@@ -143,7 +144,9 @@ function PagoEmpresa({ referencia, prestacion }) {
 
 
   const [comprobante, setComprobante] = useState(null)
-  const [metodoElegido, setMetodoElegido] = useState('TRANSFERENCIA')
+  const modoDemostracion = useModoDemostracion()
+  const [metodoSeleccionado, setMetodoElegido] = useState('TRANSFERENCIA')
+  const metodoElegido = modoDemostracion ? 'TRANSFERENCIA' : metodoSeleccionado
   const [referenciaTransaccion, setReferenciaTransaccion] =
     useState('')
   const [consultaCuenta, setConsultaCuenta] = useState(null)
@@ -365,6 +368,7 @@ function PagoEmpresa({ referencia, prestacion }) {
    * @returns {Promise<void>} Preparación del formulario de redirección o presentación del error.
    */
   async function iniciarWebpay() {
+    if (modoDemostracion) return
     if (guardando || cargando || !referencia) return
     if (!politica?.aceptada) { setError('Debes aceptar la política de cancelación antes de iniciar Webpay.'); return }
     setGuardando(true); setError(''); setAviso('')
@@ -537,7 +541,7 @@ function PagoEmpresa({ referencia, prestacion }) {
 
       <h2>Estado del pago</h2>
 
-      <p>Consulta el estado del pago. Puedes transferir a SKILLY o pagar con Webpay Plus en ambiente académico de pruebas.</p>
+      <p>{modoDemostracion ? 'Demostración académica. Registra únicamente un comprobante ficticio. No transfieras dinero.' : 'Consulta el estado del pago. Puedes transferir a SKILLY o pagar con Webpay Plus en ambiente académico de pruebas.'}</p>
 
       <button
         type="button"
@@ -650,8 +654,8 @@ function PagoEmpresa({ referencia, prestacion }) {
           <strong>Seleccionar medio de pago</strong>
           <label><input type="radio" name="metodo-e3" checked={metodoElegido === 'TRANSFERENCIA'}
             onChange={() => elegirMetodo('TRANSFERENCIA')} /> Transferencia bancaria a SKILLY</label>
-          <label><input type="radio" name="metodo-e3" checked={metodoElegido === 'WEBPAY_PLUS'}
-            onChange={() => elegirMetodo('WEBPAY_PLUS')} /> Webpay Plus (solo pruebas, sin dinero real)</label>
+          {!modoDemostracion && <label><input type="radio" name="metodo-e3" checked={metodoElegido === 'WEBPAY_PLUS'}
+            onChange={() => elegirMetodo('WEBPAY_PLUS')} /> Webpay Plus (solo pruebas, sin dinero real)</label>}
         </div>
       )}
       {!cargando && habilitarFormulario && metodoElegido === 'WEBPAY_PLUS' && (
@@ -663,7 +667,7 @@ function PagoEmpresa({ referencia, prestacion }) {
           </button>
         </div>
       )}
-      {!cargando && pago && ['WEBPAY_RECHAZADO','WEBPAY_ANULADO'].includes(pago.estado_pago) && (
+      {!modoDemostracion && !cargando && pago && ['WEBPAY_RECHAZADO','WEBPAY_ANULADO'].includes(pago.estado_pago) && (
         <div className="sg-nota" style={{ display: 'grid', gap: 10, marginTop: 15 }}>
           <p>La operación Webpay anterior no fue autorizada o se canceló. Puedes iniciar otra prueba.</p>
           <button type="button" style={estiloBoton} disabled={guardando || (!politica?.aceptada && !politica?.contrato_previo)} onClick={iniciarWebpay}>

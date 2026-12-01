@@ -140,3 +140,10 @@ main,
   background: var(--sk-primario-suave);
   color: var(--sk-primario-hover);
 }
+.demo-clock {
+  padding: 0.5rem 1rem;
+  background: #ebe5f7;
+  color: #272140;
+  text-align: center;
+  font-size: 0.875rem;
+}

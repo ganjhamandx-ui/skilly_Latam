@@ -2,6 +2,7 @@ import VentanaSkilly from './VentanaSkilly.jsx'
 import { mensajeExcepcion } from './mensajesApi.mjs'
 // Interfaz compartida del flujo bilateral para organización, profesional y administración.
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { useModoDemostracion } from './relojDemo.mjs'
 import useCargaAsincrona from './useCargaAsincrona.js'
 import { solicitudReagendamiento as solicitudHttp } from './reagendamientosApi.mjs'
 import {
@@ -78,6 +79,7 @@ function alternativasVacias() {
  */
 function EditorAlternativas({ disponibles = [], valor, onChange, disabled = false }) {
   const actual = valor || alternativasVacias()
+  const modoDemostracion = useModoDemostracion()
   /**
    * Actualiza la selección de bloques publicados sin repetir identificadores.
    * @param {number|string} id Identificador del bloque.
@@ -112,7 +114,7 @@ function EditorAlternativas({ disponibles = [], valor, onChange, disabled = fals
         <span>{mostrarHorario(bloque)}</span>
       </label>)}
     </div>}
-    <p>Puedes agregar bloques nuevos. Deben ser futuros y no superponerse con otra disponibilidad.</p>
+    <p>{modoDemostracion ? 'Puedes agregar bloques nuevos sin superponerlos con otra disponibilidad.' : 'Puedes agregar bloques nuevos. Deben ser futuros y no superponerse con otra disponibilidad.'}</p>
     {actual.nuevas.map((bloque, indice) => <div className="rea-bloque-nuevo" key={`nuevo-${indice}`}>
       <label>Fecha
         <input type="date" value={bloque.fecha}
