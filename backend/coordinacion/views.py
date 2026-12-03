@@ -1,5 +1,6 @@
 """Implementa operaciones administrativas de coordinación y agenda segura."""
 
+from django.db.models import Exists, OuterRef, Prefetch, Subquery
 from datetime import datetime
 
 from django.db import transaction
@@ -28,6 +29,8 @@ from solicitudes.models import (
 )
 
 from .control_responsable import requiere_responsable_solicitud
+from .gestion_precontractual import gestion_precontractual
+from .historial_marketplace import historial_marketplace
 from .vigencia_asignacion import asignaciones_vigentes
 
 from .models import (
@@ -63,22 +66,29 @@ class SolicitudesEmpresarialesAdministracionView(APIView):
     ]
 
     def get(self, request):
-        """Consulta la bandeja completa de solicitudes, sin paginación.
-
-        Args:
-            request (Request): Sesión administrativa; no se aplican filtros de consulta.
-
-        Returns:
-            Response: HTTP 200 con ``solicitudes`` por fecha e id descendentes,
-            incluidas organización y contacto; la colección puede estar vacía.
-        """
+        """Separa la intermediación histórica y las derivaciones directas persistidas."""
+        canal = request.query_params.get("canal", "intermediacion")
+        if canal not in ("marketplace", "intermediacion"):
+            return Response({"mensaje": "Canal de solicitudes desconocido."}, status=400)
+        directa = SolicitudProfesional.objects.filter(id_solicitud_id=OuterRef("pk"), tipo_asociacion="DIRECTA")
         solicitudes = (
             SolicitudServicio.objects
+            .alias(es_directa=Exists(directa))
+            .filter(es_directa=canal == "marketplace")
+            .annotate(ultima_coordinacion=Subquery(CoordinacionSolicitud.objects.filter(id_solicitud_id=OuterRef("pk"))
+                      .order_by("-fecha_registro", "-id_coordinacion").values("estado_resultante")[:1]))
             .select_related(
                 "id_empresa",
                 "id_contacto",
                 "id_servicio",
+                "prestacionservicio",
             )
+            .prefetch_related(Prefetch(
+                "asignacionsolicitud_set",
+                queryset=AsignacionSolicitud.objects.filter(estado="ACTIVA", fecha_fin__isnull=True)
+                    .select_related("id_usuario_skilly").order_by("-fecha_asignacion", "-id_asignacion"),
+                to_attr="responsables_vigentes",
+            ))
             .order_by(
                 "-fecha_solicitud",
                 "-id_solicitud",
@@ -129,6 +139,7 @@ class DetalleSolicitudEmpresarialAdministracionView(
                 "id_empresa",
                 "id_contacto",
                 "id_servicio",
+                "prestacionservicio",
             ),
             id_solicitud=id_solicitud,
         )
@@ -443,7 +454,8 @@ class CoordinacionSolicitudAdministracionView(APIView):
             SolicitudServicio.objects.select_related(
                 "id_empresa",
                 "id_contacto",
-                "id_servicio",
+                "id_servicio__id_profesional",
+                "prestacionservicio",
             ),
             id_solicitud=id_solicitud,
         )
@@ -564,6 +576,13 @@ class CoordinacionSolicitudAdministracionView(APIView):
         return Response(
             {
                 "solicitud": solicitud_serializer.data,
+                "gestion_precontractual": gestion_precontractual(solicitud, list(asociaciones), reservas, prestacion),
+                "historial_marketplace": historial_marketplace(solicitud, asociaciones, coordinaciones, prestacion)
+                if any(a.tipo_asociacion == "DIRECTA" for a in asociaciones) else None,
+                "profesional_titular": (
+                    str(solicitud.id_servicio.id_profesional.nombres) + " " + str(solicitud.id_servicio.id_profesional.apellidos)
+                    if solicitud.id_servicio_id else None
+                ),
                 "asociaciones": asociaciones_serializer.data,
                 "historial_coordinacion": (
                     coordinaciones_serializer.data
@@ -614,6 +633,7 @@ class CoordinacionSolicitudAdministracionView(APIView):
         entrada_serializer = (
             ComunicarCondicionesPrestacionSerializer(
                 data={
+                    "hitos": request.data.get("hitos", []),
                     "condiciones_comunicadas": (
                         request.data.get(
                             "condiciones_comunicadas"
@@ -677,11 +697,20 @@ class CoordinacionSolicitudAdministracionView(APIView):
                     status=status.HTTP_409_CONFLICT,
                 )
 
+            from seguimiento.aceptacion_politica_e3 import AceptacionPoliticaCancelacion
+            if AceptacionPoliticaCancelacion.objects.filter(id_prestacion=prestacion).exists():
+                return Response({"mensaje": "Las condiciones ya fueron aceptadas."}, status=409)
+            hitos = entrada_serializer.validated_data.get("hitos", [])
+            prestacion.hitos_contrato = hitos or None
+            if hitos:
+                condiciones += "\n" + "\n".join(
+                    f"Hito {i}: {h['nombre']} · {h['porcentaje']} % · Entregable: {h['entregable']} · Criterio: {h['criterio']}"
+                    for i, h in enumerate(hitos, 1))
             prestacion.condiciones_comunicadas = condiciones
 
             prestacion.save(
                 update_fields=[
-                    "condiciones_comunicadas",
+                    "condiciones_comunicadas", "hitos_contrato",
                 ]
             )
 
@@ -1692,10 +1721,18 @@ class MisOportunidadesProfesionalView(APIView):
             .select_related(
                 "id_solicitud__id_empresa",
                 "id_solicitud__id_servicio",
-                "id_profesional",
+                "id_solicitud__prestacionservicio",
             )
             .filter(
                 id_profesional=profesional
+            )
+            .prefetch_related(
+                Prefetch("id_solicitud__reservadisponibilidad_set",
+                         queryset=ReservaDisponibilidad.objects.select_related("id_disponibilidad").order_by("id_reserva"),
+                         to_attr="reservas_oportunidad"),
+                Prefetch("id_solicitud__coordinacionsolicitud_set",
+                         queryset=CoordinacionSolicitud.objects.order_by("-fecha_registro", "-id_coordinacion"),
+                         to_attr="gestiones_oportunidad"),
             )
             .order_by(
                 "-fecha_asociacion",

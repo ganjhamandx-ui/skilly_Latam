@@ -1,3 +1,4 @@
+import { accionContrato } from './accionContrato.mjs'
 import { mensajeApi as mensajeDeApi, mensajeExcepcion } from './mensajesApi.mjs'
 import { enfocarContenido } from './navegarContenido.mjs'
 import MarcaSkilly from './MarcaSkilly.jsx'
@@ -707,6 +708,16 @@ function Seguimiento() {
               </span>
             </div>
 
+            {solicitud.comunicacion && <section><h3>Comunicación oficial de SKILLY</h3>
+              <p>{solicitud.comunicacion.texto}</p><p>{formatoFecha(solicitud.comunicacion.fecha)}</p>
+              <a href={`/?relacionado=${servicio?.id_servicio}#marketplace`}>Consultar servicios relacionados disponibles</a></section>}
+            {solicitud.permite_retiro && <button type="button" onClick={async e => {
+              if (!window.confirm('¿Retirar esta solicitud antes de contratar, sin cargos?')) return
+              try {
+                await accionContrato(`/api/coordinacion/empresa/${encodeURIComponent(referenciaConsultada)}/retiro/`, {})
+                await consultar(e)
+              } catch (fallo) { setError(fallo.message) }
+            }}>Retirar solicitud sin cargos</button>}
             <div className="sg-grilla">
               <div>
                 <span>Referencia</span>

@@ -2,7 +2,7 @@
 
 from .control_responsable import requiere_responsable_solicitud
 from django.db import transaction
-from django.utils import timezone
+from config.reloj_demo import ahora_funcional
 
 from rest_framework import status
 from rest_framework.response import Response
@@ -198,7 +198,7 @@ class CrearAsociacionSolicitudProfesionalView(APIView):
                     id_profesional_id=id_profesional,
                     tipo_asociacion="PROPUESTO",
                     estado="PENDIENTE",
-                    fecha_asociacion=timezone.now(),
+                    fecha_asociacion=ahora_funcional(),
                 )
             )
 

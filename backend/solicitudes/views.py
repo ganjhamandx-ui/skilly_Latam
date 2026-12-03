@@ -747,31 +747,6 @@ class EnviarSolicitudServicioPublicaView(
             "id_disponibilidad"
         )
 
-        servicio = (
-            Servicio.objects
-            .select_related(
-                "id_profesional"
-            )
-            .filter(
-                id_servicio=id_servicio,
-                estado_publicacion="PUBLICADO",
-            )
-            .first()
-        )
-
-        if servicio is None:
-            return Response(
-                {
-                    "mensaje": (
-                        "El servicio no existe o no "
-                        "se encuentra publicado."
-                    )
-                },
-                status=(
-                    status.HTTP_404_NOT_FOUND
-                ),
-            )
-
         ahora = ahora_funcional()
 
         ahora_local = (
@@ -781,6 +756,31 @@ class EnviarSolicitudServicioPublicaView(
         )
 
         with transaction.atomic():
+            servicio = (
+                Servicio.objects
+                .select_for_update(of=("self",)).select_related(
+                    "id_profesional"
+                )
+                .filter(
+                    id_servicio=id_servicio,
+                    estado_publicacion="PUBLICADO",
+                )
+                .first()
+            )
+
+            if servicio is None:
+                return Response(
+                    {
+                        "mensaje": (
+                            "El servicio no existe o no "
+                            "se encuentra publicado."
+                        )
+                    },
+                    status=(
+                        status.HTTP_404_NOT_FOUND
+                    ),
+                )
+
             bloque = (
                 Disponibilidad.objects
                 .select_for_update()
@@ -1019,10 +1019,16 @@ class EnviarSolicitudServicioPublicaView(
                     urgencia=datos.get(
                         "urgencia"
                     ),
-                    estado="RECIBIDA",
+                    estado="PENDIENTE_PROFESIONAL",
                     fecha_solicitud=ahora,
                     fecha_actualizacion=ahora,
                 )
+            )
+
+            from coordinacion.models import SolicitudProfesional
+            SolicitudProfesional.objects.create(
+                id_solicitud=solicitud, id_profesional_id=servicio.id_profesional_id,
+                tipo_asociacion='DIRECTA', estado='PENDIENTE', fecha_asociacion=ahora,
             )
 
             relaciones_competencias = (
@@ -1125,10 +1131,8 @@ class EnviarSolicitudServicioPublicaView(
             {
                 "mensaje": (
                     "Solicitud enviada correctamente "
-                    "a Skilly. El horario seleccionado "
-                    "quedó asociado a la solicitud y "
-                    "será reservado una vez confirmado "
-                    "el pago."
+                    "al profesional titular. El horario queda apartado "
+                    "provisionalmente mientras se gestiona la solicitud."
                 ),
                 "solicitud": serializer.data,
                 "id_reserva": (

@@ -548,6 +548,7 @@ class SeguimientoSolicitudServicioSerializer(
                 servicio.id_servicio
             ),
             "nombre": servicio.nombre,
+            "precio_contratacion": solicitud.referencia_presupuesto or servicio.referencia_precio,
         }
 
     def get_reserva(

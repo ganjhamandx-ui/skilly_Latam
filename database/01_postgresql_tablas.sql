@@ -204,6 +204,7 @@ CREATE TABLE IF NOT EXISTS solicitud_competencia (
 CREATE TABLE IF NOT EXISTS solicitud_profesional (
     id_solicitud BIGINT NOT NULL,
     id_profesional BIGINT NOT NULL,
+    decision_directa JSONB,
     tipo_asociacion VARCHAR(30),
     estado VARCHAR(30) NOT NULL,
     fecha_asociacion TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
@@ -244,6 +245,7 @@ CREATE TABLE IF NOT EXISTS prestacion_servicio (
     id_prestacion BIGSERIAL,
     id_solicitud BIGINT NOT NULL,
     id_profesional BIGINT NOT NULL,
+    hitos_contrato JSONB,
     condiciones_comunicadas TEXT,
     estado VARCHAR(30) NOT NULL,
     fecha_confirmacion TIMESTAMPTZ,

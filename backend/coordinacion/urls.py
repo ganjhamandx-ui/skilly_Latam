@@ -33,7 +33,12 @@ from .crear_asociacion import CrearAsociacionSolicitudProfesionalView
 
 from .crear_asociacion import ProponerAsociacionSolicitudProfesionalView
 
+from .decisiones import DecisionProfesional, ComunicarRechazo, RetirarSolicitud
+
 urlpatterns = [
+    path("mis-oportunidades/<int:id_solicitud>/decision/", DecisionProfesional.as_view(), name="decidir_oportunidad"),
+    path("administracion/solicitudes/<int:id_solicitud>/comunicar-rechazo/", ComunicarRechazo.as_view(), name="comunicar_rechazo"),
+    path("empresa/<str:referencia>/retiro/", RetirarSolicitud.as_view(), name="retirar_solicitud"),
     path(
         (
             "administracion/solicitudes/"

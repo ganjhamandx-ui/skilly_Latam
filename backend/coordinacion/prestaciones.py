@@ -2,7 +2,8 @@
 
 from .control_responsable import requiere_responsable_solicitud
 from django.db import transaction
-from django.utils import timezone
+from .gestion_precontractual import consultar_gestion
+from config.reloj_demo import ahora_funcional
 
 from rest_framework import status
 from rest_framework.response import Response
@@ -55,7 +56,7 @@ class PrepararPrestacionServicioAdministracionView(APIView):
             PrestacionServicio.DoesNotExist: Si desaparece el registro antes
                 de recargarlo para serializar la respuesta.
         """
-        ahora = timezone.now()
+        ahora = ahora_funcional()
 
         with transaction.atomic():
             solicitud = (
@@ -130,6 +131,8 @@ class PrepararPrestacionServicioAdministracionView(APIView):
                 creada = False
 
             else:
+                if consultar_gestion(solicitud) != "PREPARAR":
+                    return Response({"mensaje": "La etapa o la decisión del titular no permiten preparar la prestación."}, status=409)
                 prestacion = (
                     PrestacionServicio.objects.create(
                         id_solicitud=solicitud,

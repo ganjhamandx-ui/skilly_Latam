@@ -2,6 +2,7 @@
 
 from .control_responsable import requiere_responsable_solicitud
 from django.db import transaction
+from .gestion_precontractual import consultar_gestion
 from django.shortcuts import get_object_or_404
 
 from rest_framework import status
@@ -45,21 +46,7 @@ class ConfirmarAsociacionSolicitudProfesionalView(
         id_solicitud,
         id_profesional,
     ):
-        """Confirma la asociación existente y registra el acto administrativo.
-
-        Args:
-            request (Request): Sesión administrativa responsable con CSRF válido.
-            id_solicitud (int): Solicitud protegida por el control de responsable.
-            id_profesional (int): Profesional de la asociación que se bloqueará.
-
-        Returns:
-            Response: HTTP 200 con asociación ACEPTADO, incluso si ya tenía ese
-            estado; HTTP 404 si falta la asociación. Cada llamada admitida registra
-            trazabilidad. No crea prestaciones ni acepta en nombre de una sesión profesional.
-
-        Raises:
-            Http404: Si la solicitud no existe al recuperarla.
-        """
+        """Confirma una propuesta histórica del titular bajo control del responsable."""
         solicitud = get_object_or_404(
             SolicitudServicio,
             id_solicitud=id_solicitud,
@@ -87,6 +74,18 @@ class ConfirmarAsociacionSolicitudProfesionalView(
                     },
                     status=status.HTTP_404_NOT_FOUND,
                 )
+
+            if asociacion.tipo_asociacion == "DIRECTA":
+                return Response({"mensaje": "La decisión corresponde al profesional titular."}, status=409)
+
+            if (asociacion.tipo_asociacion == "PROPUESTO" and asociacion.estado == "ACEPTADO"
+                    and solicitud.estado == "RECIBIDA" and solicitud.id_servicio_id
+                    and solicitud.id_servicio.id_profesional_id == id_profesional):
+                return Response({"mensaje": "La asociación histórica ya estaba confirmada.",
+                                 "asociacion": AsociacionSolicitudProfesionalSerializer(asociacion).data})
+
+            if consultar_gestion(solicitud) != "CONFIRMAR":
+                return Response({"mensaje": "No hay una propuesta histórica pendiente del titular."}, status=409)
 
             if asociacion.estado != "ACEPTADO":
                 asociacion.estado = "ACEPTADO"

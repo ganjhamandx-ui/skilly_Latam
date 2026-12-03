@@ -213,7 +213,7 @@ def rut_sintetico(semilla):
         numero += 1
 
 
-def contratar(admin, organizacion, perfil, servicio, bloque, rama):
+def contratar(admin, profesional, organizacion, perfil, servicio, bloque, rama):
     datos = {
         "id_servicio": servicio.pk, "id_disponibilidad": bloque,
         "nombre_organizacion": f"Organización ficticia {ETIQUETA} {rama}",
@@ -229,24 +229,43 @@ def contratar(admin, organizacion, perfil, servicio, bloque, rama):
     sid = solicitud["id_solicitud"]
     operacion(organizacion, "Organización", "seguimiento_solicitud_servicio_publica", 200,
               args=(referencia,), metodo="get")
-    bandeja = operacion(admin, "Administración", "solicitudes_empresariales_administracion", 200, metodo="get")
+    ruta_bandeja = reverse("solicitudes_empresariales_administracion")
+    intermediadas = operacion(admin, "Administración", ruta_bandeja, 200, metodo="get")
+    assert all(item["id_solicitud"] != sid for item in intermediadas["solicitudes"])
+    bandeja = operacion(admin, "Administración", ruta_bandeja + "?canal=marketplace", 200, metodo="get")
     assert any(item["id_solicitud"] == sid for item in bandeja["solicitudes"])
+    historial = operacion(admin, "Administración", "coordinacion_solicitud_administracion", 200,
+                          args=(sid,), metodo="get")["historial_marketplace"]
+    assert [fila["accion"] for fila in historial] == ["Solicitud recibida", "Solicitud enviada al titular"]
     operacion(admin, "Administración", "detalle_solicitud_empresarial_administracion", 200,
               args=(sid,), metodo="get")
+    operacion(admin, "Administración", "asignacion_solicitud_administracion", 409, {"modo": "AUTOASIGNAR"}, args=(sid,))
+    operacion(admin, "Administración", "confirmar_asociacion_solicitud_profesional", 409, args=(sid, perfil.pk))
+    operacion(admin, "Administración", "preparar_prestacion_servicio_administracion", 409, args=(sid, perfil.pk))
+    bandeja_prof = operacion(profesional, "Profesional", "mis_oportunidades_profesional", 200, metodo="get")
+    oportunidad = next(x for x in bandeja_prof["oportunidades"] if x["id_solicitud"] == sid)
+    assert oportunidad["estado"] == "PENDIENTE" and oportunidad["estado_solicitud"] == "PENDIENTE_PROFESIONAL"
+    assert oportunidad["necesidad"]["horario"] and oportunidad["necesidad"]["referencia_precio"] == servicio.referencia_precio
+    decidir = f"/api/coordinacion/mis-oportunidades/{sid}/decision/"
+    operacion(profesional, "Profesional", decidir, 200, {"accion":"ACEPTAR"})
+    operacion(profesional, "Profesional", decidir, 409, {"accion":"ACEPTAR"})
+    operacion(admin, "Administración", "preparar_prestacion_servicio_administracion", 409, args=(sid, perfil.pk))
     operacion(admin, "Administración", "asignacion_solicitud_administracion", 201, {"modo": "AUTOASIGNAR"}, args=(sid,))
     operacion(admin, "Administración", "asignacion_solicitud_administracion", 409, {"modo": "AUTOASIGNAR"}, args=(sid,))
-    operacion(admin, "Administración", "proponer_asociacion_solicitud_profesional", 201, args=(sid,))
-    operacion(admin, "Administración", "confirmar_asociacion_solicitud_profesional", 200, args=(sid, perfil.pk))
+    operacion(admin, "Administración", "confirmar_asociacion_solicitud_profesional", 409, args=(sid, perfil.pk))
+    operacion(admin, "Administración", "proponer_asociacion_solicitud_profesional", 409, args=(sid,))
     prestacion = operacion(admin, "Administración", "preparar_prestacion_servicio_administracion", 201,
                           args=(sid, perfil.pk))["prestacion"]["id_prestacion"]
     operacion(admin, "Administración", "coordinacion_solicitud_administracion", 200, {
         "accion": "COMUNICAR_CONDICIONES",
+        "hitos": [{"nombre":"Diagnóstico", "entregable":"Informe inicial", "criterio":"Incluye alcance pactado", "porcentaje":"40"},
+                  {"nombre":"Informe", "entregable":"Versión final", "criterio":"Incluye correcciones acordadas", "porcentaje":"60"}],
         "condiciones_comunicadas": "Servicio ficticio de evaluación ES4. Reunión remota y entrega académica sin movimiento bancario.",
     }, args=(sid,))
     politica = operacion(organizacion, "Organización", "politica_cancelacion_empresa_e3", 200,
                           args=(referencia,), metodo="get")
     operacion(organizacion, "Organización", "politica_cancelacion_empresa_e3", 201, {
-        "acepto": True, "version": politica["version"],
+        "acepto": True, "version": politica["version"], "version_condiciones": politica["version_condiciones"],
     }, args=(referencia,))
     destino = operacion(organizacion, "Organización", "disponibilidad_transferencia_empresa", 200,
                          args=(referencia,), metodo="get")
@@ -554,7 +573,7 @@ def recorrido(admin, profesional, organizacion):
         detalle = operacion(organizacion, "Modo normal", "detalle_servicio_marketplace", 200,
                             args=(servicio.pk,), metodo="get")
         assert not detalle.get("servicio", detalle)["disponibilidad"]
-    caso = contratar(admin, organizacion, perfil, servicio, bloque, "defensa")
+    caso = contratar(admin, profesional, organizacion, perfil, servicio, bloque, "defensa")
     nuevo = reagendar_con_alternativa(admin, profesional, organizacion, caso, pasado)
     ejecutar_prestacion(admin, profesional, organizacion, caso, nuevo)
     correo_admin = f"{ETIQUETA}-admin@example.test"

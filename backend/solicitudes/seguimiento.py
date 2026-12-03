@@ -91,10 +91,32 @@ class SeguimientoSolicitudServicioPublicaView(
             )
         )
 
+        resultado = dict(serializer.data)
+        if solicitud.estado in ("PENDIENTE_PROFESIONAL", "RECHAZO_POR_COMUNICAR"):
+            resultado["estado"] = "EN_REVISION"
+            from .models import ReservaDisponibilidad
+            bloque = ReservaDisponibilidad.objects.filter(id_solicitud=solicitud).order_by("id_reserva").values(
+                "id_disponibilidad__fecha", "id_disponibilidad__hora_inicio", "id_disponibilidad__hora_fin").first()
+            resultado["reserva"] = ({"fecha": bloque["id_disponibilidad__fecha"],
+                "hora_inicio": bloque["id_disponibilidad__hora_inicio"], "hora_fin": bloque["id_disponibilidad__hora_fin"],
+                "estado": "HORARIO_SOLICITADO", "confirmada": False} if bloque else None)
+        elif solicitud.estado == "RECHAZO_COMUNICADO":
+            from coordinacion.models import SolicitudProfesional
+            asociacion = SolicitudProfesional.objects.get(id_solicitud=solicitud, tipo_asociacion="DIRECTA")
+            oficial = asociacion.decision_directa["COMUNICAR_RECHAZO"]
+            resultado["comunicacion"] = {"texto": oficial["texto"], "fecha": oficial["fecha"]}
+        elif solicitud.estado == "ACEPTADA_PROFESIONAL":
+            from coordinacion.models import PrestacionServicio
+            from seguimiento.aceptacion_politica_e3 import AceptacionPoliticaCancelacion
+            from pagos.models import Pago
+            prestacion = PrestacionServicio.objects.filter(id_solicitud=solicitud).first()
+            resultado["permite_retiro"] = not prestacion or (
+                prestacion.estado == "PENDIENTE_CONTRATACION" and not Pago.objects.filter(id_prestacion=prestacion).exists()
+                and not AceptacionPoliticaCancelacion.objects.filter(id_prestacion=prestacion).exists())
         return Response(
             {
                 "referencia_seguimiento": referencia,
-                "solicitud": serializer.data,
+                "solicitud": resultado,
             },
             status=status.HTTP_200_OK,
         )

@@ -1,3 +1,6 @@
+import { accionContrato } from './accionContrato.mjs'
+import { formatoMonetario as formatoMonto, mostrarPrecio } from './precios.mjs'
+import TarjetaSolicitud from './TarjetaSolicitud.jsx'
 import MarcaSkilly from './MarcaSkilly.jsx'
 import { mensajeApi as mensajeError, mensajeExcepcion, resultadoIncierto } from './mensajesApi.mjs'
 import { enfocarContenido } from './navegarContenido.mjs'
@@ -16,7 +19,7 @@ const API = '/api'
 const estadosCerrados = new Set([
   'RESUELTA', 'RESUELTO', 'CERRADA', 'CERRADO',
   'FINALIZADA', 'FINALIZADO', 'CANCELADA',
-  'CANCELADO', 'RECHAZADA', 'RECHAZADO',
+  'CANCELADO', 'RECHAZADA', 'RECHAZADO', 'RETIRADA', 'RECHAZO_COMUNICADO',
 ])
 
 /**
@@ -57,23 +60,7 @@ async function obtenerJson(ruta, opciones = {}, { incierto = false } = {}) {
 }
 
 
-/**
- * Presenta un importe con hasta dos decimales y la moneda recibida.
- * @param {number|string|null} valor Importe del pago.
- * @param {string} moneda Moneda; CLP no exige decimales mínimos.
- * @returns {string} Importe legible, valor no numérico original o «No informado».
- */
-function formatoMonto(valor, moneda) {
-  if (valor == null || valor === '') return 'No informado'
 
-  const numero = Number(valor)
-  if (!Number.isFinite(numero)) return String(valor)
-
-  return new Intl.NumberFormat('es-CL', {
-    minimumFractionDigits: moneda === 'CLP' ? 0 : 2,
-    maximumFractionDigits: 2,
-  }).format(numero) + ' ' + (moneda || '')
-}
 
 
 /**
@@ -82,11 +69,18 @@ function formatoMonto(valor, moneda) {
  * conserva la validación de permisos, transiciones y condiciones económicas.
  * @returns {import('react').ReactElement} Acceso o panel administrativo de la sesión.
  */
+function GestionSolicitud({ directa, children }) {
+  return directa ? <details><summary>Consultar expediente y gestiones administrativas</summary>{children}</details> : children
+}
+
 function Administracion() {
   const [usuario, setUsuario] = useState(null)
   const [vistaGestion, setVistaGestion] = useState('solicitudes')
   function abrirGestion(destino) {
     if (destino === vistaGestion) return
+    setSeleccion(null)
+    setBusqueda('')
+    setPestana(destino === 'marketplace' ? 'todas' : 'sin')
     setVistaGestion(destino)
     window.requestAnimationFrame(() => enfocarContenido(document.getElementById(`adm-gestion-${destino}`), {
       soloFueraDeVista: true,
@@ -96,7 +90,6 @@ function Administracion() {
   const [contrasena, setContrasena] = useState('')
   const [solicitudes, setSolicitudes] = useState([])
   const [bandejaConsultada, setBandejaConsultada] = useState(false)
-  const [asignaciones, setAsignaciones] = useState({})
   const [seleccion, setSeleccion] = useState(null)
   const [pestana, setPestana] = useState('sin')
   const [busqueda, setBusqueda] = useState('')
@@ -104,7 +97,7 @@ function Administracion() {
   const [error, setError] = useState('')
   const [aviso, setAviso] = useState('')
   const [asignando, setAsignando] = useState(false)
-  const [coordinacion, setCoordinacion] = useState(null)
+  const [detalleCoordinacion, setCoordinacion] = useState(null)
   const [cargandoCoordinacion, setCargandoCoordinacion] = useState(false)
   const [errorCoordinacion, setErrorCoordinacion] = useState('')
   const [proponiendo, setProponiendo] = useState(false)
@@ -139,31 +132,12 @@ function Administracion() {
     setCargando(true)
     setError('')
     try {
-      const datos = await obtenerJson(
-        '/coordinacion/administracion/solicitudes/',
-      )
-      const lista = Array.isArray(datos.solicitudes) ? datos.solicitudes : []
-      const pares = await Promise.all(
-        lista.map(async (item) => {
-          // Consulta el responsable de cada expediente sin invalidar toda la bandeja si un dato falla.
-          try {
-            const respuesta = await obtenerJson(
-              `/coordinacion/administracion/solicitudes/${item.id_solicitud}/asignacion/`,
-            )
-            return [item.id_solicitud, {
-              actual: respuesta.asignacion_actual ?? respuesta.asignacion ?? null,
-              respuesta,
-            }]
-          } catch (fallo) {
-            return [item.id_solicitud, {
-              actual: null,
-              error: mensajeExcepcion(fallo),
-            }]
-          }
-        }),
-      )
+      const ruta = '/coordinacion/administracion/solicitudes/'
+      const [intermediadas, directas] = await Promise.all([
+        obtenerJson(ruta), obtenerJson(ruta + '?canal=marketplace'),
+      ])
+      const lista = [...intermediadas.solicitudes, ...directas.solicitudes.map(item => ({ ...item, marketplace: true }))]
       setSolicitudes(lista)
-      setAsignaciones(Object.fromEntries(pares))
       setBandejaConsultada(true)
       setSeleccion((anterior) => {
         if (!anterior) return null
@@ -174,7 +148,7 @@ function Administracion() {
     } finally {
       setCargando(false)
     }
-  }, [setCargando, setError, setSolicitudes, setAsignaciones, setSeleccion, setBandejaConsultada])
+  }, [setCargando, setError, setSolicitudes, setSeleccion, setBandejaConsultada])
 
   useEffect(() => {
     // Valida la sesión al montar el panel y descarta respuestas tardías al salir.
@@ -199,6 +173,12 @@ function Administracion() {
   }, [cargar])
 
   const idSolicitudSeleccionada = seleccion?.id_solicitud
+  const coordinacion = idSolicitudSeleccionada &&
+    detalleCoordinacion?.solicitud?.id_solicitud === idSolicitudSeleccionada &&
+    detalleCoordinacion.solicitud.estado === seleccion.estado ? detalleCoordinacion : null
+  const gestion = coordinacion?.gestion_precontractual
+  const idResponsable = seleccion && responsable(seleccion)?.id_usuario
+  const esResponsable = idResponsable != null && String(idResponsable) === String(usuario?.id_usuario)
   useEffect(() => {
     // Recarga la coordinación al cambiar la solicitud o el usuario en sesión.
     if (!idSolicitudSeleccionada || !usuario) return undefined
@@ -230,7 +210,7 @@ function Administracion() {
     consultarCoordinacion()
 
     return () => { vigente = false }
-  }, [idSolicitudSeleccionada, usuario])
+  }, [idSolicitudSeleccionada, seleccion, usuario])
 
 
 
@@ -848,16 +828,11 @@ function Administracion() {
         throw new Error('La API no confirmó la asignación.')
       }
 
-      setAsignaciones((anteriores) => ({
-        ...anteriores,
-        [id]: {
-          actual: datos.asignacion,
-          respuesta: datos,
-        },
-      }))
-
+      const asignada = { ...solicitud, asignacion_actual: datos.asignacion }
+      setSolicitudes(anteriores => anteriores.map(fila => fila.id_solicitud === id ? asignada : fila))
+      setSeleccion(anterior => anterior?.id_solicitud === id ? asignada : anterior)
       setAviso(`Solicitud #${id} asignada correctamente.`)
-      setPestana('gestion')
+      if (!solicitud.marketplace) setPestana('gestion')
     } catch (fallo) {
       setError(mensajeExcepcion(fallo))
     } finally {
@@ -880,7 +855,6 @@ function Administracion() {
       setUsuario(null)
       setSolicitudes([])
       setBandejaConsultada(false)
-      setAsignaciones({})
       setSeleccion(null)
       setPagos([])
       setErrorPagos('')
@@ -898,7 +872,7 @@ function Administracion() {
    * @returns {Object|null} Responsable recibido o null si no está disponible.
    */
   function responsable(item) {
-    return asignaciones[item.id_solicitud]?.actual?.responsable ?? null
+    return item.asignacion_actual?.responsable ?? null
   }
 
   /**
@@ -907,7 +881,7 @@ function Administracion() {
    * @returns {boolean} Si su estado está considerado cerrado en la interfaz.
    */
   function cerrada(item) {
-    return estadosCerrados.has(String(item.estado ?? '').toUpperCase())
+    return estadosCerrados.has(String(item.estado_operativo ?? item.estado).toUpperCase())
   }
 
 
@@ -926,27 +900,26 @@ function Administracion() {
     return true
   })
 
-  const visibles = solicitudes.filter((item) => {
-    // Filtra las solicitudes según el responsable y el criterio elegido.
-    const asignacion = asignaciones[item.id_solicitud]
-    const actual = asignacion?.actual
-    const idResponsable = actual?.responsable?.id_usuario
-    const esMia = usuario?.id_usuario != null &&
-      String(idResponsable) === String(usuario.id_usuario)
-    const sinAsignar = !actual && !asignacion?.error &&
-      String(item.estado ?? '').toUpperCase() !== 'COORDINADA' 
-
+  const enMarketplace = vistaGestion === 'marketplace'
+  const bandeja = solicitudes.filter(item => Boolean(item.marketplace) === enMarketplace)
+  const sinResponsable = item => !item.id_prestacion && !item.asignacion_actual && item.estado !== 'COORDINADA' && !cerrada(item)
+  const enGestion = item => (item.asignacion_actual || item.id_prestacion || item.estado === 'COORDINADA') && !cerrada(item)
+  const visibles = bandeja.filter((item) => {
+    const esMia = usuario?.id_usuario != null && String(responsable(item)?.id_usuario) === String(usuario.id_usuario)
     const coincide =
       pestana === 'todas' ||
-      (pestana === 'sin' && sinAsignar && !cerrada(item)) ||
+      (pestana === 'rechazos' && item.estado === 'RECHAZO_POR_COMUNICAR') ||
+      (pestana === 'sin' && sinResponsable(item)) ||
       (pestana === 'mias' && esMia && !cerrada(item)) ||
-      (pestana === 'gestion' && Boolean(actual) && !cerrada(item)) ||
+      (pestana === 'gestion' && enGestion(item)) ||
       (pestana === 'cerradas' && cerrada(item))
 
     const texto = [
       item.id_solicitud,
       item.empresa?.nombre_organizacion,
       item.servicio?.nombre,
+      item.estado_prestacion,
+      responsable(item)?.correo,
       item.objetivo,
       item.estado,
     ].join(' ').toLowerCase()
@@ -1006,15 +979,9 @@ function Administracion() {
         ) : (
           <>
             <section className="adm-resumen" aria-busy={!bandejaConsultada && cargando} aria-label="Resumen de solicitudes">
-              <div><span>Solicitudes registradas</span><strong>{bandejaConsultada ? solicitudes.length : '—'}</strong></div>
-              <div><span>Sin asignar</span><strong>{bandejaConsultada ? solicitudes.filter(
-                (x) => !asignaciones[x.id_solicitud]?.actual &&
-                  !asignaciones[x.id_solicitud]?.error && !cerrada(x) &&
-                  String(x.estado ?? '').toUpperCase() !== 'COORDINADA',
-              ).length : '—'}</strong></div>
-              <div><span>En gestión</span><strong>{bandejaConsultada ? solicitudes.filter(
-                (x) => asignaciones[x.id_solicitud]?.actual && !cerrada(x),
-              ).length : '—'}</strong></div>
+              <div><span>Solicitudes de intermediación</span><strong>{bandejaConsultada ? solicitudes.filter(x => !x.marketplace).length : '—'}</strong></div>
+              <div><span>Intermediadas sin asignar</span><strong>{bandejaConsultada ? solicitudes.filter(x => !x.marketplace && sinResponsable(x)).length : '—'}</strong></div>
+              <div><span>Solicitudes del Marketplace</span><strong>{bandejaConsultada ? solicitudes.filter(x => x.marketplace).length : '—'}</strong></div>
             </section>
 
 
@@ -1024,6 +991,12 @@ function Administracion() {
                 <span className="adm-acceso-icono" aria-hidden="true">▤</span>
                 <strong>Solicitudes empresariales</strong>
                 <span>Coordinación, asignaciones y contratación</span>
+              </button>
+              <button type="button" className={'adm-acceso-gestion' + (enMarketplace ? ' activa' : '')}
+                aria-pressed={enMarketplace} onClick={() => abrirGestion('marketplace')}>
+                <span className="adm-acceso-icono" aria-hidden="true">◎</span>
+                <strong>Seguimiento del Marketplace</strong>
+                <span>Solicitudes directas e historial por servicio</span>
               </button>
               <button type="button" className={`adm-acceso-gestion${vistaGestion === 'pagos' ? ' activa' : ''}`}
                 aria-pressed={vistaGestion === 'pagos'} onClick={() => abrirGestion('pagos')}>
@@ -1479,11 +1452,11 @@ function Administracion() {
               )}
             </section>
 
-            <section className="adm-panel" id="adm-gestion-solicitudes" tabIndex={-1} data-destino-navegacion hidden={vistaGestion !== 'solicitudes'}>
+            <section className="adm-panel" id={enMarketplace ? 'adm-gestion-marketplace' : 'adm-gestion-solicitudes'} tabIndex={-1} data-destino-navegacion hidden={vistaGestion === 'pagos'}>
               <div className="adm-panel-header">
                 <div>
                   <span className="adm-eyebrow">BANDEJA ADMINISTRATIVA</span>
-                  <h2>Solicitudes empresariales</h2>
+                  <h2>{enMarketplace ? 'Seguimiento del Marketplace' : 'Solicitudes empresariales'}</h2>
                 </div>
                 <button type="button" className="adm-secundario"
                   onClick={cargar} disabled={cargando}>
@@ -1492,13 +1465,15 @@ function Administracion() {
               </div>
 
               <div className="adm-pestanas">
-                {[
+                {(enMarketplace ? [
+                  ['todas', 'Todas'], ['rechazos', 'Rechazos por comunicar'], ['cerradas', 'Resueltas / cerradas'],
+                ] : [
                   ['sin', 'Sin asignar'],
                   ['mias', 'Asignadas a mí'],
                   ['gestion', 'En gestión'],
                   ['cerradas', 'Resueltas / cerradas'],
                   ['todas', 'Todas'],
-                ].map(([clave, titulo]) => (
+                ]).map(([clave, titulo]) => (
                   <button key={clave} type="button"
                     className={pestana === clave ? 'activa' : ''}
                     onClick={() => setPestana(clave)}>
@@ -1515,22 +1490,10 @@ function Administracion() {
               {visibles.length === 0 ? (
                 <p className="adm-vacio">No hay solicitudes en esta vista.</p>
               ) : (
-                <div className="adm-lista">
-                  {visibles.map((item) => (
-                    <button type="button" className="adm-item"
-                      key={item.id_solicitud}
-                      onClick={() => setSeleccion(item)}>
-                      <span className="adm-item-cuerpo">
-                        <strong>#{item.id_solicitud} · {item.empresa?.nombre_organizacion || 'Empresa'}</strong>
-                        <small>{item.servicio?.nombre || 'Servicio sin especificar'}</small>
-                        <small>{item.objetivo}</small>
-                        {asignaciones[item.id_solicitud]?.error
-                          ? <small>Asignación: no disponible</small>
-                          : <small>Responsable: {responsable(item)?.correo || 'Sin asignar'}</small>}
-                      </span>
-                      <span className="adm-estado">{item.estado}</span>
-                    </button>
-                  ))}
+                <div className="sk-solicitudes-grid">
+                  {visibles.map(item => <TarjetaSolicitud key={item.id_solicitud} numero={item.id_solicitud}
+                    organizacion={item.empresa?.nombre_organizacion} servicio={item.servicio?.nombre}
+                    estado={item.estado} coordinacion={item.estado_coordinacion} onDetalle={() => setSeleccion(item)} />)}
                 </div>
               )}
             </section>
@@ -1551,11 +1514,27 @@ function Administracion() {
                 <div className="adm-datos">
                   <div><small>Empresa</small><strong>{seleccion.empresa?.nombre_organizacion || 'No indicada'}</strong></div>
                   <div><small>Servicio</small><strong>{seleccion.servicio?.nombre || 'No indicado'}</strong></div>
+                  <div><small>Precio de contratación</small><strong>{mostrarPrecio(seleccion.referencia_presupuesto)}</strong></div>
                   <div><small>Contacto</small><strong>{seleccion.contacto?.nombre || 'No indicado'}</strong></div>
                   <div><small>Correo</small><strong>{seleccion.contacto?.correo || 'No indicado'}</strong></div>
-                  <div><small>Estado</small><strong>{seleccion.estado}</strong></div>
-                  <div><small>Responsable interno</small><strong>{responsable(seleccion)?.correo || 'Sin asignar'}</strong></div>
+                  <div><small>Estado de solicitud</small><strong>{seleccion.estado}</strong></div>
+                  {seleccion.estado_prestacion && <div><small>Prestación #{seleccion.id_prestacion}</small><strong>{seleccion.estado_prestacion}</strong></div>}
+                  {seleccion.fecha_cierre && <div><small>Fecha de cierre</small><strong>{new Date(seleccion.fecha_cierre).toLocaleString('es-CL')}</strong></div>}
+                  {coordinacion?.profesional_titular && <div><small>Profesional titular del servicio</small><strong>{coordinacion.profesional_titular}</strong></div>}
+                  <div><small>Responsable administrativo</small><strong>{responsable(seleccion)?.correo || 'Sin asignar'}</strong></div>
                 </div>
+                {seleccion.marketplace && <section aria-label="Historial del Marketplace">
+                  <h3>Historial del Marketplace</h3>
+                  {errorCoordinacion && <p role="alert">{errorCoordinacion}</p>}
+                  {!coordinacion && !errorCoordinacion && <p role="status">Consultando historial…</p>}
+                  <ol className="adm-historial-solicitud">{coordinacion?.historial_marketplace?.map((evento, indice) =>
+                    <li key={indice}><time dateTime={evento.fecha}>{new Date(evento.fecha).toLocaleString('es-CL')}</time>
+                      <strong>{evento.accion.replaceAll('_', ' ')}</strong>
+                      {evento.detalle && <span>{evento.detalle}</span>}
+                      <small>{evento.responsable || 'Sin responsable individual registrado'}</small>
+                    </li>)}</ol>
+                </section>}
+                <GestionSolicitud directa={seleccion.marketplace}>
                 <section className="adm-coordinacion">
                   <h3>Coordinación y contratación</h3>
                   <p>Consulta administrativa del avance de esta solicitud.</p>
@@ -1598,15 +1577,7 @@ function Administracion() {
                       </div>
 
 
-                      {seleccion.estado === 'RECIBIDA' &&
-                        (coordinacion.asociaciones?.length ?? 0) === 0 &&
-                        (coordinacion.reservas ?? []).some(
-                          (reserva) => (
-                            reserva.estado === 'PENDIENTE_PAGO' ||
-                            reserva.estado === 'ACTIVA'
-                          ),
-                        ) &&
-                        !coordinacion.prestacion && (
+                      {esResponsable && gestion === 'PROPONER' && (
                           <button
                             type="button"
                             className="adm-accion"
@@ -1619,15 +1590,36 @@ function Administracion() {
                           </button>
                         )}
 
+                      {seleccion.estado === 'PENDIENTE_PROFESIONAL' && <p>En espera de la decisión del profesional titular.</p>}
                       {(coordinacion.asociaciones ?? []).map(
                         (asociacion, indice) => (
                           <div key={indice}>
-                            <p>
-                              Profesional asociado:
+                            {asociacion.decision_directa?.RETIRAR_SOLICITUD ? <div>
+                              {asociacion.decision_directa.ACEPTAR_SOLICITUD && <p>El profesional titular aceptó la solicitud.</p>}
+                              <p>La organización retiró la solicitud antes de la contratación.</p>
+                            </div> : <p>
+                              {asociacion.tipo_asociacion === 'DIRECTA' ? 'Decisión del profesional titular:' : 'Asociación histórica:'}
                               {' '}{asociacion.estado}
-                            </p>
-                            {asociacion.estado === 'ACEPTADO' &&
-                              !coordinacion.prestacion && (
+                            </p>}
+                            {asociacion.decision_directa?.RECHAZAR_SOLICITUD && <div>
+                              <p>Motivo interno · {asociacion.decision_directa.RECHAZAR_SOLICITUD.motivo}</p>
+                              <p>{asociacion.decision_directa.RECHAZAR_SOLICITUD.observacion}</p>
+                              {esResponsable && gestion === 'COMUNICAR_RECHAZO' && <form onSubmit={async e => {
+                                e.preventDefault()
+                                const texto = new FormData(e.currentTarget).get('texto')
+                                if (!window.confirm('¿Publicar esta comunicación en el seguimiento privado de la organización?')) return
+                                try {
+                                  await accionContrato(`/api/coordinacion/administracion/solicitudes/${seleccion.id_solicitud}/comunicar-rechazo/`, { texto })
+                                  setAviso('Rechazo comunicado a la organización.')
+                                  await cargar()
+                                } catch (error) { setErrorCoordinacion(error.message) }
+                              }}>
+                                <label>Comunicación oficial<textarea name="texto" required maxLength={2000} /></label>
+                                <button className="adm-accion">Comunicar rechazo a organización</button>
+                              </form>}
+                              {asociacion.decision_directa.COMUNICAR_RECHAZO && <p>Comunicación publicada · {asociacion.decision_directa.COMUNICAR_RECHAZO.texto}</p>}
+                            </div>}
+                            {esResponsable && gestion === 'PREPARAR' && (
                                 <button
                                   type="button"
                                   className="adm-accion"
@@ -1641,9 +1633,7 @@ function Administracion() {
                                     : 'Preparar prestación'}
                                 </button>
                               )}
-                            {asociacion.estado === 'PENDIENTE' &&
-                              asignaciones[seleccion.id_solicitud]?.actual &&
-                              !coordinacion.prestacion && (
+                            {esResponsable && gestion === 'CONFIRMAR' && (
                                 <button
                                   type="button"
                                   className="adm-accion"
@@ -1662,7 +1652,16 @@ function Administracion() {
                       )}
 
 
-                      {coordinacion.prestacion && (
+                      {!seleccion.marketplace && coordinacion.historial_coordinacion?.length > 0 && (
+                        <details>
+                          <summary>Movimientos registrados</summary>
+                          <ul>
+                            {(coordinacion.historial_coordinacion ?? []).map(h =>
+                              <li key={h.id_coordinacion}>{h.detalle} · {new Date(h.fecha_registro).toLocaleString('es-CL')}</li>)}
+                          </ul>
+                        </details>
+                      )}
+                      {coordinacion.prestacion && (esResponsable || coordinacion.prestacion.condiciones_comunicadas) && (
                         <ComunicarCondicionesAdministracion
                           key={coordinacion.prestacion.id_prestacion}
                           idSolicitud={seleccion.id_solicitud}
@@ -1724,7 +1723,7 @@ function Administracion() {
 
                       {coordinacion.prestacion?.estado ===
                         'PENDIENTE_CONTRATACION' &&
-                        pagos.some((pago) =>
+                        esResponsable && pagos.some((pago) =>
                           Number(pago.id_prestacion) ===
                             Number(coordinacion.prestacion.id_prestacion) &&
                           pago.estado_pago === 'RETENIDO' &&
@@ -1754,6 +1753,7 @@ function Administracion() {
                         <p key={reserva.id_reserva}>
                           Reserva #{reserva.id_reserva}:
                           {' '}{reserva.estado}
+                          {reserva.disponibilidad && ` · ${reserva.disponibilidad.fecha} · ${reserva.disponibilidad.hora_inicio}–${reserva.disponibilidad.hora_fin}`}
                         </p>
                       ))}
 
@@ -1812,63 +1812,17 @@ function Administracion() {
                     )}
                   </section>
                 )}
-                {!asignaciones[seleccion.id_solicitud]?.actual &&
-                  !asignaciones[seleccion.id_solicitud]?.error &&
-                  seleccion.estado !== 'COORDINADA' &&
-                  !cerrada(seleccion) && (
-                    <div
-                      style={{
-                        marginTop: 24,
-                        padding: '20px 22px',
-                        border: '1px solid #dfe9e3',
-                        borderRadius: 16,
-                        background: 'var(--sk-fondo-secundario)',
-                        display: 'grid',
-                        gap: 14,
-                      }}
-                    >
-                      <div style={{ display: 'grid', gap: 5 }}>
-                        <strong style={{ color: '#294b40', fontSize: 16 }}>
-                          Responsable de la solicitud
-                        </strong>
-                        <span style={{ color: '#627a6e', fontSize: 14, lineHeight: 1.5 }}>
-                          Asigna esta solicitud a tu gestión administrativa
-                          para continuar con su seguimiento.
-                        </span>
-                      </div>
-                      <div>
-                        <button
-                          type="button"
-                          className="adm-accion"
-                          disabled={asignando}
-                          onClick={() => autoasignar(seleccion)}
-                          style={{
-                            display: 'inline-flex',
-                            alignItems: 'center',
-                            justifyContent: 'center',
-                            gap: 9,
-                            minHeight: 44,
-                            padding: '11px 20px',
-                            border: '1px solid var(--sk-primario)',
-                            borderRadius: 11,
-                            background: 'var(--sk-primario)',
-                            color: '#fff',
-                            font: 'inherit',
-                            fontWeight: 700,
-                            cursor: asignando ? 'wait' : 'pointer',
-                            opacity: asignando ? 0.65 : 1,
-                          }}
-                        >
-                          <span aria-hidden="true">✓</span>
-                          {asignando ? 'Asignando...' : 'Asignarme esta solicitud'}
-                        </button>
-                      </div>
-                      <small style={{ color: '#657c70', lineHeight: 1.5 }}>
-                        La asignación requiere confirmación y permisos administrativos.
-                        No confirma pagos ni contrataciones.
-                      </small>
+                {gestion && !seleccion.asignacion_actual && (
+                    <div className="adm-nota">
+                      <h4>Responsable de la solicitud</h4>
+                      <p>Asume la gestión de este expediente para continuar.</p>
+                      <button type="button" className="adm-accion" disabled={asignando}
+                        onClick={() => autoasignar(seleccion)}>
+                        {asignando ? 'Asignando...' : 'Asignarme esta solicitud'}
+                      </button>
                     </div>
                   )}
+                </GestionSolicitud>
               </section>
               </VentanaAdministracion>
             )}

@@ -2,8 +2,9 @@
 """Asigna responsables con bloqueo transaccional para evitar carreras."""
 
 from django.db import transaction
+from .gestion_precontractual import consultar_gestion
 from django.shortcuts import get_object_or_404
-from django.utils import timezone
+from config.reloj_demo import ahora_funcional
 from django.utils.decorators import method_decorator
 from django.views.decorators.csrf import csrf_protect
 
@@ -147,13 +148,9 @@ class AsignacionSolicitudSeguraAdministracionView(
                 pk=id_solicitud,
             )
 
-            # No reabrir automáticamente coordinaciones históricas.
-            # La reasignación de casos ya coordinados requiere un flujo
-            # explícito que hoy no está implementado.
-            if solicitud.estado == "COORDINADA":
+            if not consultar_gestion(solicitud):
                 return error_asignacion(
-                    "La solicitud ya está coordinada; no puede "
-                    "volver a asignarse desde la bandeja inicial.",
+                    "No hay una gestión precontractual interna que asumir en esta etapa.",
                     status.HTTP_409_CONFLICT,
                 )
 
@@ -192,7 +189,7 @@ class AsignacionSolicitudSeguraAdministracionView(
                     id_solicitud=solicitud,
                     id_usuario_skilly=usuario_destino,
                     tipo_asignacion="MANUAL",
-                    fecha_asignacion=timezone.now(),
+                    fecha_asignacion=ahora_funcional(),
                     fecha_fin=None,
                     estado="ACTIVA",
                 )

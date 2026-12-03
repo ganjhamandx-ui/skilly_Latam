@@ -40,6 +40,7 @@ class SolicitudProfesional(models.Model):
         max_length=30
     )
 
+    decision_directa = models.JSONField(null=True)
     fecha_asociacion = models.DateTimeField()
 
     class Meta:
@@ -218,6 +219,7 @@ class PrestacionServicio(models.Model):
         db_column="id_profesional",
     )
 
+    hitos_contrato = models.JSONField(null=True)
     condiciones_comunicadas = models.TextField(
         blank=True,
         null=True,

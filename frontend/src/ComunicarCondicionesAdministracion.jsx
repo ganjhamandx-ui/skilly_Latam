@@ -20,6 +20,7 @@ export default function ComunicarCondicionesAdministracion({
   onRegistrado,
 }) {
   const [condiciones, setCondiciones] = useState('')
+  const [hitos, setHitos] = useState([])
   const [guardando, setGuardando] = useState(false)
   const [error, setError] = useState('')
   const [aviso, setAviso] = useState('')
@@ -86,7 +87,7 @@ export default function ComunicarCondicionesAdministracion({
           },
           body: JSON.stringify({
             accion: 'COMUNICAR_CONDICIONES',
-            condiciones_comunicadas: texto,
+            condiciones_comunicadas: texto, hitos,
           }),
         },
       )
@@ -140,6 +141,12 @@ export default function ComunicarCondicionesAdministracion({
               placeholder="Escribe el alcance, precio y demás condiciones acordadas."
               style={{ marginBottom: 0, resize: 'vertical' }}
             />
+            {hitos.map((hito, i) => <fieldset key={i}><legend>Hito {i + 1}</legend>
+              {Object.entries({ nombre: 'Nombre', entregable: 'Entregable esperado', criterio: 'Criterio de aceptación', porcentaje: 'Porcentaje del precio' }).map(([campo, etiqueta]) =>
+                <label key={campo}>{etiqueta}<input required type={campo === 'porcentaje' ? 'number' : 'text'} min="0.01" max="100" step="0.01"
+                  value={hito[campo]} onChange={e => setHitos(hitos.map((h, n) => i === n ? { ...h, [campo]: e.target.value } : h))} /></label>)}
+              <button type="button" onClick={() => setHitos(hitos.filter((_, n) => n !== i))}>Quitar hito</button></fieldset>)}
+            <button type="button" disabled={guardando || hitos.length >= 30} onClick={() => setHitos([...hitos, { nombre: '', entregable: '', criterio: '', porcentaje: '' }])}>Añadir hito contractual</button>
             <button className="adm-accion" type="submit" disabled={guardando || !condiciones.trim()}>
               {guardando ? 'Registrando condiciones…' : 'Publicar condiciones en SKILLY'}
             </button>

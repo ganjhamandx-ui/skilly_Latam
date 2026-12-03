@@ -1,5 +1,7 @@
 """Valida datos de coordinación, agenda y contratación de prestaciones."""
 
+from decimal import Decimal
+
 from rest_framework import serializers
 
 from solicitudes.models import (
@@ -50,6 +52,26 @@ class SolicitudEmpresarialAdministracionSerializer(
         ]
 
         read_only_fields = fields
+
+    def to_representation(self, solicitud):
+        datos = super().to_representation(solicitud)
+        prestacion = getattr(solicitud, "prestacionservicio", None)
+        estado = prestacion.estado if prestacion else solicitud.estado
+        datos.update(
+            estado_solicitud=solicitud.estado,
+            id_prestacion=prestacion.pk if prestacion else None,
+            estado_prestacion=prestacion.estado if prestacion else None,
+            estado_operativo=estado,
+            fecha_cierre=serializers.DateTimeField().to_representation(prestacion.fecha_cierre)
+            if prestacion and prestacion.fecha_cierre else None,
+        )
+        if hasattr(solicitud, "responsables_vigentes"):
+            datos["estado_coordinacion"] = solicitud.ultima_coordinacion
+            vigentes = solicitud.responsables_vigentes
+            datos["asignacion_actual"] = (
+                AsignacionSolicitudAdministracionSerializer(vigentes[0]).data if vigentes else None
+            )
+        return datos
 
     def get_empresa(self, solicitud):
         """Devuelve identificación fiscal y datos organizacionales de la solicitud.
@@ -167,6 +189,7 @@ class AsociacionSolicitudProfesionalSerializer(
             "id_solicitud",
             "servicio",
             "profesional",
+            "decision_directa",
             "tipo_asociacion",
             "estado",
             "fecha_asociacion",
@@ -357,10 +380,24 @@ class ReunionSolicitudAdministracionSerializer(
         }
 
 
+class HitoContratoSerializer(serializers.Serializer):
+    nombre = serializers.CharField(max_length=100)
+    entregable = serializers.CharField(max_length=300)
+    criterio = serializers.CharField(max_length=500)
+    porcentaje = serializers.DecimalField(max_digits=5, decimal_places=2, min_value=Decimal("0.01"), max_value=100)
+
+
 class ComunicarCondicionesPrestacionSerializer(
     serializers.Serializer
 ):
     """Exige condiciones textuales no vacías y elimina sus espacios exteriores."""
+    hitos = HitoContratoSerializer(many=True, required=False, max_length=30)
+
+    def validate_hitos(self, hitos):
+        if hitos and sum(h["porcentaje"] for h in hitos) != 100:
+            raise serializers.ValidationError("Los hitos deben sumar exactamente 100 %.")
+        return [{**h, "porcentaje": str(h["porcentaje"])} for h in hitos]
+
     condiciones_comunicadas = serializers.CharField(
         allow_blank=False,
         trim_whitespace=True,
@@ -437,6 +474,7 @@ class OportunidadProfesionalSerializer(
     serializador solo limita los campos y no aplica autorización por objeto.
     """
     necesidad = serializers.SerializerMethodField()
+    estado_solicitud = serializers.CharField(source="id_solicitud.estado", read_only=True)
     servicio = serializers.SerializerMethodField()
     empresa = serializers.SerializerMethodField()
     estado_coordinacion = serializers.SerializerMethodField()
@@ -449,6 +487,7 @@ class OportunidadProfesionalSerializer(
         fields = [
             "id_solicitud",
             "necesidad",
+            "estado_solicitud",
             "servicio",
             "empresa",
             "estado_coordinacion",
@@ -462,8 +501,21 @@ class OportunidadProfesionalSerializer(
     def get_necesidad(self, asociacion):
         """Resume objetivo, necesidad, modalidad y fecha preferida de la solicitud asociada."""
         solicitud = asociacion.id_solicitud
+        prestacion = getattr(solicitud, "prestacionservicio", None)
 
+        reservas = solicitud.reservas_oportunidad
+        bloque = reservas[0].id_disponibilidad if reservas else None
         return {
+            "fecha_solicitud": solicitud.fecha_solicitud,
+            "condiciones": prestacion.condiciones_comunicadas
+            if prestacion and prestacion.id_profesional_id == asociacion.id_profesional_id else None,
+            "alcance": solicitud.id_servicio.alcance if solicitud.id_servicio_id else None,
+            "referencia_precio": solicitud.referencia_presupuesto,
+            "horario": {
+                "id_disponibilidad__fecha": bloque.fecha,
+                "id_disponibilidad__hora_inicio": bloque.hora_inicio,
+                "id_disponibilidad__hora_fin": bloque.hora_fin,
+            } if bloque else None,
             "objetivo": solicitud.objetivo,
             "descripcion_necesidad": (
                 solicitud.descripcion_necesidad
@@ -505,17 +557,8 @@ class OportunidadProfesionalSerializer(
             dict | None: Estado y fecha de la gestión más reciente, desempatada por id;
             ``None`` si no hay historial. No equivale al estado actual de la prestación.
         """
-        coordinacion = (
-            CoordinacionSolicitud.objects
-            .filter(
-                id_solicitud=asociacion.id_solicitud
-            )
-            .order_by(
-                "-fecha_registro",
-                "-id_coordinacion",
-            )
-            .first()
-        )
+        gestiones = asociacion.id_solicitud.gestiones_oportunidad
+        coordinacion = gestiones[0] if gestiones else None
 
         if coordinacion is None:
             return None
@@ -590,7 +633,7 @@ class ServicioCoordinadoProfesionalSerializer(
             "modalidad": servicio.modalidad,
             "alcance": servicio.alcance,
             "referencia_precio": (
-                servicio.referencia_precio
+                prestacion.id_solicitud.referencia_presupuesto or servicio.referencia_precio
             ),
         }
 

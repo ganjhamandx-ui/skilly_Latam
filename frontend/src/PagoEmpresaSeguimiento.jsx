@@ -238,7 +238,7 @@ function PagoEmpresa({ referencia, prestacion }) {
       if (!csrfRespuesta.ok || !token.csrfToken) throw new Error('No se obtuvo el token CSRF.')
       const r = await fetch(`/api/seguimiento/empresa/${encodeURIComponent(referencia)}/politica-cancelacion/`, {
         method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json','X-CSRFToken':token.csrfToken},
-        body:JSON.stringify({acepto:true,version:politica.version}),
+        body:JSON.stringify({acepto:true,version:politica.version,version_condiciones:politica.version_condiciones}),
       })
       const d = await r.json().catch(() => ({}))
       if (!r.ok) throw new Error(obtenerMensaje(d,r.status))

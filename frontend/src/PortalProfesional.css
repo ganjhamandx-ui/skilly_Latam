@@ -656,3 +656,11 @@
 .pp-introduccion .pp-etiqueta { color: var(--sk-lavanda-clara); }
 
 .pp-menu-tarjeta.activa .pp-menu-icono { background: var(--sk-primario); color: #fff; }
+
+.pp-datos-oportunidad {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+  gap: var(--sk-espacio-4);
+}
+.pp-datos-oportunidad dt { font-weight: 700; }
+.pp-datos-oportunidad dd { margin: .25rem 0 0; overflow-wrap: anywhere; }

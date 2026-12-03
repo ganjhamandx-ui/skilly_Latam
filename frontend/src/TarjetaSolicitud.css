@@ -1,0 +1,28 @@
+.sk-solicitudes-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+  gap: var(--sk-espacio-4);
+  margin-block: var(--sk-espacio-4);
+}
+.sk-solicitud-tarjeta {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--sk-espacio-2);
+  padding: var(--sk-espacio-4);
+  min-width: 0;
+  overflow-wrap: anywhere;
+  border: 1px solid var(--sk-borde);
+  border-radius: var(--sk-radio-panel);
+  background: var(--sk-superficie);
+}
+.sk-solicitud-tarjeta :is(h3, p) { margin: 0; }
+.sk-solicitud-tarjeta small { color: var(--sk-texto-secundario); }
+.sk-solicitud-tarjeta button { margin-top: auto; }
+.sk-solicitud-estado {
+  font-size: .85rem;
+  border-radius: var(--sk-radio-control);
+  padding: .25rem .6rem;
+  color: var(--sk-primario-hover);
+  background: var(--sk-primario-suave);
+}

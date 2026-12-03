@@ -6,13 +6,14 @@ provocar cobros, cancelaciones ni limitar derechos legales.
 import hashlib
 from decimal import Decimal, InvalidOperation
 from django.db import models, transaction
-from django.utils import timezone
+from config.reloj_demo import ahora_funcional
 from django.utils.decorators import method_decorator
 from django.views.decorators.csrf import csrf_protect
 from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 from rest_framework.views import APIView
-from backoffice.models import ParametroSistema
+from backoffice.models import EventoTrazabilidad, ParametroSistema
+from backoffice.services import registrar_evento_trazabilidad
 from coordinacion.models import PrestacionServicio
 from pagos.models import Pago
 from solicitudes.referencias import leer_referencia_seguimiento
@@ -75,9 +76,13 @@ def obtener_prestacion(referencia, bloquear=False):
         return None
     consulta = PrestacionServicio.objects
     if bloquear:
-        consulta = consulta.select_for_update()
+        consulta = consulta.select_for_update(of=("self",))
     return consulta.filter(id_solicitud_id=datos['id_solicitud'],
         id_solicitud__id_contacto_id=datos['id_contacto']).first()
+
+
+def version_condiciones(prestacion):
+    return hashlib.sha256((prestacion.condiciones_comunicadas or "").encode("utf-8")).hexdigest()
 
 
 def detalle_politica(aceptacion):
@@ -92,6 +97,8 @@ def detalle_politica(aceptacion):
     """
 
     return {'aceptada': True, 'porcentaje': str(aceptacion.porcentaje_aceptado),
+            'version_condiciones': EventoTrazabilidad.objects.filter(entidad_tipo='aceptacion_contrato',
+                entidad_id=aceptacion.pk, accion='ACEPTAR_CONDICIONES').values_list('detalle_resumido', flat=True).first(),
             'version': aceptacion.version_politica, 'texto': aceptacion.texto_aceptado,
             'fecha_aceptacion': aceptacion.fecha_aceptacion,
             'mensaje': 'Este porcentaje quedó fijado para esta contratación. Cambios posteriores no lo modifican.'}
@@ -155,6 +162,7 @@ class PoliticaCancelacionEmpresaView(APIView):
             return Response({'mensaje': str(exc)}, status=409)
         return Response({'aceptada': False, 'contrato_previo': False,
             'porcentaje': str(actual['porcentaje']), 'version': actual['version'],
+            'version_condiciones': version_condiciones(prestacion), 'condiciones': prestacion.condiciones_comunicadas,
             'texto': actual['texto'], 'mensaje': 'Revisa antes de pagar. El cargo no es automático y está sujeto a derechos y evaluación.'})
 
     def post(self, request, referencia):
@@ -191,11 +199,17 @@ class PoliticaCancelacionEmpresaView(APIView):
                 actual = politica_actual()
             except ValueError as exc:
                 return Response({'mensaje': str(exc)}, status=409)
+            if prestacion.hitos_contrato or prestacion.id_solicitud.estado == "ACEPTADA_PROFESIONAL" or "version_condiciones" in request.data:
+                if request.data.get("version_condiciones") != version_condiciones(prestacion):
+                    return Response({"mensaje": "Las condiciones cambiaron. Consulta y acepta el contrato actualizado."}, status=409)
             if version != actual['version']:
                 return Response({'mensaje': 'SKILLY actualizó el porcentaje. Revisa y acepta la versión nueva antes de pagar.',
                                  'porcentaje_vigente': str(actual['porcentaje'])}, status=409)
             nueva = AceptacionPoliticaCancelacion.objects.create(
                 id_prestacion=prestacion, porcentaje_aceptado=actual['porcentaje'],
                 version_politica=actual['version'], texto_aceptado=actual['texto'],
-                fecha_aceptacion=timezone.now())
+                fecha_aceptacion=ahora_funcional())
+            if "version_condiciones" in request.data:
+                registrar_evento_trazabilidad(usuario=None, entidad_tipo='aceptacion_contrato',
+                    entidad_id=nueva.pk, accion='ACEPTAR_CONDICIONES', detalle_resumido=version_condiciones(prestacion))
         return Response(detalle_politica(nueva), status=201)
