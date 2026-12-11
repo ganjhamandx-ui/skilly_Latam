@@ -2,7 +2,7 @@
 
 SKILLY LATAM es una plataforma académica para publicar servicios profesionales, validar especialistas, coordinar prestaciones y administrar el ciclo completo de contratación. El proyecto integra marketplace, solicitudes, agenda, pagos, entregas, reclamos, retroalimentación, cancelaciones y reagendamiento bilateral.
 
-Raúl Felipe Infante Guzmán desarrolló este proyecto. La versión de entrega está en la rama [`refactor/skilly`](https://github.com/ganjhamandx-ui/skilly_Latam/tree/refactor/skilly).
+Raúl Felipe Infante Guzmán desarrolló este proyecto. La rama de trabajo de Evaluación 4 es [`codex/bandejas-marketplace-es4`](https://github.com/ganjhamandx-ui/skilly_Latam/tree/codex/bandejas-marketplace-es4).
 
 ## Arquitectura
 
@@ -23,7 +23,30 @@ El navegador entra exclusivamente por Vite. Las solicitudes a `/api` se redirige
 
 Los scripts de SKILLY no administran ni detienen PostgreSQL.
 
-## Modo de demostración ES4
+Django reutiliza hasta 16 conexiones de PostgreSQL por proceso en modo DEBUG.
+`POSTGRES_POOL_MAX_SIZE` permite ajustar ese máximo o conservar el comportamiento
+sin pool con `0`. Cuando DEBUG está desactivado, el valor por defecto es `0`.
+Al activarlo en un despliegue con varios procesos, dimensiona la suma de los
+máximos por proceso y deja margen para los demás consumidores de PostgreSQL.
+El lanzador local usa `runserver_local` con una cola de aceptación TCP de 128
+conexiones para absorber ráfagas del proxy durante las pruebas en Windows.
+
+## Operación normal de Evaluación 4
+
+Mantén `SKILLY_DEMO_MODE=false` y reinicia los dos servicios tras cambiar la configuración.
+En `/api/demo/estado/`, el campo `activo` debe ser `false`. La referencia de tiempo es
+`America/Santiago`. El catálogo excluye bloques iniciados y reservas en espera de pago o activas.
+Una solicitud directa llega a **Mis oportunidades** de su titular. El seguimiento administrativo
+es de consulta hasta que corresponda coordinar o comunicar una decisión. Los expedientes históricos
+conservan su flujo. La organización puede retirar la solicitud antes de la decisión y, tras la
+aceptación, mientras no haya consentido las condiciones ni iniciado el pago.
+
+La aceptación profesional por sí sola no crea un pago. El consentimiento explícito precede al
+comprobante. La verificación retiene los fondos académicos y activa la reserva. Administración
+agenda la primera reunión con ese bloque. La agenda acredita el horario, sin certificar asistencia.
+Una solicitud de cambio conserva la reserva hasta la confirmación administrativa.
+
+## Modo de demostración ES4 opcional
 
 Define `SKILLY_DEMO_MODE=true` en el `.env` local y reinicia los servicios con
 `detener_skilly.ps1` e `iniciar_skilly.ps1`. En `http://127.0.0.2:57744/`
@@ -34,14 +57,14 @@ los actores, del estado de cada expediente y de que las reservas sean compatible
 Los bloqueos por hora real se omiten en validación, disponibilidad, contratación
 y reagendamiento. Sigue siendo necesario reservar una entrevista y registrar la
 decisión administrativa. Para los pagos usa únicamente comprobantes ficticios.
-La integración externa de Webpay queda deshabilitada durante ES4.
+El selector de Webpay Plus corresponde a integración de pruebas. El modo ES4 no controla la caducidad del proveedor.
 
 La demostración solo admite DEBUG, hosts de loopback y el origen local.
 `GET /api/demo/estado/` comunica la política a la interfaz. Las operaciones
 registran la hora real y las sesiones y códigos conservan sus vencimientos.
 Define `SKILLY_DEMO_MODE=false` y reinicia para aplicar los plazos habituales.
 
-Prueba integral con el esquema PostgreSQL existente, cuentas sintéticas y
+Prueba específica del modo opcional en una base sintética aislada, con
 reversión al salir. Las secuencias de identificadores pueden avanzar.
 
 ```powershell
@@ -228,7 +251,9 @@ Las pruebas específicas pueden ejecutarse desde la raíz con `python backend/ma
 
 ## Seguridad y datos privados
 
-- CSRF, autenticación y permisos no deben desactivarse para facilitar desarrollo.
+- CSRF, autenticación y permisos deben permanecer activos.
+- En desarrollo, Django guarda el correo de recuperación en `%LOCALAPPDATA%/SKILLY/correo-local`. Si falta esa variable usa `.skilly_backups/SKILLY/correo-local`. Los mensajes contienen enlaces privados. No los adjuntes ni compartas.
+- Mantén privadas las referencias firmadas de seguimiento. Los manejadores de Django ocultan estas rutas y los parámetros de consulta. Los registros anteriores al cambio y los proxies externos requieren custodia separada.
 - CORS y orígenes confiables se configuran explícitamente, sin comodines.
 - Las evidencias, documentos profesionales y entregas privadas no se publican.
 - Los pagos y operaciones sensibles se revalidan dentro de transacciones.

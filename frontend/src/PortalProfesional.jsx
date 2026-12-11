@@ -1,3 +1,10 @@
+import ListaProgresiva from './ListaProgresiva.jsx'
+import { nombreEstado } from './estadosSolicitud.mjs'
+import { formatearFechaChile } from './fechaProfesional.mjs'
+import AnilloDistribucion from './AnilloDistribucion.jsx'
+import useOportunidadesProfesional from './useOportunidadesProfesional.js'
+import { distribucionOportunidades } from './indicadoresDatos.mjs'
+import { mostrarPrecio } from './precios.mjs'
 import { mensajeApi, mensajeExcepcion } from './mensajesApi.mjs'
 import { enfocarContenido } from './navegarContenido.mjs'
 import MarcaSkilly from './MarcaSkilly.jsx'
@@ -30,38 +37,16 @@ function VentanaProfesional(props) {
 }
 
 /**
- * Conserva fechas civiles y presenta marcas temporales en la zona de Santiago.
- * @param {string|null} valor Fecha o marca temporal recibida.
- * @param {boolean} [conHora=false] Incluye horas y minutos para marcas temporales.
- * @returns {string} Fecha legible, texto original inválido o «No informada».
- */
-function formatearFechaChile(valor, conHora = false) {
-  if (!valor) return 'No informada'
-  const texto = String(valor)
-  if (/^\d{4}-\d{2}-\d{2}$/.test(texto)) {
-    const [anio, mes, dia] = texto.split('-')
-    return `${dia}/${mes}/${anio}`
-  }
-  const fecha = new Date(texto)
-  if (Number.isNaN(fecha.getTime())) return texto
-  return new Intl.DateTimeFormat('es-CL', {
-    timeZone: 'America/Santiago',
-    day: '2-digit',
-    month: '2-digit',
-    year: 'numeric',
-    ...(conHora ? { hour: '2-digit', minute: '2-digit', hour12: false } : {}),
-  }).format(fecha)
-}
-
-/**
  * Integra perfil, validación, servicios, entrevistas, entregas y pagos propios.
  * Comprueba el rol de la sesión y carga las consultas de cada sección al abrirla.
  * @returns {import('react').ReactElement} Portal profesional o estado de acceso.
  */
 function PortalProfesional() {
   const [estado, setEstado] = useState('cargando')
+  const bandejaOportunidades = useOportunidadesProfesional(estado === 'autorizado')
   const [moduloPortal, setModuloPortal] = useState('servicios')
   const [ventanaPortal, setVentanaPortal] = useState(null)
+  const [guardandoReagendamiento, setGuardandoReagendamiento] = useState(false)
   const [ultimaConsulta, setUltimaConsulta] = useState({})
 
   /**
@@ -121,6 +106,7 @@ function PortalProfesional() {
 
 
   const [coordinados, setCoordinados] = useState([])
+  const [limiteCoordinados, setLimiteCoordinados] = useState(6)
   const [cargandoCoordinados, setCargandoCoordinados] = useState(false)
   const [errorCoordinados, setErrorCoordinados] = useState('')
   const [coordinadosConsultados, setCoordinadosConsultados] = useState(false)
@@ -1205,6 +1191,7 @@ function PortalProfesional() {
    */
   function abrirOpcion(seccion) {
     setVentanaPortal(seccion)
+    if (seccion === 'oportunidades') bandejaOportunidades.recargar()
     if (seccion === 'mis-servicios') void cargarServicios()
     if (seccion === 'perfil') void cargarPerfil()
     if (seccion === 'validacion') void cargarValidacion()
@@ -1232,6 +1219,10 @@ function PortalProfesional() {
       ['centro-desarrollo', 'Explorar y desarrollo', 'Recomendaciones, disponibilidad y Marketplace en un solo lugar', '◇'],
     ],
   }
+  const accesosDashboard = moduloPortal === 'servicios' ? [
+    ...opcionesPorModulo[moduloPortal],
+    ['notificaciones-reagendamiento', 'Notificaciones de reagendamiento', 'Consulta solicitudes, horarios y cambios de reuniones.', '◷'],
+  ] : opcionesPorModulo[moduloPortal]
 
 return (
     <div className="pp-pagina">
@@ -1285,14 +1276,24 @@ return (
         {estado === 'autorizado' && (
           <>
             <div className="pp-introduccion">
-              <span className="pp-etiqueta sk-etiqueta">Espacio profesional</span>
-              <h1>Mi portal profesional</h1>
-              <p>
-                Sesi&oacute;n activa
-                {usuario?.correo ? `: ${usuario.correo}` : ''}.
-                Administra tu disponibilidad para recibir solicitudes
-                de servicios en Skilly.
-              </p>
+              <div>
+                <span className="pp-etiqueta sk-etiqueta">Espacio profesional</span>
+                <h1>Mi portal profesional</h1>
+                <p>
+                  Sesi&oacute;n activa
+                  {usuario?.correo ? `: ${usuario.correo}` : ''}.
+                  Administra tu disponibilidad para recibir solicitudes
+                  de servicios en Skilly.
+                </p>
+              </div>
+              <section className="pp-resumen-oportunidades" aria-labelledby="pp-titulo-oportunidades">
+                <h2 id="pp-titulo-oportunidades">Estado de mis oportunidades</h2>
+                {bandejaOportunidades.error ? <div role="alert"><p>{bandejaOportunidades.error}</p>
+                  <button type="button" className="sk-boton sk-boton--secundario" onClick={bandejaOportunidades.recargar}>Reintentar</button>
+                </div> : bandejaOportunidades.cargando ? <p role="status">Consultando oportunidades…</p> :
+                  <AnilloDistribucion filas={distribucionOportunidades(bandejaOportunidades.oportunidades)}
+                    total={bandejaOportunidades.oportunidades.length} unidad="en total" vacio="Aún no tienes oportunidades registradas." />}
+              </section>
             </div>
 
             <nav className="pp-menu-modulos" aria-label="Módulos del portal profesional">
@@ -1347,7 +1348,7 @@ return (
 
             <div className="pp-opciones-secciones" id="pp-opciones-modulo" role="region"
               aria-label="Acciones del módulo" tabIndex={-1} data-destino-navegacion>
-              {opcionesPorModulo[moduloPortal].map(([id, titulo, descripcion, icono]) => (
+              {accesosDashboard.map(([id, titulo, descripcion, icono]) => (
                 <button type="button" className="pp-opcion-seccion" key={id}
                   onClick={() => abrirOpcion(id)}>
                   <span className="pp-opcion-icono" aria-hidden="true">{icono}</span>
@@ -1358,7 +1359,12 @@ return (
               ))}
             </div>
 
-            <ReagendamientosProfesional />
+            <VentanaProfesional abierta={ventanaPortal === 'notificaciones-reagendamiento'}
+              titulo="Notificaciones de reagendamiento" onCerrar={cerrarVentana}
+              bloqueado={guardandoReagendamiento}>
+              <ReagendamientosProfesional cargando={guardandoReagendamiento}
+                setCargando={setGuardandoReagendamiento} />
+            </VentanaProfesional>
 
             <div className="pp-modulo-grupo" hidden={moduloPortal !== 'servicios'}>
               <VentanaProfesional abierta={ventanaPortal === 'mis-servicios'} titulo="Mis servicios" onCerrar={cerrarVentana}>
@@ -1391,14 +1397,14 @@ return (
               )}
 
               {!cargandoServicios && !errorServicios && servicios.length === 0 && (
-                <p>No tienes servicios o propuestas registrados.</p>
+                <p className="ux-vacio" role="status">No tienes servicios o propuestas registrados.</p>
               )}
 
               {servicios.length > 0 && (
-                <div className="pp-listado-servicios">
-                  {servicios.map((servicio, indice) => (
+                <ListaProgresiva items={servicios} nombre="servicios" className="ux-lista">
+                  {(servicio, indice) => (
                     <article
-                      className="pp-servicio"
+                      className="ux-servicio"
                       key={servicio.id_servicio ?? indice}
                     >
                       <div>
@@ -1406,9 +1412,11 @@ return (
                           {servicio.nombre ?? servicio.nombre_servicio ??
                             `Servicio #${servicio.id_servicio ?? indice + 1}`}
                         </h3>
-                        <p>
-                          Estado: {servicio.estado_publicacion ?? servicio.estado ?? 'Sin estado informado'}
-                        </p>
+                        <span className="ux-etiqueta">{servicio.estado_publicacion ?? servicio.estado ?? 'Sin estado informado'}</span>
+                        {servicio.descripcion && <details className="ux-ficha">
+                          <summary>Descripción</summary>
+                          <p>{servicio.descripcion}</p>
+                        </details>}
 
                         {servicio.id_servicio && (
                           <button
@@ -1422,11 +1430,10 @@ return (
                             Ver detalle
                           </button>
                         )}
-                        {servicio.descripcion && <p>{servicio.descripcion}</p>}
                       </div>
                     </article>
-                  ))}
-                </div>
+                  )}
+                </ListaProgresiva>
               )}
             </section>
               </VentanaProfesional>
@@ -1550,17 +1557,11 @@ return (
               {cargandoValidacion && <p><output aria-live="polite" aria-atomic="true">Cargando validación...</output></p>}
 
               {validacion && (
-                <div className="pp-resultado-validacion">
-                  <h3>Estado de validaci&oacute;n</h3>
-                  <DatosValidacion titulo="Estado de validacion" datos={validacion} />
-                </div>
+                <DatosValidacion titulo="Estado de validación" datos={validacion} />
               )}
 
               {documentos && (
-                <div className="pp-resultado-validacion">
-                  <h3>Documentos registrados</h3>
-                  <DatosValidacion titulo="Documentos profesionales" datos={documentos} />
-                </div>
+                <DatosValidacion titulo="Documentos profesionales" datos={documentos} />
               )}
             </section>
               </VentanaProfesional>
@@ -1603,7 +1604,7 @@ return (
 
               {entrevistaConsultada && !cargandoEntrevista &&
                 !errorEntrevista && !entrevista && (
-                  <p>No hay una entrevista registrada.</p>
+                  <p className="ux-vacio" role="status">No hay una entrevista registrada.</p>
                 )}
 
               {cargandoEntrevista && <p role="status">Cargando entrevista...</p>}
@@ -1678,7 +1679,7 @@ return (
               )}
 
               {bloquesConsultados && bloquesEntrevista.length === 0 && (
-                <p>No hay bloques de entrevista disponibles actualmente.</p>
+                <p className="ux-vacio" role="status">No hay bloques de entrevista disponibles actualmente.</p>
               )}
 
               {bloquesEntrevista.length > 0 && (
@@ -1760,7 +1761,7 @@ return (
                 onCerrar={cerrarVentana}
               >
                 <button type="button" className="pp-volver-centro" onClick={() => abrirOpcion('centro-actividad')}>← Volver a Mi trabajo y pagos</button>
-                <OportunidadesProfesional />
+                <OportunidadesProfesional bandeja={bandejaOportunidades} />
               </VentanaProfesional>
 
               <VentanaProfesional abierta={ventanaPortal === 'coordinados'} titulo="Servicios coordinados" onCerrar={cerrarVentana}>
@@ -1795,20 +1796,25 @@ return (
               {coordinadosConsultados &&
                 coordinados.length === 0 &&
                 !errorCoordinados && (
-                  <p>No tienes servicios coordinados registrados.</p>
+                  <p className="ux-vacio" role="status">No tienes servicios coordinados registrados.</p>
                 )}
 
               {coordinados.length > 0 && (
-                <div className="pp-listado-servicios">
-                  {coordinados.map((item, indice) => (
+                <ListaProgresiva items={coordinados} nombre="prestaciones"
+                  limite={limiteCoordinados} onAmpliar={setLimiteCoordinados}>
+                  {(item, indice) => (
                     <article
-                      className="pp-servicio"
+                      className="ux-servicio"
                       key={
                         item.id_prestacion ??
                         item.id_solicitud ??
                         indice
                       }
                     >
+                      <div className="ux-meta">
+                        {item.id_prestacion && <strong>Prestación #{item.id_prestacion}</strong>}
+                        <span className="ux-etiqueta">{nombreEstado(item.estado)}</span>
+                      </div>
                       <h3>
                         {(
                           typeof item.nombre_servicio === 'string' &&
@@ -1823,13 +1829,8 @@ return (
                           item.servicio.nombre.trim()
                         ) || `Prestación #${item.id_prestacion ?? indice + 1}`}
                       </h3>
-                      <p>
-                        Estado: {String(item.estado ?? 'No informado')}
-                      </p>
-                      {item.fecha_inicio && (
-                        <p>Inicio: {String(item.fecha_inicio).slice(0, 10)}</p>
-                      )}
-
+                      {item.fecha_inicio && <time dateTime={item.fecha_inicio}>Inicio: {formatearFechaChile(item.fecha_inicio)}</time>}
+                      <div className="ux-acciones">
                       {item.id_prestacion && (
                         <button
                           type="button"
@@ -1861,11 +1862,10 @@ return (
                             : 'Ver entregas'}
                         </button>
                       )}
-
-
+                      </div>
                     </article>
-                  ))}
-                </div>
+                  )}
+                </ListaProgresiva>
               )}
             </section>
               </VentanaProfesional>
@@ -1886,8 +1886,7 @@ return (
                 )}
 
                 {seguimientoProfesional && (
-                  <div className="pp-resultado-validacion">
-                    <h3>Informaci&oacute;n de seguimiento</h3>
+                  <div className="ux-seguimiento">
                     <DetalleSeguimientoProfesional datos={seguimientoProfesional} />
                   </div>
                 )}
@@ -1933,24 +1932,21 @@ return (
 
                 {!cargandoEntregas && !errorEntregas &&
                   entregasProfesional.length === 0 && (
-                    <p>No hay entregas registradas en esta prestaci&oacute;n.</p>
+                    <p className="ux-vacio" role="status">No hay entregas registradas en esta prestaci&oacute;n.</p>
                   )}
 
                 {entregasProfesional.length > 0 && (
-                  <div className="pp-listado-servicios">
-                    {entregasProfesional.map((entrega, indice) => (
-                      <article
-                        className="pp-servicio"
-                        key={entrega.id_entrega ?? indice}
-                      >
-                        <h3>Entrega #{entrega.id_entrega ?? indice + 1}</h3>
-                        <p>Estado: {entrega.estado ?? 'No informado'}</p>
+                  <ListaProgresiva items={entregasProfesional} nombre="entregas" className="ux-lista ux-lista--lineal">
+                    {(entrega, indice) => (
+                      <details className="ux-ficha ux-entrega" key={entrega.id_entrega ?? indice}>
+                        <summary>
+                          <span className="ux-meta">
+                            <strong>Entrega #{entrega.id_entrega ?? indice + 1}</strong>
+                            <span className="ux-etiqueta">{entrega.estado ?? 'No informado'}</span>
+                            {entrega.fecha_entrega && <time dateTime={entrega.fecha_entrega}>{formatearFechaChile(entrega.fecha_entrega)}</time>}
+                          </span>
+                        </summary>
                         {entrega.descripcion && <p>{entrega.descripcion}</p>}
-                        {entrega.fecha_entrega && (
-                          <p>
-                            Fecha: {formatearFechaChile(entrega.fecha_entrega)}
-                          </p>
-                        )}
                         {entrega.referencia_entrega && (
                           <p>Referencia: {entrega.referencia_entrega}</p>
                         )}
@@ -1969,31 +1965,24 @@ return (
                             <section
                               key={observacion.id_observacion}
                               aria-label={`Observación de la entrega #${entrega.id_entrega}`}
-                              style={{
-                                marginTop: 16,
-                                padding: '14px 16px',
-                                border: '1px solid #cddfd5',
-                                borderLeft: '4px solid #376958',
-                                borderRadius: 12,
-                                background: '#f0f6f2',
-                              }}
+                              className="ux-observacion"
                             >
-                              <strong style={{ color: '#285445' }}>
+                              <strong>
                                 Observaciones de la organización
                               </strong>
                               <p style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere', margin: '10px 0' }}>
                                 {observacion.detalle}
                               </p>
                               {observacion.fecha && (
-                                <small style={{ color: '#516c60' }}>
+                                <small>
                                   Recibidas: {formatearFechaChile(observacion.fecha, true)}
                                 </small>
                               )}
                             </section>
                           ))}
-                      </article>
-                    ))}
-                  </div>
+                      </details>
+                    )}
+                  </ListaProgresiva>
                 )}
 
 
@@ -2155,7 +2144,7 @@ return (
 
               {pagosConsultados && !cargandoPagos && !errorPagos &&
                 pagosProfesional.length === 0 && (
-                  <p>No tienes pagos asociados actualmente.</p>
+                  <p className="ux-vacio" role="status">No tienes pagos asociados actualmente.</p>
                 )}
 
               {pagosProfesional.length > 0 && (
@@ -2189,8 +2178,7 @@ return (
                       detalleServicio.nombre_servicio],
                     ['Estado', detalleServicio.estado_publicacion ?? detalleServicio.estado],
                     ['Descripci\u00f3n', detalleServicio.descripcion],
-                    ['Precio', detalleServicio.precio_final ??
-                      detalleServicio.precio],
+                    ['Precio', mostrarPrecio(detalleServicio.referencia_precio ?? detalleServicio.precio_final ?? detalleServicio.precio)],
                     ['Modalidad', detalleServicio.modalidad],
                     ['Alcance', detalleServicio.alcance],
                   ].filter(([, valor]) =>

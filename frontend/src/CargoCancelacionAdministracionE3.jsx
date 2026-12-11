@@ -1,3 +1,4 @@
+import ListaProgresiva from './ListaProgresiva.jsx'
 import MarcaSkilly from './MarcaSkilly.jsx'
 import { mensajeApi as detalleError, mensajeExcepcion } from './mensajesApi.mjs'
 // Configura el porcentaje de cancelación; la evaluación y la liquidación usan flujos separados.
@@ -205,8 +206,8 @@ export default function CargoCancelacionAdministracionE3() {
         <section className="adm-panel" aria-label="Historial de cambios del cargo por cancelación">
           <h2>Historial de modificaciones</h2>
           {!cargando && historial.length === 0 && <p className="adm-vacio">Aún no hay cambios registrados.</p>}
-          <div className="adm-lista">
-            {historial.map((evento) => (
+          <ListaProgresiva items={historial} nombre="cambios" className="ux-lista">
+            {(evento) => (
               <div className="adm-item" key={evento.id_historial_parametro}>
                 <div className="adm-item-cuerpo">
                   <strong>{mostrarPorcentaje(evento.valor_anterior)} → {mostrarPorcentaje(evento.valor_nuevo)}</strong>
@@ -214,8 +215,8 @@ export default function CargoCancelacionAdministracionE3() {
                   <small>Responsable: {evento.responsable_skilly?.correo || 'No informado'}</small>
                 </div>
               </div>
-            ))}
-          </div>
+            )}
+          </ListaProgresiva>
         </section>
       </main>
     </div>

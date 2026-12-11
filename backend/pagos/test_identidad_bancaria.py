@@ -205,7 +205,7 @@ class InicioTransferenciaIdentidadTests(SimpleTestCase):
         """
         conexion, cursor = conexion_ficticia('skilly_android_fixture', usuario=usuario, filas=[identidad, None])
         servicio = SimpleNamespace(id_profesional_id=31, referencia_precio='10000 CLP')
-        solicitud = SimpleNamespace(id_servicio=servicio)
+        solicitud = SimpleNamespace(id_servicio=servicio, referencia_presupuesto=None)
         prestacion = SimpleNamespace(estado='PENDIENTE_CONTRATACION', condiciones_comunicadas='Condiciones ficticias',
             id_solicitud=solicitud, id_profesional_id=31)
         bloque = SimpleNamespace(id_profesional_id=31, estado='DISPONIBLE', fecha=timezone.now().date() + timedelta(days=2), hora_inicio=time(12))

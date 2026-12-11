@@ -10,7 +10,7 @@ from django.db import transaction
 from django.http import FileResponse, Http404
 from django.views.decorators.csrf import csrf_protect
 from django.utils.decorators import method_decorator
-from django.utils import timezone
+from config.reloj_demo import ahora_funcional
 
 from rest_framework import status
 from rest_framework.parsers import MultiPartParser, FormParser
@@ -20,6 +20,7 @@ from rest_framework.views import APIView
 
 from profesionales.models import Profesional, DocumentoProfesional, SolicitudValidacion, ValidacionDocumento
 from profesionales.serializers import DocumentoProfesionalSerializer
+from profesionales.revision_documental import permite_correcciones
 
 
 LIMITE_BYTES = 10 * 1024 * 1024
@@ -198,9 +199,9 @@ class SubirDocumentoProfesionalView(APIView):
                 if reemplazado_id is not None:
                     # Ninguna sustitución de documentos aprobados ni de archivos
                     # ajenos: solo correcciones rechazadas de la solicitud inicial.
-                    if solicitud is None or validado or solicitud.estado == "APROBADA":
+                    if not permite_correcciones(perfil, solicitud):
                         raise ValueError(
-                            "Solo se pueden corregir documentos rechazados durante la revisión inicial."
+                            "Solo puedes corregir un documento rechazado cuando SKILLY devuelve la solicitud."
                         )
                     anterior = (ValidacionDocumento.objects.select_for_update()
                         .select_related("id_documento")
@@ -216,11 +217,19 @@ class SubirDocumentoProfesionalView(APIView):
                         raise ValueError("Ya enviaste una corrección para este rechazo.")
                     if anterior.estado_revision == "PENDIENTE":
                         raise ValueError("Este documento está pendiente de revisión. Solo puedes corregirlo si SKILLY lo rechaza.")
-                    if anterior.estado_revision != "RECHAZADA":
+                    if anterior.estado_revision != "RECHAZADA" or not (anterior.observacion or "").strip():
                         raise ValueError("Solo puedes corregir un documento rechazado por SKILLY.")
                 elif solicitud is not None and not validado:
                     raise ValueError(
                         "La documentación inicial ya fue enviada. No puedes agregar documentos nuevos hasta completar la validación profesional. Solo puedes corregir archivos rechazados."
+                    )
+
+                if solicitud is None and not validado and DocumentoProfesional.objects.filter(
+                    id_profesional=perfil, tipo_documento__iexact=tipo,
+                    nombre_archivo__iexact=nombre_original,
+                ).exists():
+                    raise ValueError(
+                        "Ya adjuntaste un archivo con ese nombre y tipo. Puedes adjuntar otro antecedente distinto."
                     )
 
                 # Solo guardamos el archivo una vez comprobados los permisos.
@@ -232,7 +241,7 @@ class SubirDocumentoProfesionalView(APIView):
                     referencia_archivo=referencia,
                     visibilidad="PRIVADO",
                     estado="PENDIENTE",
-                    fecha_carga=timezone.now(),
+                    fecha_carga=ahora_funcional(),
                 )
 
                 if anterior is not None:
@@ -246,9 +255,6 @@ class SubirDocumentoProfesionalView(APIView):
                     anterior.save(update_fields=["estado_revision"])
                     anterior.id_documento.estado = "REEMPLAZADO"
                     anterior.id_documento.save(update_fields=["estado"])
-                    solicitud.estado = "EN_REVISION"
-                    solicitud.fecha_revision = None
-                    solicitud.save(update_fields=["estado", "fecha_revision"])
 
         except ValueError as error:
             if referencia:

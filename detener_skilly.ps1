@@ -61,11 +61,15 @@ function Get-ValidatedManagedProcess {
         $actualPath = [System.IO.Path]::GetFullPath($process.Path)
         $expectedPath = [System.IO.Path]::GetFullPath([string]$Entry.executable)
         $actualStart = $process.StartTime.ToUniversalTime()
-        $expectedStart = [DateTime]::Parse(
-            [string]$Entry.startTimeUtc,
-            [Globalization.CultureInfo]::InvariantCulture,
-            [Globalization.DateTimeStyles]::RoundtripKind
-        ).ToUniversalTime()
+        $expectedStart = if ($Entry.startTimeUtc -is [DateTime]) {
+            $Entry.startTimeUtc.ToUniversalTime()
+        } else {
+            [DateTime]::Parse(
+                [string]$Entry.startTimeUtc,
+                [Globalization.CultureInfo]::InvariantCulture,
+                [Globalization.DateTimeStyles]::RoundtripKind
+            ).ToUniversalTime()
+        }
     } catch {
         throw "No fue posible validar la identidad del PID $($Entry.pid); no se detuvo."
     }

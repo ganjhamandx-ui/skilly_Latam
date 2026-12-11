@@ -1,3 +1,6 @@
+import ListaProgresiva from './ListaProgresiva.jsx'
+import { nombreEstado } from './estadosSolicitud.mjs'
+import { formatoMonetario as dinero } from './precios.mjs'
 // Presenta montos y estados calculados por el backend; no realiza cálculos contables propios.
 import './ResumenPagosProfesional.css'
 
@@ -88,19 +91,7 @@ function monedaDe(pago) {
   return /^[A-Z]{3}$/.test(codigo) ? codigo : 'CLP'
 }
 
-/**
- * Formatea un importe con hasta dos decimales y agrega la moneda recibida.
- * @param {number|string|null} valor Importe que se convertirá solo para presentación.
- * @param {string} moneda Código que acompañará al texto.
- * @returns {string} Importe regional o «No informado» cuando no es convertible.
- */
-function dinero(valor, moneda) {
-  const numero = valorNumerico(valor)
-  if (numero === null) return 'No informado'
-  return `${new Intl.NumberFormat('es-CL', {
-    maximumFractionDigits: 2,
-  }).format(numero)} ${moneda}`
-}
+
 
 /**
  * Presenta una tasa porcentual ya calculada por el backend.
@@ -156,7 +147,7 @@ function clasificarEstado(estado) {
  */
 export default function ResumenPagosProfesional({ pagos }) {
   if (!Array.isArray(pagos) || pagos.length === 0) {
-    return <p>No hay pagos para mostrar.</p>
+    return <p className="ux-vacio" role="status">No hay pagos para mostrar.</p>
   }
 
   return (
@@ -165,8 +156,8 @@ export default function ResumenPagosProfesional({ pagos }) {
         Consulta el precio del servicio, la comisión de Skilly y el importe neto
         registrado para cada pago.
       </p>
-      <div className="rpp-listado">
-        {pagos.map((pago, indice) => {
+      <ListaProgresiva items={pagos} nombre="pagos" className="rpp-listado ux-lista">
+        {(pago, indice) => {
           // Representa pagos completos y admite entradas simples con un texto legible.
           if (!pago || typeof pago !== 'object') {
             return <article className="rpp-tarjeta" key={indice}><p>{representar(pago)}</p></article>
@@ -185,15 +176,25 @@ export default function ResumenPagosProfesional({ pagos }) {
           ].filter((clave) => !esRestringido(clave) && !camposEconomicos.has(clave))
 
           return (
-            <article className="rpp-tarjeta" key={pago.id_pago ?? indice}>
-              <div className="rpp-cabecera">
-                <h3>Pago #{pago.id_pago ?? indice + 1}</h3>
+            <details className="rpp-tarjeta ux-ficha ux-pago" key={pago.id_pago ?? indice}>
+              <summary>
+                <span className="ux-meta">
+                  <strong>Pago #{pago.id_pago ?? indice + 1}</strong>
                 {estado != null && (
                   <span className={`rpp-estado rpp-${clasificarEstado(estado)}`}>
-                    {representar(estado)}
+                    {nombreEstado(estado)}
                   </span>
                 )}
-              </div>
+                </span>
+                <span className="ux-meta">
+                  <span>Neto profesional</span>
+                  <strong className="ux-importe">{dinero(netoProfesional, moneda)}</strong>
+                </span>
+                <span className="ux-meta">
+                  {pago.fecha_pago && <time dateTime={pago.fecha_pago}>{fechaChile(pago.fecha_pago)}</time>}
+                  <span className="ux-enlace">Desglose y registro</span>
+                </span>
+              </summary>
 
               <section className="rpp-desglose" aria-label={`Desglose económico del pago #${pago.id_pago ?? indice + 1}`}>
                 <div className="rpp-linea">
@@ -223,10 +224,10 @@ export default function ResumenPagosProfesional({ pagos }) {
                 La liberación se registra en SKILLY. El abono en una cuenta bancaria
                 se gestiona por separado.
               </p>
-            </article>
+            </details>
           )
-        })}
-      </div>
+        }}
+      </ListaProgresiva>
     </div>
   )
 }

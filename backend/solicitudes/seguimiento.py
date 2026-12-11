@@ -94,6 +94,8 @@ class SeguimientoSolicitudServicioPublicaView(
         resultado = dict(serializer.data)
         if solicitud.estado in ("PENDIENTE_PROFESIONAL", "RECHAZO_POR_COMUNICAR"):
             resultado["estado"] = "EN_REVISION"
+            if solicitud.estado == "PENDIENTE_PROFESIONAL":
+                resultado["permite_retiro"] = True
             from .models import ReservaDisponibilidad
             bloque = ReservaDisponibilidad.objects.filter(id_solicitud=solicitud).order_by("id_reserva").values(
                 "id_disponibilidad__fecha", "id_disponibilidad__hora_inicio", "id_disponibilidad__hora_fin").first()

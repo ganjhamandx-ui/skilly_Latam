@@ -1,3 +1,4 @@
+import ListaProgresiva from './ListaProgresiva.jsx'
 import { mensajeApi as mensajeError, mensajeExcepcion } from './mensajesApi.mjs'
 // Bandeja administrativa para revisar antecedentes, entrevistas y documentos profesionales.
 import AdminNavegacion from './AdminNavegacion.jsx'
@@ -142,7 +143,7 @@ function EntrevistaResumen({ entrevista }) {
  * @returns {import('react').ReactElement} Documentos o aviso de colección vacía.
  */
 function DocumentosRevision({ documentos, idValidacion, onResolver, procesando, editable }) {
-  const [comentarios, setComentarios] = useState({})
+  const [rechazo, setRechazo] = useState(null)
   const [descargando, setDescargando] = useState(null)
   const [error, setError] = useState('')
 
@@ -219,6 +220,9 @@ function DocumentosRevision({ documentos, idValidacion, onResolver, procesando, 
           : item
 
         const id = documento.id_documento ?? item.id_documento
+        const estado = item.estado_revision ?? documento.estado_revision ?? documento.estado
+        const pendiente = editable && id != null && estado === 'PENDIENTE'
+        const rechazoAbierto = pendiente && rechazo?.id === id
 
         return (
           <article
@@ -234,43 +238,55 @@ function DocumentosRevision({ documentos, idValidacion, onResolver, procesando, 
             <p>Tipo: {texto(documento.tipo_documento)}</p>
 
             <p>
-              Estado: {texto(
-                item.estado_revision ?? documento.estado,
-              )}
+              Estado: {texto(estado)}
             </p>
 
-            {item.estado_revision === 'REEMPLAZADA' && (
+            {['APROBADA', 'APROBADO'].includes(estado) && (
+              <p className="va-documento-aprobado">
+                <span aria-hidden="true">✓</span> Documento aprobado
+              </p>
+            )}
+            {['RECHAZADA', 'RECHAZADO'].includes(estado) && <p><strong>Documento rechazado</strong></p>}
+            {estado === 'REEMPLAZADA' && (
               <p>Versión histórica reemplazada. No interviene en la aprobación actual.</p>
             )}
             {item.observacion && (
               <p>Observaci&oacute;n: {item.observacion}</p>
             )}
 
-            {editable && id != null && item.estado_revision !== 'REEMPLAZADA' && (
-              <div className="va-revision" style={{ marginTop: 12 }}>
-                <label htmlFor={`revision-documento-${id}`}>Observación de este documento</label>
-                <textarea
-                  id={`revision-documento-${id}`}
-                  rows={2}
-                  maxLength={4000}
-                  style={{ display: 'block', width: '100%', boxSizing: 'border-box' }}
-                  placeholder="Obligatoria al rechazar: describe qué debe corregir."
-                  value={comentarios[id] || ''}
-                  onChange={(evento) => setComentarios((previo) => ({
-                    ...previo, [id]: evento.target.value,
-                  }))}
-                />
+            {pendiente && !rechazoAbierto && (
+              <div className="va-documento-acciones">
+                <button type="button" disabled={procesando}
+                  onClick={() => onResolver(id, 'APROBADA', '')}>
+                  Aprobar documento
+                </button>
+                <button type="button" disabled={procesando}
+                  onClick={() => setRechazo({ id, motivo: '' })}>
+                  Rechazar documento
+                </button>
+              </div>
+            )}
+
+            {rechazoAbierto && (
+              <form className="va-revision va-motivo-rechazo" onSubmit={async (evento) => {
+                evento.preventDefault()
+                const motivo = rechazo.motivo.trim()
+                if (procesando || !motivo) return
+                if (await onResolver(id, 'RECHAZADA', motivo)) setRechazo(null)
+              }}>
+                <label htmlFor={`revision-documento-${id}`}>Motivo del rechazo</label>
+                <textarea id={`revision-documento-${id}`} rows={2} maxLength={4000}
+                  required disabled={procesando} autoFocus value={rechazo.motivo}
+                  onChange={(evento) => setRechazo({ id, motivo: evento.target.value })} />
                 <div className="va-documento-acciones">
-                  <button type="button" disabled={procesando || item.estado_revision === 'APROBADA'}
-                    onClick={() => onResolver(id, 'APROBADA', comentarios[id] || '')}>
-                    Aprobar documento
+                  <button type="submit" disabled={procesando || !rechazo.motivo.trim()}>
+                    Confirmar rechazo
                   </button>
-                  <button type="button" disabled={procesando || item.estado_revision === 'APROBADA' || !(comentarios[id] || '').trim()}
-                    onClick={() => onResolver(id, 'RECHAZADA', comentarios[id])}>
-                    Rechazar documento
+                  <button type="button" disabled={procesando} onClick={() => setRechazo(null)}>
+                    Cancelar
                   </button>
                 </div>
-              </div>
+              </form>
             )}
 
             {id != null && (
@@ -397,10 +413,10 @@ export default function ValidacionesAdministracion() {
    * @param {string} accion Acción que validará el servidor.
    * @param {string} [comentario=''] Observación de la revisión.
    * @param {Object} [extra={}] Campos adicionales de la operación.
-   * @returns {Promise<void>} Finalización de la escritura con errores en el detalle.
+   * @returns {Promise<boolean>} Indica si el servidor confirmó la escritura.
    */
   async function ejecutarAccion(id, accion, comentario = '', extra = {}) {
-    if (procesando) return
+    if (procesando) return false
 
     setProcesando(true)
     setErrorDetalle('')
@@ -454,10 +470,12 @@ export default function ValidacionesAdministracion() {
 
       setObservacion('')
       setMensajeAccion(datos.mensaje || 'Operacion completada.')
+      return true
     } catch (fallo) {
       setErrorDetalle(
         mensajeExcepcion(fallo, 'No se pudo completar la operacion.'),
       )
+      return false
     } finally {
       setProcesando(false)
     }
@@ -697,8 +715,8 @@ export default function ValidacionesAdministracion() {
             <p>No hay solicitudes con este estado.</p>
           )}
 
-          <div className="va-lista">
-            {visibles.map((solicitud) => {
+          <ListaProgresiva items={visibles} nombre="solicitudes" className="ux-lista">
+            {(solicitud) => {
               // Identifica la solicitud antes de asociarla al control que abre sus antecedentes.
               const id =
                 solicitud.id_validacion ?? solicitud.id
@@ -706,7 +724,7 @@ export default function ValidacionesAdministracion() {
               return (
                 <article className="va-item" key={id}>
                   <div>
-                    <h3>Solicitud #{id}</h3>
+                    <div className="ux-meta"><h3>Solicitud #{id}</h3><span className="ux-etiqueta">{texto(solicitud.estado)}</span></div>
 
                     <p>
                       Profesional: {nombreProfesional(
@@ -716,17 +734,7 @@ export default function ValidacionesAdministracion() {
                       )}
                     </p>
 
-                    <p>
-                      Estado: <strong>
-                        {texto(solicitud.estado)}
-                      </strong>
-                    </p>
-
-                    <p>
-                      Fecha: {fechaLegible(
-                        solicitud.fecha_solicitud,
-                      )}
-                    </p>
+                    <time dateTime={solicitud.fecha_solicitud || undefined}>{fechaLegible(solicitud.fecha_solicitud)}</time>
                   </div>
 
                   <button
@@ -738,8 +746,8 @@ export default function ValidacionesAdministracion() {
                   </button>
                 </article>
               )
-            })}
-          </div>
+            }}
+          </ListaProgresiva>
         </section>
 
         {agendaAbierta && (
@@ -806,9 +814,10 @@ export default function ValidacionesAdministracion() {
                 <h3>Documentaci&oacute;n asociada</h3>
 
                 <DocumentosRevision
+                  key={seleccionada}
                   documentos={detalle.documentos}
                   idValidacion={seleccionada}
-                  editable={['EN_REVISION', 'RECHAZADA'].includes(String(detalle.estado).toUpperCase())}
+                  editable={detalle.estado === 'EN_REVISION'}
                   procesando={procesando}
                   onResolver={(idDocumento, decision, comentario) =>
                     ejecutarAccion(seleccionada, 'REVISAR_DOCUMENTO', comentario, {
@@ -822,14 +831,24 @@ export default function ValidacionesAdministracion() {
                   <p role="status">{mensajeAccion}</p>
                 )}
 
-                {['EN_REVISION', 'RECHAZADA'].includes(
-                  String(detalle.estado).toUpperCase()) && (
+                {detalle.estado === 'RECHAZADA' &&
+                  !detalle.documentos?.some((d) => d.estado_revision === 'RECHAZADA') &&
+                  !(detalle.documentos?.some((d) => d.estado_revision === 'REEMPLAZADA') &&
+                    detalle.documentos?.some((d) => d.estado_revision === 'PENDIENTE')) && (
+                    <button type="button" disabled={procesando}
+                      onClick={() => ejecutarAccion(seleccionada, 'INICIAR_REVISION')}>
+                      Reabrir revisión documental
+                    </button>
+                )}
+
+                {detalle.estado === 'EN_REVISION' && (
                   <div className="va-revision">
                     <h3>Finalizar revisi&oacute;n documental</h3>
 
                     <p>
-                      Revisa cada archivo mediante sus botones individuales.
-                      Solo podrás finalizar cuando todos los documentos vigentes estén aprobados.
+                      {detalle.documentos?.some((documento) => documento.estado_revision === 'RECHAZADA')
+                        ? 'El rechazo individual ya está registrado. Revisa los documentos pendientes, redacta la observación administrativa y elige «Devolver solicitud con observaciones» para habilitar la corrección.'
+                        : 'Revisa cada archivo mediante sus botones individuales. Puedes finalizar la aprobación cuando todos los documentos vigentes estén aprobados.'}
                     </p>
 
                     <label
@@ -853,7 +872,7 @@ export default function ValidacionesAdministracion() {
                         padding: 12,
                         marginBottom: 14,
                       }}
-                      placeholder="Indica los requisitos incumplidos si rechazas."
+                      placeholder="Indica qué debe corregir el profesional al devolver la solicitud."
                     />
 
                     <div
@@ -879,7 +898,9 @@ export default function ValidacionesAdministracion() {
                       <button
                         type="button"
                         disabled={
-                          procesando || !observacion.trim()
+                          procesando || !observacion.trim() ||
+                          !detalle.documentos?.some((d) => d.estado_revision === 'RECHAZADA') ||
+                          detalle.documentos?.some((d) => d.estado_revision === 'PENDIENTE')
                         }
                         onClick={() =>
                           ejecutarAccion(

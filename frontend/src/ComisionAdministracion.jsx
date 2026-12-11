@@ -1,3 +1,4 @@
+import ListaProgresiva from './ListaProgresiva.jsx'
 import MarcaSkilly from './MarcaSkilly.jsx'
 import { mensajeExcepcion, mensajeApi as mensajeError } from './mensajesApi.mjs'
 
@@ -422,8 +423,8 @@ export default function ComisionAdministracion() {
             </p>
           )}
 
-          <div className="adm-lista">
-            {historial.map((evento) => (
+          <ListaProgresiva items={historial} nombre="cambios" className="ux-lista">
+            {(evento) => (
               <div
                 className="adm-item"
                 style={{ cursor: 'default' }}
@@ -452,8 +453,8 @@ export default function ComisionAdministracion() {
                   </small>
                 </div>
               </div>
-            ))}
-          </div>
+            )}
+          </ListaProgresiva>
         </section>
       </main>
 

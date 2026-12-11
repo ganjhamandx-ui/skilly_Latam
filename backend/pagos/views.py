@@ -26,7 +26,7 @@ from backoffice.models import (
 from backoffice.services import registrar_evento_trazabilidad
 from config.identidad_bancaria import identidad_bancaria_autorizada
 from coordinacion.models import PrestacionServicio
-from marketplace.serializers import normalizar_precio_clp
+from marketplace.serializers import normalizar_precio
 from profesionales.models import Profesional
 from seguimiento.models import (
     Entrega,
@@ -359,8 +359,8 @@ class IniciarPagoTransferenciaEmpresaView(APIView):
                 )
             try:
                 precio_normalizado = (
-                    normalizar_precio_clp(
-                        servicio.referencia_precio,
+                    normalizar_precio(
+                        prestacion.id_solicitud.referencia_presupuesto or servicio.referencia_precio,
                         permitir_vacio=False,
                     )
                 )
@@ -406,6 +406,8 @@ class IniciarPagoTransferenciaEmpresaView(APIView):
                     status=status.HTTP_409_CONFLICT,
                 )
             moneda = partes_precio[1]
+            if moneda != "CLP" and restricciones_temporales_activas():
+                return Response({"mensaje": "Esta moneda admite únicamente el pago académico simulado en ES4."}, status=409)
             parametro_comision = (
                 ParametroSistema.objects
                 .filter(
@@ -561,6 +563,8 @@ class IniciarPagoTransferenciaEmpresaView(APIView):
                     ),
                     fecha_cambio=ahora,
                     observacion=(
+                        f"Comprobante académico simulado por {monto_total} {moneda}, pendiente de verificación."
+                        if moneda != "CLP" else
                         "Transferencia informada por la "
                         "empresa y pendiente de verificación "
                         "por Skilly."
@@ -686,7 +690,7 @@ class PagoEstadoEmpresaView(APIView):
             )
         )
         return Response(
-            serializer.data,
+            {**serializer.data, "proveedor_pago": pago.proveedor_pago},
             status=status.HTTP_200_OK,
         )
 class PagoPrestacionProfesionalView(APIView):
@@ -831,6 +835,13 @@ class PagosAdministracionView(APIView):
             serializer.data,
             status=status.HTTP_200_OK,
         )
+def entregas_para_liberacion(prestacion):
+    """El detalle y la decisión económica consideran la misma versión más reciente."""
+    return Entrega.objects.filter(id_prestacion=prestacion).order_by(
+        "-version", "-fecha_entrega", "-id_entrega",
+    )
+
+
 class DetallePagoAdministracionView(APIView):
     """Consulta historial y verifica transferencias informadas bajo permiso administrativo."""
     authentication_classes = [
@@ -887,6 +898,11 @@ class DetallePagoAdministracionView(APIView):
                     PagoAdministracionSerializer(
                         pago
                     ).data
+                ),
+                "ultima_entrega_aceptada": (
+                    pago.estado_pago == "RETENIDO"
+                    and entregas_para_liberacion(pago.id_prestacion)
+                    .values_list("estado", flat=True).first() == "ACEPTADA"
                 ),
                 "historial": (
                     HistorialEstadoPagoAdministracionSerializer(
@@ -1143,7 +1159,7 @@ class DetallePagoAdministracionView(APIView):
                     {
                         "mensaje": (
                             "El horario seleccionado ya "
-                            "comenz? o qued? en el pasado. "
+                            "comenzó o quedó en el pasado. "
                             "La transferencia requiere "
                             "gestión manual."
                         )
@@ -1393,6 +1409,9 @@ class LiberarPagoAdministracionView(APIView):
                     },
                     status=status.HTTP_409_CONFLICT,
                 )
+            from seguimiento.expedientes_cancelacion_e3 import ExpedienteCancelacion
+            if ExpedienteCancelacion.objects.filter(id_prestacion=prestacion, estado="PENDIENTE").exists():
+                return Response({"mensaje":"El pago permanece retenido durante la evaluación del expediente."}, status=409)
             if prestacion.estado in ["CANCELADA", "POSTERGADA"]:
                 return Response(
                     {
@@ -1403,19 +1422,7 @@ class LiberarPagoAdministracionView(APIView):
                     },
                     status=status.HTTP_409_CONFLICT,
                 )
-            ultima_entrega = (
-                Entrega.objects
-                .select_for_update()
-                .filter(
-                    id_prestacion=prestacion
-                )
-                .order_by(
-                    "-version",
-                    "-fecha_entrega",
-                    "-id_entrega",
-                )
-                .first()
-            )
+            ultima_entrega = entregas_para_liberacion(prestacion).select_for_update().first()
             if ultima_entrega is None:
                 return Response(
                     {

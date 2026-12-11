@@ -112,7 +112,7 @@ class PanelIndicadoresView(APIView):
 
         resumen_pagos = (
             Pago.objects
-            .values("estado_pago")
+            .values("estado_pago", "moneda")
             .annotate(
                 cantidad=Count("pk"),
                 suma_total=Sum("monto_total"),
@@ -135,6 +135,10 @@ class PanelIndicadoresView(APIView):
             pagos_por_estado.append(
                 {
                     "estado": estado_pago,
+                    "moneda": fila["moneda"],
+                    "monto_total": formato_clp(fila["suma_total"]),
+                    "monto_comision": formato_clp(fila["suma_comision"]),
+                    "monto_neto": formato_clp(fila["suma_neto"]),
                     "cantidad": fila["cantidad"],
                     "monto_total_clp": formato_clp(
                         fila["suma_total"]
@@ -148,6 +152,10 @@ class PanelIndicadoresView(APIView):
                 }
             )
 
+            if fila["moneda"] != "CLP":
+                for clave in ("monto_total_clp", "comision_calculada_clp", "neto_profesional_calculado_clp"):
+                    pagos_por_estado[-1].pop(clave)
+                continue
             if estado_pago == "RETENIDO":
                 monto_retenido += fila["suma_total"] or 0
 
@@ -188,12 +196,19 @@ class PanelIndicadoresView(APIView):
                 ).strip(),
                 "estado_pago": pago.estado_pago,
                 "moneda": pago.moneda,
+                "monto_total": formato_clp(pago.monto_total),
+                "monto_comision": formato_clp(pago.monto_comision),
+                "monto_neto": formato_clp(pago.monto_neto_profesional),
                 "monto_total_clp": formato_clp(pago.monto_total),
                 "monto_comision_clp": formato_clp(pago.monto_comision),
                 "monto_neto_profesional_clp": formato_clp(
                     pago.monto_neto_profesional
                 ),
             })
+
+            if pago.moneda != "CLP":
+                for clave in ("monto_total_clp", "monto_comision_clp", "monto_neto_profesional_clp"):
+                    detalle_retenciones[-1].pop(clave)
 
         estados["pagos"] = pagos_por_estado
         indicadores = {

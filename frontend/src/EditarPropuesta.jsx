@@ -1,3 +1,5 @@
+import CampoPrecio from './CampoPrecio.jsx'
+import { camposPrecio, importeCanonico } from './precios.mjs'
 import { mensajeApi as mensajeError, mensajeExcepcion } from './mensajesApi.mjs'
 // Edita una propuesta pendiente y valida catálogos y competencias antes de enviarla.
 import { useState } from 'react'
@@ -94,7 +96,7 @@ export default function EditarPropuesta({
     id_categoria: obtenerCategoria(servicio),
     modalidad: texto(servicio.modalidad),
     alcance: texto(servicio.alcance),
-    referencia_precio: texto(servicio.referencia_precio),
+    ...camposPrecio(servicio.referencia_precio),
     ids_competencias: obtenerCompetencias(servicio) ?? [],
   }))
 
@@ -263,10 +265,14 @@ export default function EditarPropuesta({
         descripcion,
       }
 
+      if (formulario.importe.trim()) {
+        entrada.importe = importeCanonico(formulario.importe, formulario.moneda)
+        entrada.moneda = formulario.moneda
+      }
+
       for (const campo of [
         'modalidad',
         'alcance',
-        'referencia_precio',
       ]) {
         const valor = formulario[campo].trim()
         if (valor) entrada[campo] = valor
@@ -464,16 +470,7 @@ export default function EditarPropuesta({
           </div>
 
           <div className="ep-campo">
-            <label htmlFor="ep-precio">Precio referencial propuesto</label>
-            <input
-              id="ep-precio"
-              type="text"
-              value={formulario.referencia_precio}
-              disabled={enviando}
-              onChange={(evento) =>
-                cambiar('referencia_precio', evento.target.value)
-              }
-            />
+            <CampoPrecio id="EditarPropuesta-precio" titulo="Precio referencial" formulario={formulario} cambiar={cambiar} disabled={enviando} />
             <small>
               El precio final requiere la revisi&oacute;n de Skilly.
             </small>

@@ -4,7 +4,7 @@ No ejecuta refund externo, no altera ni libera Pago, no resuelve ReversaPago;
 conserva SOLICITADA para impedir que se libere el pago mediante el circuito normal.
 """
 from django.db import models, transaction
-from django.utils import timezone
+from config.reloj_demo import ahora_funcional
 from django.utils.decorators import method_decorator
 from django.views.decorators.csrf import csrf_protect
 from rest_framework import serializers
@@ -74,7 +74,7 @@ def datos_conciliacion(c):
         return None
     return {
         'id_conciliacion': c.pk, 'id_liquidacion': c.id_liquidacion_id,
-        'id_pago': c.id_pago_id, 'id_reversa': c.id_reversa_id,
+        'id_pago': c.id_pago_id, 'moneda': c.id_pago.moneda, 'id_reversa': c.id_reversa_id,
         'metodo_pago': c.metodo_pago, 'monto_total': str(c.monto_total),
         'monto_devolucion': str(c.monto_devolucion),
         'monto_trabajo': str(c.monto_trabajo), 'monto_cargo': str(c.monto_cargo),
@@ -175,7 +175,7 @@ class ConciliarReversaParcialE3View(APIView):
                 monto_trabajo=plan['trabajo_pendiente_distribucion'],
                 monto_cargo=plan['cargo_pendiente_distribucion'],
                 remanente_pendiente=plan['remanente_pendiente_distribucion'],
-                estado=plan['estado'],fundamento=datos['fundamento'],fecha_registro=timezone.now())
+                estado=plan['estado'],fundamento=datos['fundamento'],fecha_registro=ahora_funcional())
             registrar_evento_trazabilidad(
                 usuario=request.user,entidad_tipo='conciliacion_reversa_e3',entidad_id=c.pk,
                 accion='SIMULAR_CONCILIACION_PARCIAL',

@@ -1,7 +1,15 @@
 // Presenta antecedentes de validación profesional sin modificar el expediente recibido.
 import './DatosValidacion.css'
+import { formatearFechaChile } from './fechaProfesional.mjs'
 
 const nombres = {
+  id_validacion: 'N.º de validación',
+  id_documento: 'N.º de documento',
+  fecha_solicitud: 'Fecha de solicitud',
+  fecha_asignacion: 'Fecha de asignación',
+  estado_revision: 'Estado de revisión',
+  observacion_revision: 'Observación de revisión',
+  nombre_archivo: 'Nombre del archivo',
   estado: 'Estado',
   estado_validacion: 'Estado de validaci\u00f3n',
   resultado: 'Resultado',
@@ -76,20 +84,25 @@ function Campo({ nombre, valor, nivel = 0 }) {
   if (Array.isArray(valor)) {
     return (
       <div className="dv-grupo">
-        <h4>{tituloCampo(nombre)}</h4>
+        {nombre !== 'documentos' && <h4>{tituloCampo(nombre)}</h4>}
         {valor.length === 0 ? (
           <p>No hay registros.</p>
         ) : (
           <div className="dv-elementos">
             {valor.map((elemento, indice) => (
-              <div className="dv-elemento" key={indice}>
+              <details className="dv-elemento ux-ficha" key={elemento?.id_documento ?? indice}
+                open={indice === 0 || elemento?.estado_revision === 'RECHAZADA'}>
+                <summary>
+                  {elemento?.nombre_archivo || `Registro ${indice + 1}`}
+                  {elemento?.estado_revision && <span className="ux-etiqueta">{elemento.estado_revision}</span>}
+                </summary>
                 {elemento !== null &&
                   typeof elemento === 'object' ? (
                     <Campos datos={elemento} nivel={nivel + 1} />
                   ) : (
                     <p>{presentar(elemento)}</p>
                   )}
-              </div>
+              </details>
             ))}
           </div>
         )}
@@ -118,7 +131,7 @@ function Campo({ nombre, valor, nivel = 0 }) {
   return (
     <div className="dv-campo">
       <dt>{tituloCampo(nombre)}</dt>
-      <dd>{presentar(valor)}</dd>
+      <dd>{nombre.startsWith('fecha') && valor ? formatearFechaChile(valor, true) : presentar(valor)}</dd>
     </div>
   )
 }
@@ -189,9 +202,9 @@ function Campos({ datos, nivel = 0 }) {
  */
 export default function DatosValidacion({ titulo, datos }) {
   return (
-    <div className="dv-contenedor">
-      <h3>{titulo}</h3>
+    <details className="dv-contenedor ux-ficha" open>
+      <summary>{titulo}</summary>
       <Campos datos={datos} />
-    </div>
+    </details>
   )
 }

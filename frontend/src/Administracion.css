@@ -143,6 +143,23 @@
 .adm-pagina :is(input:not([type="checkbox"]):not([type="radio"]), select, textarea) { min-width: 0; }
 .adm-pagina :is(input:not([type="checkbox"]):not([type="radio"]), select, textarea):focus-visible { outline: 3px solid var(--sk-foco); outline-offset: 2px; }
 .adm-panel-header > * { min-width: 0; }
+.adm-paginas-eventos {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: .75rem;
+  margin-block: 1rem;
+  color: var(--sk-texto-secundario);
+  font-size: .9rem;
+  font-variant-numeric: tabular-nums;
+}
+.adm-paginas-eventos .adm-secundario { min-height: var(--sk-control); font-size: inherit; }
+.adm-paginas-eventos button:disabled { opacity: .55; cursor: default; }
+@media (max-width: 560px) {
+  .adm-paginas-eventos > span { order: -1; flex-basis: 100%; }
+  .adm-paginas-eventos > :is(select, button:last-child) { flex-basis: 100%; }
+}
 
 @media (max-width: 680px) {
   .adm-header { min-height: 76px; flex-wrap: wrap; gap: 12px; padding: 16px; align-items: flex-start; }
@@ -177,3 +194,98 @@
 .adm-historial-solicitud li { overflow-wrap: anywhere; }
 .adm-historial-solicitud :is(time, strong, span, small) { display: block; }
 .adm-historial-solicitud :is(time, small) { color: var(--sk-texto-secundario); }
+
+.adm-expediente {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: var(--sk-espacio-4);
+  color: var(--sk-texto);
+}
+.adm-ficha-tarjeta {
+  min-width: 0;
+  padding: clamp(14px, 2vw, 22px);
+  border: 1px solid var(--sk-borde);
+  border-radius: var(--sk-radio-panel);
+  background: var(--sk-superficie);
+  overflow-wrap: anywhere;
+}
+.adm-ficha-ancha, .adm-expediente > .sk-agenda-e3 { grid-column: 1 / -1; }
+.adm-ficha-cabecera {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--sk-espacio-2);
+  margin-bottom: var(--sk-espacio-3);
+}
+.adm-ficha-cabecera h3, .adm-ficha-movimientos > summary {
+  margin: 0;
+  font-size: 1.05rem;
+  font-weight: 750;
+}
+.adm-ficha-tarjeta p { margin: .4rem 0; line-height: 1.5; }
+.adm-ficha-tarjeta p:last-child { margin-bottom: 0; }
+.adm-ficha-datos, .adm-ficha-cifras, .adm-ficha-lectura {
+  display: grid;
+  gap: .7rem 1rem;
+  margin: 0;
+}
+.adm-ficha-datos { grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr)); }
+.adm-ficha-tarjeta dt { color: var(--sk-texto-secundario); font-size: .85rem; }
+.adm-ficha-tarjeta dd { margin: .18rem 0 0; }
+.adm-ficha-datos dd, .adm-ficha-cifras dd { font-weight: 650; }
+.adm-ficha-lectura dd { white-space: pre-line; }
+.adm-ficha-cifras {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr));
+  gap: .5rem;
+  margin-top: var(--sk-espacio-3);
+}
+.adm-ficha-cifras > div { padding: .6rem .75rem; border-radius: var(--sk-radio-control); background: var(--sk-fondo-secundario); }
+.adm-ficha-tarjeta summary { cursor: pointer; }
+.adm-ficha-contacto { margin-top: .75rem; color: var(--sk-texto-secundario); }
+.adm-ficha-movimientos > summary { color: var(--sk-primario-hover); }
+.adm-ficha-movimientos ol { margin-bottom: 0; }
+.adm-ficha-tarjeta form, .adm-ficha-publicada, .adm-ficha-tarjeta form label {
+  display: grid;
+  gap: .5rem;
+}
+.adm-ficha-tarjeta form { margin-top: .75rem; }
+.adm-ficha-tarjeta form :is(input, textarea) {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  margin: 0;
+  padding: .65rem .8rem;
+  border: 1px solid var(--sk-borde-control);
+  border-radius: var(--sk-radio-control);
+  background: var(--sk-superficie);
+  color: var(--sk-texto);
+  font: inherit;
+}
+.adm-ficha-tarjeta textarea { resize: vertical; }
+.adm-ficha-tarjeta fieldset {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr));
+  gap: .7rem;
+  min-width: 0;
+  margin: .3rem 0;
+  padding: .75rem;
+  border: 1px solid var(--sk-borde);
+  border-radius: var(--sk-radio-control);
+}
+.adm-ficha-tarjeta fieldset button { grid-column: 1 / -1; }
+.adm-ficha-tarjeta legend { color: var(--sk-primario-hover); font-weight: 650; }
+.adm-ficha-tarjeta button { max-width: 100%; justify-self: start; }
+.adm-ficha-aclaracion { font-size: .875rem; color: var(--sk-texto-secundario); }
+@media (max-width: 680px) {
+  .adm-expediente { grid-template-columns: 1fr; }
+  .adm-ficha-datos { grid-template-columns: 1fr; }
+}
+
+.adm-resumen > div { padding: clamp(.9rem, 2vw, 1.35rem); gap: .45rem; }
+.adm-resumen .adm-medidor { height: .32rem; display: block; overflow: hidden; border-radius: var(--sk-radio-etiqueta); background: var(--sk-fondo-secundario); }
+.adm-medidor i { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, var(--sk-indigo), var(--sk-primario)); }
+.adm-resumen small { color: var(--sk-texto-auxiliar); }
+.adm-ficha-cabecera { padding-bottom: .6rem; border-bottom: 1px solid var(--sk-borde); }
+.adm-accesos-gestion { gap: var(--sk-espacio-3); }

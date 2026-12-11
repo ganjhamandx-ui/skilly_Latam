@@ -1,6 +1,8 @@
+import { formatoMonetario as formatoDinero } from './precios.mjs'
+import { camposPrecio, mostrarPrecio } from './precios.mjs'
 import { mensajeApi as obtenerMensaje, mensajeExcepcion, resultadoIncierto } from './mensajesApi.mjs'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useModoDemostracion } from './relojDemo.mjs'
 import AvisoPoliticaCancelacionE3 from './AvisoPoliticaCancelacionE3.jsx'
 import { mostrarAvisoPolitica, mostrarBloquePolitica, claveAvisoPolitica } from './avisoPoliticaCancelacionE3.mjs'
@@ -25,27 +27,7 @@ const estiloBoton = {
   cursor: 'pointer',
 }
 
-/**
- * Convierte el valor a número y lo presenta con hasta dos decimales.
- * @param {number|string|null} valor Importe; se aplica la conversión Number de JavaScript.
- * @param {string} [moneda='CLP'] Moneda que acompaña al importe.
- * @returns {string} Importe formateado o «No informado» si no es finito.
- */
-function formatoDinero(valor, moneda = 'CLP') {
-  const numero = Number(valor)
 
-  if (!Number.isFinite(numero)) {
-    return 'No informado'
-  }
-
-  return (
-    new Intl.NumberFormat('es-CL', {
-      maximumFractionDigits: 2,
-    }).format(numero) +
-    ' ' +
-    (moneda || 'CLP')
-  )
-}
 
 /**
  * Presenta la fecha en la zona local del navegador, conservando valores inválidos.
@@ -67,6 +49,37 @@ function formatoFecha(valor) {
   })
 }
 
+function abrirWebpay(datos, ventana) {
+  if (typeof datos.url !== 'string' || typeof datos.token !== 'string' || !datos.token) {
+    throw new Error(resultadoIncierto)
+  }
+  const destino = new URL(datos.url)
+  if (destino.protocol !== 'https:' || destino.origin !== 'https://webpay3gint.transbank.cl' || destino.username || destino.password) {
+    throw new Error(resultadoIncierto)
+  }
+  ventana.name = 'skilly_webpay_' + datos.id_intento
+  ventana.opener = null
+  const formulario = ventana.document.createElement('form')
+  formulario.method = 'POST'; formulario.action = destino.toString()
+  const campo = ventana.document.createElement('input')
+  campo.type = 'hidden'; campo.name = 'token_ws'; campo.value = datos.token
+  formulario.appendChild(campo); ventana.document.body.appendChild(formulario)
+  formulario.submit()
+}
+
+async function revisarIntento(referencia, continuar = false, signal, idIntento) {
+  const csrf = await fetch('/api/acceso/csrf/', { cache: 'no-store', signal })
+  const { csrfToken } = await csrf.json()
+  if (!csrf.ok || !csrfToken) throw new Error('Actualiza el seguimiento antes de consultar.')
+  const r = await fetch(`/api/pagos/empresa/${encodeURIComponent(referencia)}/webpay/estado/`, {
+    method: 'POST', signal, headers: { 'X-CSRFToken': csrfToken, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ accion: continuar ? 'CONTINUAR' : 'CONSULTAR', id_intento: idIntento }),
+  })
+  const datos = await r.json()
+  if (!r.ok) throw new Error(obtenerMensaje(datos, r.status))
+  return datos
+}
+
 /**
  * Describe el estado registrado, distinguiendo operaciones de integración y simuladas.
  * @param {string} estado Estado de pago recibido del servidor.
@@ -84,17 +97,20 @@ function descripcionPago(estado) {
       return 'El pago figura como liberado en SKILLY.'
 
     case 'PENDIENTE_WEBPAY':
-      return 'Pago Webpay de prueba iniciado. Completa la operación en Transbank y luego actualiza el estado.'
+      return 'Webpay inició el intento. Aún no hay una retención confirmada.'
 
     case 'RETENIDO_REVISION_AGENDA':
       return 'Webpay confirmó pago de integración; SKILLY debe regularizar el horario antes de continuar.'
 
     case 'WEBPAY_RECHAZADO':
+      return 'Transbank rechazó el intento de pago.'
+    case 'WEBPAY_ABANDONADO':
+      return 'El intento de integración caducó sin autorización. Puedes iniciar otro con la misma prestación.'
     case 'WEBPAY_ANULADO':
-      return 'La transacción Webpay no fue autorizada o fue cancelada.'
+      return 'El intento fue anulado en Webpay.'
 
     case 'WEBPAY_REVISION_MANUAL':
-      return 'Webpay informó autorización con datos discordantes. Administración debe revisarlos.'
+      return 'La respuesta de Webpay requiere conciliación antes de continuar.'
 
     case 'PENDIENTE_VERIFICACION':
       return 'La transferencia fue informada. SKILLY debe verificarla antes de confirmar la contratación.'
@@ -113,9 +129,9 @@ function descripcionPago(estado) {
  */
 export default function PagoEmpresaSeguimiento({
   referencia,
-  prestacion,
+  prestacion, precio, servicio,
 }) {
-  return <PagoEmpresa key={referencia} referencia={referencia} prestacion={prestacion} />
+  return <PagoEmpresa key={referencia} servicio={servicio} referencia={referencia} prestacion={prestacion} precio={precio} />
 }
 
 /**
@@ -126,12 +142,15 @@ export default function PagoEmpresaSeguimiento({
  * @param {Object} props.prestacion Estado y condiciones que habilitan el formulario.
  * @returns {import('react').ReactElement} Estado de pago y operaciones disponibles.
  */
-function PagoEmpresa({ referencia, prestacion }) {
+function PagoEmpresa({ referencia, prestacion, precio, servicio }) {
   const [pago, setPago] = useState(null)
   const [sinPago, setSinPago] = useState(false)
   const [cargando, setCargando] = useState(true)
   const [guardando, setGuardando] = useState(false)
   const [error, setError] = useState('')
+  const ventanaWebpay = useRef(null)
+  const [idIntento, setIdIntento] = useState(null)
+  const [puedeContinuar, setPuedeContinuar] = useState(false)
   const [aviso, setAviso] = useState('')
   const [revision, setRevision] = useState(0)
   const [politica, setPolitica] = useState(null)
@@ -146,7 +165,8 @@ function PagoEmpresa({ referencia, prestacion }) {
   const [comprobante, setComprobante] = useState(null)
   const modoDemostracion = useModoDemostracion()
   const [metodoSeleccionado, setMetodoElegido] = useState('TRANSFERENCIA')
-  const metodoElegido = modoDemostracion ? 'TRANSFERENCIA' : metodoSeleccionado
+  const extranjera = camposPrecio(precio).moneda !== 'CLP'
+  const metodoElegido = extranjera ? 'TRANSFERENCIA' : metodoSeleccionado
   const [referenciaTransaccion, setReferenciaTransaccion] =
     useState('')
   const [consultaCuenta, setConsultaCuenta] = useState(null)
@@ -160,7 +180,7 @@ function PagoEmpresa({ referencia, prestacion }) {
     prestacion?.estado === 'PENDIENTE_CONTRATACION'
 
   const habilitarFormulario =
-    sinPago &&
+    (!extranjera || modoDemostracion) && sinPago &&
     condicionesComunicadas &&
     pendienteContratacion
 
@@ -362,15 +382,113 @@ function PagoEmpresa({ referencia, prestacion }) {
     return () => controlador.abort()
   }, [referencia, habilitarFormulario, cargando, revision, metodoElegido])
 
-  /**
-   * Solicita una transacción y envía su token al dominio HTTPS de integración permitido.
-   * El bloqueo permanece activo al iniciar la navegación y se libera ante un fallo local.
-   * @returns {Promise<void>} Preparación del formulario de redirección o presentación del error.
-   */
+  // La pestaña se abre durante el clic. Transbank solo admite presentar el token una vez.
+  function prepararVentana(recuperar = false) {
+    if (recuperar && idIntento && !puedeContinuar) {
+      const anterior = ventanaWebpay.current?.id === idIntento && !ventanaWebpay.current.ventana.closed ? ventanaWebpay.current.ventana
+        : window.open('', 'skilly_webpay_' + idIntento)
+      if (anterior) {
+        try {
+          if (anterior.location.href === 'about:blank') anterior.close()
+          else anterior.focus()
+        } catch {
+          anterior.focus()
+          ventanaWebpay.current = { id: idIntento, ventana: anterior }
+        }
+      }
+      if (!anterior || anterior.closed) {
+        setIdIntento(null)
+        setAviso('No encontramos la pestaña original. Si sigue abierta, continúa allí. Si la cerraste, SKILLY verificará el vencimiento antes de habilitar otro intento.')
+      }
+      return null
+    }
+    const nueva = window.open('about:blank', '_blank')
+    if (!nueva) setError('Permite abrir la pestaña de Webpay y vuelve a pulsar el botón.')
+    return nueva
+  }
+
+  async function consultarWebpay(continuar = false) {
+    if (guardando) return
+    const ventana = continuar === true ? prepararVentana(true) : null
+    if (continuar === true && !ventana) return
+    setGuardando(true)
+    setError('')
+    setAviso('')
+    try {
+      setPuedeContinuar(false)
+      const datos = await revisarIntento(referencia, continuar === true, undefined, idIntento)
+      if (datos.url && ventana) {
+        abrirWebpay(datos, ventana)
+        ventanaWebpay.current = { id: datos.id_intento, ventana }
+        setIdIntento(datos.id_intento)
+        return
+      }
+      ventana?.close()
+      setIdIntento(datos.id_intento ?? null)
+      setPuedeContinuar(datos.puede_continuar === true)
+      setAviso(datos.mensaje)
+      if (datos.estado_pago !== pago?.estado_pago) actualizarPago()
+    } catch (fallo) {
+      ventana?.close()
+      setError(mensajeExcepcion(fallo, 'No se pudo consultar el intento. Puedes volver a intentarlo.'))
+    } finally {
+      setGuardando(false)
+    }
+  }
+
+  useEffect(() => {
+    function alVolver(evento) {
+      if (evento.persisted) {
+        setGuardando(false)
+        actualizarPago()
+      }
+    }
+    window.addEventListener('pageshow', alVolver)
+    return () => window.removeEventListener('pageshow', alVolver)
+  }, [])
+
+  const pendienteWebpay = pago?.proveedor_pago === 'TRANSBANK_INTEGRACION' && pago.estado_pago === 'PENDIENTE_WEBPAY'
+  const idPendiente = pendienteWebpay ? pago.id_pago : null
+  useEffect(() => {
+    if (!idPendiente) return undefined
+    const controlador = new AbortController()
+    let enCurso = false
+    async function sincronizar(inicial = false) {
+      if (enCurso || (document.hidden && inicial !== true)) return
+      enCurso = true
+      try {
+        const datos = await revisarIntento(referencia, false, controlador.signal)
+        if (controlador.signal.aborted) return
+        setIdIntento(datos.id_intento ?? null)
+        setPuedeContinuar(datos.puede_continuar === true)
+        setAviso(datos.mensaje)
+        if (datos.estado_pago !== 'PENDIENTE_WEBPAY') actualizarPago()
+      } catch {
+        if (!controlador.signal.aborted) {
+          setIdIntento(null)
+          setPuedeContinuar(false)
+          setAviso('No se pudo verificar el intento con Transbank. Puedes consultar otra vez.')
+        }
+      } finally {
+        enCurso = false
+      }
+    }
+    void sincronizar(true)
+    window.addEventListener('focus', sincronizar)
+    const intervalo = window.setInterval(sincronizar, 60000)
+    return () => {
+      controlador.abort()
+      window.clearInterval(intervalo)
+      window.removeEventListener('focus', sincronizar)
+    }
+  }, [referencia, idPendiente])
+
   async function iniciarWebpay() {
-    if (modoDemostracion) return
+    if (extranjera) return
     if (guardando || cargando || !referencia) return
     if (!politica?.aceptada) { setError('Debes aceptar la política de cancelación antes de iniciar Webpay.'); return }
+    const ventana = prepararVentana()
+    if (!ventana) return
     setGuardando(true); setError(''); setAviso('')
     try {
       const csrfRespuesta = await fetch('/api/acceso/csrf/', {
@@ -381,27 +499,23 @@ function PagoEmpresa({ referencia, prestacion }) {
       const respuesta = await fetch(
         `/api/pagos/empresa/${encodeURIComponent(referencia)}/webpay/iniciar/`, {
           method: 'POST', credentials: 'same-origin',
-          headers: { Accept: 'application/json', 'X-CSRFToken': csrf.csrfToken },
+          headers: { Accept: 'application/json', 'X-CSRFToken': csrf.csrfToken, 'Content-Type': 'application/json' },
+          body: JSON.stringify({ preparar: true }),
         },
       )
       const datos = await respuesta.json().catch(() => ({}))
       if (!respuesta.ok) throw new Error(obtenerMensaje(datos, respuesta.status, { incierto: true }))
-      if (typeof datos.url !== 'string' || typeof datos.token !== 'string' || !datos.token) {
-        throw new Error(resultadoIncierto)
-      }
-      const destino = new URL(datos.url)
-      if (destino.protocol !== 'https:' || destino.hostname !== 'webpay3gint.transbank.cl') {
-        throw new Error(resultadoIncierto)
-      }
-      const formulario = document.createElement('form')
-      formulario.method = 'POST'; formulario.action = destino.toString()
-      const campo = document.createElement('input')
-      campo.type = 'hidden'; campo.name = 'token_ws'; campo.value = datos.token
-      formulario.appendChild(campo); document.body.appendChild(formulario)
-      formulario.submit()
-      // La navegación externa reemplaza la pantalla. No almacenar tarjetas ni credenciales.
+      const entrega = await revisarIntento(referencia, true, undefined, datos.id_intento)
+      if (!entrega.url) throw new Error(entrega.mensaje || resultadoIncierto)
+      abrirWebpay(entrega, ventana)
+      ventanaWebpay.current = { id: entrega.id_intento, ventana }
+      setIdIntento(entrega.id_intento)
+      actualizarPago()
     } catch (fallo) {
+      ventana.close()
+      actualizarPago()
       setError(mensajeExcepcion(fallo, resultadoIncierto, { incierto: true }))
+    } finally {
       setGuardando(false)
     }
   }
@@ -541,7 +655,9 @@ function PagoEmpresa({ referencia, prestacion }) {
 
       <h2>Estado del pago</h2>
 
-      <p>{modoDemostracion ? 'Demostración académica. Registra únicamente un comprobante ficticio. No transfieras dinero.' : 'Consulta el estado del pago. Puedes transferir a SKILLY o pagar con Webpay Plus en ambiente académico de pruebas.'}</p>
+      {precio && <p>Precio de contratación: <strong>{mostrarPrecio(precio)}</strong></p>}
+      {extranjera && <p>Esta moneda admite comprobantes ficticios en la demostración ES4. Webpay solo admite pesos chilenos.</p>}
+      <p>{extranjera ? 'Operación académica sin transferencia bancaria.' : modoDemostracion ? 'Demostración académica. Los medios de pago son académicos y no mueven dinero.' : 'Consulta el estado del pago. Puedes transferir a SKILLY o pagar con Webpay Plus en ambiente académico de pruebas.'}</p>
 
       <button
         type="button"
@@ -580,7 +696,7 @@ function PagoEmpresa({ referencia, prestacion }) {
       )}
 
       {!cargando &&
-        sinPago &&
+        (!extranjera || modoDemostracion) && sinPago &&
         !condicionesComunicadas && (
           <div className="sg-nota">
             <strong>
@@ -597,7 +713,7 @@ function PagoEmpresa({ referencia, prestacion }) {
         )}
 
       {!cargando &&
-        sinPago &&
+        (!extranjera || modoDemostracion) && sinPago &&
         condicionesComunicadas &&
         !pendienteContratacion && (
           <div className="sg-nota">
@@ -608,17 +724,31 @@ function PagoEmpresa({ referencia, prestacion }) {
         )}
 
       {resolucionCancelacion && (
-        <section className="sg-nota" style={{marginTop:16}} aria-label="Resultado de cancelación">
-          <h3>Solicitud de cancelación — {resolucionCancelacion.estado}</h3>
+        <section className="ux-resolucion" aria-label="Resultado de cancelación">
+          <div className="ux-meta"><h3>Solicitud de cancelación</h3><span className="ux-etiqueta">{resolucionCancelacion.estado}</span></div>
           <p>{resolucionCancelacion.mensaje}</p>
           {resolucionCancelacion.estado === 'RESUELTO' && <>
             <p><strong>Decisión:</strong> {resolucionCancelacion.decision}</p>
             <p><strong>Motivo de la decisión:</strong> {resolucionCancelacion.motivo_publico}</p>
-            <p><strong>Porcentaje de tu contrato:</strong> {resolucionCancelacion.porcentaje_contratado}%</p>
-            <p>Pago considerado: {formatoDinero(resolucionCancelacion.monto_total)} · Trabajo acreditado: {formatoDinero(resolucionCancelacion.monto_trabajo)}</p>
-            <p>Cargo calculado: {formatoDinero(resolucionCancelacion.cargo_teorico)} · <strong>Cargo realmente aplicado: {formatoDinero(resolucionCancelacion.cargo_aplicado)}</strong></p>
-            <p>Devolución propuesta: {resolucionCancelacion.devolucion_propuesta === null ? 'No procede aún' : formatoDinero(resolucionCancelacion.devolucion_propuesta)}</p>
-            <p>Una devolución propuesta no significa que el dinero haya sido reintegrado.</p>
+            {resolucionCancelacion.fundamento_comunicado && <p>{resolucionCancelacion.fundamento_comunicado}</p>}
+            <details className="ux-ficha" open>
+              <summary>Desglose de la resolución</summary>
+              <dl className="ux-importes">
+                <div><dt>Porcentaje de tu contrato</dt><dd>{resolucionCancelacion.porcentaje_contratado}%</dd></div>
+                <div><dt>Pago considerado</dt><dd>{formatoDinero(resolucionCancelacion.monto_total, resolucionCancelacion.moneda)}</dd></div>
+                <div><dt>Trabajo acreditado</dt><dd>{formatoDinero(resolucionCancelacion.monto_trabajo, resolucionCancelacion.moneda)}</dd></div>
+              </dl>
+              {resolucionCancelacion.liquidacion ? <>
+                <p><strong>{resolucionCancelacion.liquidacion.mensaje}</strong></p>
+                <p>Cargo autorizado: {formatoDinero(resolucionCancelacion.liquidacion.cargo_autorizado, resolucionCancelacion.moneda)}</p>
+                <p>Devolución según la liquidación: {formatoDinero(resolucionCancelacion.liquidacion.monto_devolucion, resolucionCancelacion.moneda)}</p>
+                <p>Los importes corresponden a una operación académica sin transferencia de dinero.</p>
+              </> : <>
+              <p>Cargo calculado: {formatoDinero(resolucionCancelacion.cargo_teorico, resolucionCancelacion.moneda)} · <strong>Cargo realmente aplicado: {formatoDinero(resolucionCancelacion.cargo_aplicado, resolucionCancelacion.moneda)}</strong></p>
+              <p>Devolución propuesta: {resolucionCancelacion.devolucion_propuesta === null ? 'No procede aún' : formatoDinero(resolucionCancelacion.devolucion_propuesta, resolucionCancelacion.moneda)}</p>
+              <p>Una devolución propuesta no significa que el dinero haya sido reintegrado.</p>
+              </>}
+            </details>
           </>}
         </section>
       )}
@@ -653,25 +783,38 @@ function PagoEmpresa({ referencia, prestacion }) {
         <div className="sg-nota" style={{ display: 'grid', gap: 10, marginTop: 16 }}>
           <strong>Seleccionar medio de pago</strong>
           <label><input type="radio" name="metodo-e3" checked={metodoElegido === 'TRANSFERENCIA'}
-            onChange={() => elegirMetodo('TRANSFERENCIA')} /> Transferencia bancaria a SKILLY</label>
-          {!modoDemostracion && <label><input type="radio" name="metodo-e3" checked={metodoElegido === 'WEBPAY_PLUS'}
-            onChange={() => elegirMetodo('WEBPAY_PLUS')} /> Webpay Plus (solo pruebas, sin dinero real)</label>}
+            onChange={() => elegirMetodo('TRANSFERENCIA')} /> {modoDemostracion ? 'Comprobante académico simulado' : 'Transferencia bancaria a SKILLY'}</label>
+          {!extranjera && <label><input type="radio" name="metodo-e3" checked={metodoElegido === 'WEBPAY_PLUS'}
+            onChange={() => elegirMetodo('WEBPAY_PLUS')} /> Webpay Plus — Ambiente oficial de integración (pruebas)</label>}
         </div>
       )}
       {!cargando && habilitarFormulario && metodoElegido === 'WEBPAY_PLUS' && (
         <div className="sg-nota" style={{ display: 'grid', gap: 12, marginTop: 14 }}>
-          <strong>Webpay Plus — Ambiente de integración</strong>
+          <strong>Webpay Plus — Ambiente oficial de integración (pruebas)</strong>
+          <p>{servicio} · {mostrarPrecio(precio)}</p>
           <p>Usa únicamente los datos de prueba oficiales de Transbank. No ingreses tarjetas reales.</p>
           <button type="button" style={estiloBoton} disabled={guardando || (!politica?.aceptada && !politica?.contrato_previo)} onClick={iniciarWebpay}>
-            {guardando ? 'Conectando con Webpay…' : 'Pagar mediante Webpay de prueba'}
+            {guardando ? 'Conectando con Webpay…' : 'Continuar a Webpay Plus'}
           </button>
         </div>
       )}
-      {!modoDemostracion && !cargando && pago && ['WEBPAY_RECHAZADO','WEBPAY_ANULADO'].includes(pago.estado_pago) && (
+      {!cargando && pago?.proveedor_pago === 'TRANSBANK_INTEGRACION' &&
+        ['PENDIENTE_WEBPAY', 'WEBPAY_REVISION_MANUAL'].includes(pago.estado_pago) && (
+        <section className="sg-nota" aria-labelledby="sg-webpay-pendiente">
+          <h3 id="sg-webpay-pendiente">Pago Webpay pendiente de confirmación</h3>
+          <p>Tu operación de Webpay no tiene un resultado confirmado. Puedes consultar su estado antes de intentar pagar nuevamente.</p>
+          <button type="button" className="sk-boton" disabled={guardando} onClick={consultarWebpay}>
+            {guardando ? 'Consultando Transbank…' : 'Consultar estado del pago'}
+          </button>
+          {pendienteWebpay && (puedeContinuar || idIntento) && <button type="button" className="sk-boton" disabled={guardando} onClick={() => consultarWebpay(true)}>Continuar en Webpay</button>}
+          <p><a href="#sg-solicitud">Volver al seguimiento</a></p>
+        </section>
+      )}
+      {!extranjera && !cargando && pago?.proveedor_pago === 'TRANSBANK_INTEGRACION' && ['WEBPAY_RECHAZADO','WEBPAY_ANULADO','WEBPAY_ABANDONADO'].includes(pago.estado_pago) && (
         <div className="sg-nota" style={{ display: 'grid', gap: 10, marginTop: 15 }}>
-          <p>La operación Webpay anterior no fue autorizada o se canceló. Puedes iniciar otra prueba.</p>
+          <p>{descripcionPago(pago.estado_pago)}</p>
           <button type="button" style={estiloBoton} disabled={guardando || (!politica?.aceptada && !politica?.contrato_previo)} onClick={iniciarWebpay}>
-            Reintentar Webpay de prueba
+            Iniciar nuevo intento en Webpay
           </button>
         </div>
       )}
@@ -684,10 +827,10 @@ function PagoEmpresa({ referencia, prestacion }) {
             marginTop: 22,
           }}
         >
-          <h3>Transferencia bancaria</h3>
+          <h3>{modoDemostracion ? 'Registro de comprobante ficticio' : 'Transferencia bancaria'}</h3>
           {cargandoCuenta && <p role="status">Consultando la cuenta principal de SKILLY…</p>}
           {avisoBancario && <div className="sg-nota" role="status">{avisoBancario}</div>}
-          {cuentaReceptora && <CuentaReceptoraOrganizacion cuentaFijada={cuentaReceptora} />}
+          {cuentaReceptora && !extranjera && <CuentaReceptoraOrganizacion cuentaFijada={cuentaReceptora} />}
           {cuentaReceptora && <h3>Adjuntar comprobante</h3>}
 
           {cuentaReceptora && <>
@@ -799,7 +942,9 @@ function PagoEmpresa({ referencia, prestacion }) {
           </div>
 
           <div className="sg-nota">
-            {descripcionPago(pago.estado_pago)}
+            {pago.proveedor_pago === 'SKILLY_ES4_LOCAL'
+              ? `Webpay Plus · Simulación académica ES4. Estado registrado: ${pago.estado_pago}. Sin movimiento bancario.`
+              : descripcionPago(pago.estado_pago)}
           </div>
         </>
       )}

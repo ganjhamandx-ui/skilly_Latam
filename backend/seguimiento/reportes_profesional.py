@@ -1,6 +1,6 @@
 """Registro acotado de avisos de incidentes desde la sesión del profesional."""
 from django.db import transaction
-from django.utils import timezone
+from config.reloj_demo import ahora_funcional
 from django.utils.decorators import method_decorator
 from django.views.decorators.csrf import csrf_protect
 from rest_framework import status
@@ -68,7 +68,7 @@ class AvisoIncidenciaProfesionalView(APIView):
                 id_prestacion=prestacion,
                 estado=ESTADO_AVISO,
                 detalle=detalle,
-                fecha_registro=timezone.now(),
+                fecha_registro=ahora_funcional(),
             )
             registrar_evento_trazabilidad(
                 usuario=request.user,

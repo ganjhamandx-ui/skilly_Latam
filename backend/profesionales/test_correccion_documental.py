@@ -44,7 +44,7 @@ class CorreccionDocumentalTests(SimpleTestCase):
 
     def test_segunda_carga_no_guarda_archivo_ni_modifica_historial(self):
         perfil = SimpleNamespace(pk=8, id_profesional=8, estado_validacion="PENDIENTE")
-        solicitud = SimpleNamespace(estado="EN_REVISION")
+        solicitud = SimpleNamespace(estado="RECHAZADA")
         documento = SimpleNamespace(id_profesional_id=perfil.pk, tipo_documento="CERTIFICADO")
         for estado, mensaje in (
             ("REEMPLAZADA", "Ya enviaste una corrección"),

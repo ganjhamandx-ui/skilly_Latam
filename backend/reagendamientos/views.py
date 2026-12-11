@@ -178,10 +178,10 @@ def disponible(bloque, prestacion, original_id):
         and bloque.hora_inicio < bloque.hora_fin
         and (not restricciones_temporales_activas() or comienzo(bloque) > ahora_funcional())
         and not ReservaDisponibilidad.objects.filter(
-            id_disponibilidad_id=bloque.pk, estado="ACTIVA"
+            id_disponibilidad_id=bloque.pk, estado__in=["PENDIENTE_PAGO", "ACTIVA"]
         ).exists()
         and not ReservaDisponibilidad.objects.filter(
-            estado="ACTIVA",
+            estado__in=["PENDIENTE_PAGO", "ACTIVA"],
             id_disponibilidad__id_profesional_id=prestacion.id_profesional_id,
             id_disponibilidad__fecha=bloque.fecha,
             id_disponibilidad__hora_inicio__lt=bloque.hora_fin,
@@ -499,6 +499,8 @@ def registrar_alternativas(obj, prestacion, profesional, data, origen, estado):
     """
 
     existentes, nuevas = alternativas_validadas(data)
+    if nuevas:
+        Profesional.objects.select_for_update().get(pk=profesional.pk)
     bloques = []
     for bloque_id in existentes:
         bloque = Disponibilidad.objects.select_for_update().filter(pk=bloque_id).first()

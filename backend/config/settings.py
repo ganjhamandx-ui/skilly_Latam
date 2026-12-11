@@ -2,14 +2,16 @@
 """Configura Django desde variables de entorno seguras y explícitas."""
 
 import os
+from copy import deepcopy
 from pathlib import Path
 
 from django.core.exceptions import ImproperlyConfigured
+from django.utils.log import DEFAULT_LOGGING
 from dotenv import load_dotenv
 
 from .origenes import normalizar_origen_frontend, ORIGEN_FRONTEND_POR_DEFECTO
-from .reloj_demo import verificar_entorno
 from .cache_acceso import configurar_cache_acceso
+from .reloj_demo import verificar_entorno
 
 
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -135,6 +137,20 @@ POSTGRES_SCHEMA = os.getenv(
     "skilly",
 )
 
+try:
+    POSTGRES_POOL_MAX_SIZE = int(os.getenv("POSTGRES_POOL_MAX_SIZE", "16" if DEBUG else "0"))
+except ValueError:
+    raise ImproperlyConfigured("POSTGRES_POOL_MAX_SIZE debe ser un entero no negativo.") from None
+if POSTGRES_POOL_MAX_SIZE < 0:
+    raise ImproperlyConfigured("POSTGRES_POOL_MAX_SIZE debe ser un entero no negativo.")
+
+POSTGRES_OPTIONS = {"options": f"-c search_path={POSTGRES_SCHEMA},public"}
+if POSTGRES_POOL_MAX_SIZE:
+    POSTGRES_OPTIONS["pool"] = {
+        "min_size": 0,
+        "max_size": POSTGRES_POOL_MAX_SIZE,
+        "timeout": 10,
+    }
 
 DATABASES = {
     "default": {
@@ -156,12 +172,8 @@ DATABASES = {
             "POSTGRES_PORT",
             "5432",
         ),
-        "CONN_MAX_AGE": 60,
-        "OPTIONS": {
-            "options": (
-                f"-c search_path={POSTGRES_SCHEMA},public"
-            ),
-        },
+        "CONN_MAX_AGE": 0 if POSTGRES_POOL_MAX_SIZE else 60,
+        "OPTIONS": POSTGRES_OPTIONS,
     },
 }
 
@@ -351,6 +363,14 @@ REST_FRAMEWORK = {
 
     "UNAUTHENTICATED_USER": None,
 }
+
+LOGGING = deepcopy(DEFAULT_LOGGING)
+LOGGING["filters"]["rutas_privadas"] = {"()": "config.registros.FiltroRutasPrivadas"}
+for manejador in LOGGING["handlers"].values():
+    manejador.setdefault("filters", []).append("rutas_privadas")
+
 if DEBUG:
-    EMAIL_BACKEND = "django.core.mail.backends.console.EmailBackend"
+    # El enlace de recuperación es privado, incluso en el entorno local.
+    EMAIL_BACKEND = "django.core.mail.backends.filebased.EmailBackend"
+    EMAIL_FILE_PATH = Path(os.environ.get("LOCALAPPDATA") or PROJECT_ROOT / ".skilly_backups") / "SKILLY" / "correo-local"
     DEFAULT_FROM_EMAIL = "SKILLY <no-reply@skilly.local>"

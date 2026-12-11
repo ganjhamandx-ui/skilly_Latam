@@ -3,16 +3,22 @@
 .dv-contenedor {
   margin: 16px 0;
   min-width: 0;
+  border-radius: var(--sk-radio-panel);
+  padding: .5rem 1rem;
+  border: 1px solid var(--sk-borde);
+  background: var(--sk-superficie);
+  box-shadow: var(--sk-sombra-panel);
 }
 
-.dv-contenedor h3 {
-  margin: 0 0 14px;
-  color: var(--sk-primario-hover);
-}
+.dv-contenedor.ux-ficha > summary { font-size: 1rem; }
+.dv-contenedor > .dv-campos { margin-bottom: .65rem; }
+.dv-elemento .dv-campo { background: var(--sk-superficie); border: 0; }
+.dv-elemento > summary { overflow-wrap: anywhere; flex-wrap: wrap; }
+.dv-elemento > summary .ux-etiqueta { margin-inline-start: auto; font-size: .8rem; }
 
 .dv-campos {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
   gap: 12px;
   margin: 0;
 }

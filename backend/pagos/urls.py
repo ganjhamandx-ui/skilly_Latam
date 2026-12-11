@@ -3,7 +3,7 @@
 from .comprobantes_api import ComprobanteTransferenciaAdministracionView
 
 from django.urls import path
-from .webpay_empresa_e3 import IniciarWebpayPlusEmpresaView, RetornoWebpayPlusEmpresaView
+from .webpay_empresa_e3 import ConsultarWebpayEmpresaView, IniciarWebpayPlusEmpresaView, RetornoWebpayPlusEmpresaView
 from .resolucion_reversas_e3 import ResolverReversaE3AdministracionView
 from .transferencia_disponibilidad import DisponibilidadTransferenciaEmpresaView
 
@@ -23,6 +23,7 @@ from .views import (
 
 
 urlpatterns = [
+    path("empresa/<str:referencia>/webpay/estado/", ConsultarWebpayEmpresaView.as_view(), name="webpay_consultar_empresa_e3"),
     path("empresa/<str:referencia>/webpay/iniciar/", IniciarWebpayPlusEmpresaView.as_view(), name="webpay_iniciar_empresa_e3"),
     path("webpay/retorno/", RetornoWebpayPlusEmpresaView.as_view(), name="webpay_retorno_empresa_e3"),
     path(

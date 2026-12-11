@@ -13,7 +13,8 @@ from rest_framework.views import APIView
 from acceso.authentication import SesionSkillyAuthentication
 from acceso.permissions import EsAdministracionSkilly, EsProfesional
 from backoffice.services import registrar_evento_trazabilidad
-from config.reloj_demo import ahora_funcional
+from config.reloj_demo import ahora_funcional, restricciones_temporales_activas
+from .agenda_segura import inicio_bloque
 from pagos.models import Pago
 from solicitudes.models import Disponibilidad, ReservaDisponibilidad, SolicitudServicio
 from solicitudes.referencias import leer_referencia_seguimiento
@@ -79,6 +80,8 @@ class DecisionProfesional(APIView):
             return Response({"mensaje": "La reserva provisional no está vigente."}, status=409)
         bloque = Disponibilidad.objects.select_for_update().get(pk=reserva.id_disponibilidad_id)
         if datos["accion"] == "ACEPTAR":
+            if restricciones_temporales_activas() and inicio_bloque(bloque) <= ahora_funcional():
+                return Response({"mensaje": "El horario solicitado ya comenzó. No es posible aceptarlo."}, status=409)
             conflicto = ReservaDisponibilidad.objects.filter(
                 id_disponibilidad__id_profesional_id=asociacion.id_profesional_id,
                 id_disponibilidad__fecha=bloque.fecha, id_disponibilidad__hora_inicio__lt=bloque.hora_fin,
@@ -124,7 +127,10 @@ class RetirarSolicitud(APIView):
             return Response({"mensaje": "Referencia inválida."}, status=404)
         solicitud = get_object_or_404(SolicitudServicio.objects.select_for_update(), pk=ref["id_solicitud"], id_contacto_id=ref["id_contacto"])
         asociacion = get_object_or_404(SolicitudProfesional.objects.select_for_update(), id_solicitud=solicitud,tipo_asociacion="DIRECTA")
-        if solicitud.estado != "ACEPTADA_PROFESIONAL" or asociacion.estado != "ACEPTADO":
+        if (solicitud.estado, asociacion.estado) not in {
+            ("PENDIENTE_PROFESIONAL", "PENDIENTE"),
+            ("ACEPTADA_PROFESIONAL", "ACEPTADO"),
+        }:
             return Response({"mensaje": "El retiro precontractual no está disponible."}, status=409)
         prestacion = PrestacionServicio.objects.select_for_update().filter(id_solicitud=solicitud).first()
         if prestacion:

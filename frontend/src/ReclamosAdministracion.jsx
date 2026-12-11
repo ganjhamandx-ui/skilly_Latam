@@ -1,3 +1,5 @@
+import ListaProgresiva from './ListaProgresiva.jsx'
+import { formatoMonetario as dinero } from './precios.mjs'
 import MarcaSkilly from './MarcaSkilly.jsx'
 import { mensajeExcepcion, mensajeApi as mensajeError } from './mensajesApi.mjs'
 
@@ -41,27 +43,7 @@ function fecha(valor) {
   })
 }
 
-/**
- * Formatea un importe con hasta dos decimales y añade la moneda indicada.
- * @param {number|string|null} valor Importe recibido.
- * @param {string} [moneda='CLP'] Etiqueta monetaria.
- * @returns {string} Importe legible o indicación de dato ausente o inválido.
- */
-function dinero(valor, moneda = 'CLP') {
-  if (valor === null || valor === undefined) {
-    return 'No informado'
-  }
 
-  const numero = Number(valor)
-
-  if (!Number.isFinite(numero)) {
-    return 'No disponible'
-  }
-
-  return `${new Intl.NumberFormat('es-CL', {
-    maximumFractionDigits: 2,
-  }).format(numero)} ${moneda}`
-}
 
 /**
  * Consulta reclamos, filtra la bandeja localmente y registra resoluciones.
@@ -590,8 +572,8 @@ export default function ReclamosAdministracion() {
               </p>
             )}
 
-          <div className="adm-lista">
-            {filtrados.map((reclamo) => (
+          <ListaProgresiva items={filtrados} nombre="reclamos" className="ux-lista">
+            {(reclamo) => (
               <button
                 key={reclamo.id_reclamo}
                 className="adm-item"
@@ -627,8 +609,8 @@ export default function ReclamosAdministracion() {
                   {' →'}
                 </span>
               </button>
-            ))}
-          </div>
+            )}
+          </ListaProgresiva>
         </section>
       </main>
 
@@ -763,7 +745,7 @@ export default function ReclamosAdministracion() {
                     <small>Monto afectado</small>
                     <strong>
                       {dinero(
-                        resolucionActual.monto_afectado,
+                        resolucionActual.monto_afectado, pagoActual?.moneda,
                       )}
                     </strong>
                   </div>

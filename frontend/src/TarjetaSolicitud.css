@@ -26,3 +26,10 @@
   color: var(--sk-primario-hover);
   background: var(--sk-primario-suave);
 }
+
+.sk-solicitud-tarjeta { background: linear-gradient(145deg, var(--sk-superficie) 66%, var(--sk-fondo)); box-shadow: var(--sk-sombra-panel); }
+.sk-solicitud-tarjeta > small { font-weight: 700; font-variant-numeric: tabular-nums; color: var(--sk-primario-hover); }
+.sk-solicitud-estado { border-radius: var(--sk-radio-etiqueta); }
+.sk-solicitud-estado[data-estado="PENDIENTE_PROFESIONAL"] { background: var(--sk-advertencia-fondo); color: var(--sk-advertencia); }
+.sk-solicitud-estado[data-estado="ACEPTADA_PROFESIONAL"] { background: var(--sk-exito-fondo); color: var(--sk-exito); }
+.sk-solicitud-estado:is([data-estado="RECHAZO_COMUNICADO"], [data-estado="RECHAZO_POR_COMUNICAR"]) { background: var(--sk-error-fondo); color: var(--sk-error); }

@@ -2,7 +2,7 @@
 
 from django.db import transaction
 from django.db.models import Max
-from django.utils import timezone
+from config.reloj_demo import ahora_funcional
 from rest_framework import status
 from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
@@ -81,7 +81,7 @@ class SeguimientoPrestacionProfesionalView(APIView):
             if prestacion_actual.estado not in ESTADOS_PRESTACION_CON_TRABAJO:
                 return Response({'mensaje': 'La prestación no admite nuevos registros en su estado actual.'}, status=status.HTTP_409_CONFLICT)
             prestacion = prestacion_actual
-            avance = AvanceServicio.objects.create(id_prestacion=prestacion, estado=entrada_serializer.validated_data['estado'], detalle=entrada_serializer.validated_data.get('detalle'), fecha_registro=timezone.now())
+            avance = AvanceServicio.objects.create(id_prestacion=prestacion, estado=entrada_serializer.validated_data['estado'], detalle=entrada_serializer.validated_data.get('detalle'), fecha_registro=ahora_funcional())
             registrar_evento_trazabilidad(usuario=request.user, entidad_tipo='avance_servicio', entidad_id=avance.id_avance, accion='REGISTRAR_AVANCE', detalle_resumido=f'Avance registrado para prestación {prestacion.id_prestacion}. Estado informado: {avance.estado}.'[:255])
         serializer = AvanceServicioSerializer(avance)
         return Response({'mensaje': 'Avance registrado correctamente.', 'avance': serializer.data}, status=status.HTTP_201_CREATED)
@@ -123,6 +123,7 @@ class SeguimientoPrestacionEmpresaView(APIView):
                 'id_prestacion': prestacion.id_prestacion,
                 'id_solicitud': prestacion.id_solicitud_id,
                 'estado': prestacion.estado,
+                'hitos_contrato': prestacion.hitos_contrato or [],
                 'condiciones_comunicadas': str(
                     prestacion.condiciones_comunicadas or ''
                 ).strip(),
@@ -159,7 +160,10 @@ class SeguimientoPrestacionAdministracionView(APIView):
         entrega = (Entrega.objects.filter(id_prestacion=prestacion)
                    .order_by('-version', '-fecha_entrega', '-id_entrega').first())
         pago = Pago.objects.filter(id_prestacion=prestacion).first()
+        from .expedientes_cancelacion_e3 import ExpedienteCancelacion
         razones = []
+        if ExpedienteCancelacion.objects.filter(id_prestacion=prestacion, estado="PENDIENTE").exists():
+            razones.append("Existe un expediente de cancelación pendiente de resolución.")
         if prestacion.estado != 'CONTRATADA':
             razones.append('La prestación debe estar CONTRATADA.')
         if entrega is None or entrega.estado != 'ACEPTADA':
@@ -267,7 +271,7 @@ class SeguimientoPrestacionAdministracionView(APIView):
             if not cierre['habilitado']:
                 return Response({'mensaje': 'No se cumplen las condiciones de cierre.',
                                  'cierre': cierre}, status=status.HTTP_409_CONFLICT)
-            ahora = timezone.now()
+            ahora = ahora_funcional()
             prestacion.estado = 'FINALIZADA'
             prestacion.fecha_cierre = ahora
             prestacion.save(update_fields=['estado', 'fecha_cierre'])
@@ -351,7 +355,7 @@ class EntregasPrestacionProfesionalView(APIView):
                 nueva_version = 1
             else:
                 nueva_version = ultima_version + 1
-            entrega = Entrega.objects.create(id_prestacion=prestacion, version=nueva_version, descripcion=entrada_serializer.validated_data['descripcion'], referencia_entrega=referencia_entrega, fecha_entrega=timezone.now(), estado='ENTREGADA')
+            entrega = Entrega.objects.create(id_prestacion=prestacion, version=nueva_version, descripcion=entrada_serializer.validated_data['descripcion'], referencia_entrega=referencia_entrega, fecha_entrega=ahora_funcional(), estado='ENTREGADA')
             registrar_evento_trazabilidad(usuario=request.user, entidad_tipo='entrega', entidad_id=entrega.id_entrega, accion='REGISTRAR_ENTREGA', detalle_resumido=f'Entrega versión {entrega.version} registrada para prestación {prestacion.id_prestacion}.'[:255])
         serializer = EntregaSerializer(entrega)
         return Response({'mensaje': 'Entrega registrada correctamente.', 'entrega': serializer.data}, status=status.HTTP_201_CREATED)
@@ -424,7 +428,7 @@ class RevisionEntregaEmpresaView(APIView):
                 return Response({'mensaje': 'La entrega ya posee una revision con observaciones.', 'entrega': EntregaSerializer(entrega).data, 'observaciones': ObservacionEntregaSerializer(observaciones, many=True).data}, status=status.HTTP_200_OK)
             if entrega.estado != 'ENTREGADA':
                 return Response({'mensaje': 'La entrega no se encuentra en un estado valido para registrar observaciones.'}, status=status.HTTP_409_CONFLICT)
-            observacion = ObservacionEntrega.objects.create(id_entrega=entrega, id_contacto_id=datos_referencia['id_contacto'], fecha=timezone.now(), detalle=detalle, estado='REGISTRADA')
+            observacion = ObservacionEntrega.objects.create(id_entrega=entrega, id_contacto_id=datos_referencia['id_contacto'], fecha=ahora_funcional(), detalle=detalle, estado='REGISTRADA')
             entrega.estado = 'CON_OBSERVACIONES'
             entrega.save(update_fields=['estado'])
             registrar_evento_trazabilidad(usuario=None, entidad_tipo='entrega', entidad_id=entrega.id_entrega, accion='REGISTRAR_OBSERVACION_ENTREGA', detalle_resumido=f"Entrega {entrega.id_entrega} observada por el contacto empresarial {datos_referencia['id_contacto']}."[:255])
@@ -479,10 +483,19 @@ class GestionReclamoAdministracionView(APIView):
             reclamo = ReclamoPrestacion.objects.select_for_update().filter(id_reclamo=id_reclamo).first()
             if reclamo is None:
                 return Response({'mensaje': 'El reclamo solicitado no existe.'}, status=status.HTTP_404_NOT_FOUND)
+            if reclamo.motivo == "Controversia contractual":
+                from .expedientes_cancelacion_e3 import ExpedienteCancelacion
+                exp = ExpedienteCancelacion.objects.select_for_update().filter(id_reclamo=reclamo).first()
+                if not exp or exp.estado != "RESUELTO":
+                    return Response({"mensaje": "Primero evalúa el expediente y los descargos."}, status=409)
+                efecto = entrada_serializer.validated_data["efecto_economico"]
+                cancela = exp.decision in ("JUSTIFICADA", "INJUSTIFICADA", "INCUMPLIMIENTO_CONTRAPARTE")
+                if (cancela and efecto == "LIBERACION") or (not cancela and efecto == "REVERSA"):
+                    return Response({"mensaje": "El efecto económico es incompatible con la resolución del expediente."}, status=409)
             resolucion_existente = ResolucionReclamo.objects.filter(id_reclamo=reclamo).exists()
             if resolucion_existente or reclamo.fecha_cierre is not None:
                 return Response({'mensaje': 'El reclamo ya se encuentra resuelto o cerrado.'}, status=status.HTTP_409_CONFLICT)
-            ahora = timezone.now()
+            ahora = ahora_funcional()
             resolucion = ResolucionReclamo.objects.create(id_reclamo=reclamo, id_usuario_skilly=request.user, decision=entrada_serializer.validated_data['decision'], efecto_economico=entrada_serializer.validated_data['efecto_economico'], monto_afectado=entrada_serializer.validated_data.get('monto_afectado'), observacion=entrada_serializer.validated_data.get('observacion'), fecha_resolucion=ahora)
             reclamo.estado = 'RESUELTO'
             reclamo.fecha_cierre = ahora
@@ -527,7 +540,7 @@ class RegistrarReclamoEmpresaView(APIView):
             reclamo_pendiente = ReclamoPrestacion.objects.filter(id_prestacion=prestacion, fecha_cierre__isnull=True).exists()
             if reclamo_pendiente:
                 return Response({'mensaje': 'La prestacion ya posee un reclamo pendiente de resolucion.'}, status=status.HTTP_409_CONFLICT)
-            reclamo = ReclamoPrestacion.objects.create(id_prestacion=prestacion, id_contacto_id=id_contacto, motivo=entrada_serializer.validated_data['motivo'], descripcion=entrada_serializer.validated_data['descripcion'], estado='ABIERTO', fecha_registro=timezone.now(), fecha_cierre=None)
+            reclamo = ReclamoPrestacion.objects.create(id_prestacion=prestacion, id_contacto_id=id_contacto, motivo=entrada_serializer.validated_data['motivo'], descripcion=entrada_serializer.validated_data['descripcion'], estado='ABIERTO', fecha_registro=ahora_funcional(), fecha_cierre=None)
             registrar_evento_trazabilidad(usuario=None, entidad_tipo='reclamo_prestacion', entidad_id=reclamo.id_reclamo, accion='REGISTRAR_RECLAMO', detalle_resumido=f'Reclamo {reclamo.id_reclamo} registrado por contacto empresarial {id_contacto}. Prestacion {prestacion.id_prestacion}.'[:255])
         salida_serializer = ReclamoPrestacionSerializer(reclamo)
         return Response({'mensaje': 'Reclamo registrado correctamente. Queda pendiente de gestion por Skilly.', 'reclamo': salida_serializer.data, 'nota': 'El registro del reclamo no ejecuta una devolucion ni una sancion automatica.'}, status=status.HTTP_201_CREATED)

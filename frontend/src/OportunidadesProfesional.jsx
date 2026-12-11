@@ -1,4 +1,4 @@
-import { mensajeApi, mensajeExcepcion } from './mensajesApi.mjs'
+import ListaProgresiva from './ListaProgresiva.jsx'
 
 import { accionContrato } from './accionContrato.mjs'
 import { useEffect, useRef, useState } from 'react'
@@ -55,12 +55,10 @@ function Decision({ item, actualizar }) {
   </div>
 }
 
-export default function OportunidadesProfesional() {
-  const [oportunidades, setOportunidades] = useState([])
-  const [cargando, setCargando] = useState(true)
-  const [error, setError] = useState('')
-  const [revision, setRevision] = useState(0)
+export default function OportunidadesProfesional({ bandeja }) {
+  const { oportunidades, cargando, error, recargar, actualizarDecision } = bandeja
   const [numero, setNumero] = useState(null)
+  const [limite, setLimite] = useState(12)
   const tituloDetalle = useRef(null)
   const lista = useRef(null)
   const seleccionado = oportunidades.find(item => item.id_solicitud === numero)
@@ -72,66 +70,6 @@ export default function OportunidadesProfesional() {
     requestAnimationFrame(() => lista.current?.querySelector(`[aria-label="Ver detalle de la solicitud #${numero}"]`)?.focus())
   }
 
-  useEffect(() => {
-    // Cancela la lectura privada de oportunidades al salir del componente.
-    const controlador = new AbortController()
-
-    /**
-     * Consulta oportunidades y valida la lista antes de aplicarla si la petición sigue vigente.
-     * @returns {Promise<void>} Conserva los resultados o muestra el error, ignorando abortos.
-     */
-    async function consultar() {
-      setCargando(true)
-      setError('')
-
-      try {
-        const respuesta = await fetch(
-          '/api/coordinacion/mis-oportunidades/',
-          {
-            method: 'GET',
-            credentials: 'same-origin',
-            cache: 'no-store',
-            headers: {
-              Accept: 'application/json',
-            },
-            signal: controlador.signal,
-          },
-        )
-
-        const datos = await respuesta
-          .json()
-          .catch(() => ({}))
-
-        if (!respuesta.ok) {
-          throw new Error(mensajeApi(datos, respuesta.status))
-        }
-
-        if (!Array.isArray(datos.oportunidades)) {
-          throw new Error(
-            'La API no devolvió una lista válida de oportunidades.',
-          )
-        }
-
-        if (!controlador.signal.aborted) {
-          setOportunidades(datos.oportunidades)
-        }
-      } catch (fallo) {
-        if (!controlador.signal.aborted) {
-          setError(
-            mensajeExcepcion(fallo, 'Error al consultar oportunidades.'),
-          )
-        }
-      } finally {
-        if (!controlador.signal.aborted) {
-          setCargando(false)
-        }
-      }
-    }
-
-    void consultar()
-
-    return () => controlador.abort()
-  }, [revision])
 
   if (seleccionado) {
     const { necesidad, servicio, estado_coordinacion: coordinacion } = seleccionado
@@ -156,26 +94,24 @@ export default function OportunidadesProfesional() {
       {error && <p role="alert" className="pp-error">{error}</p>}
       {seleccionado.tipo_asociacion === 'DIRECTA' && seleccionado.estado === 'PENDIENTE' &&
         <Decision key={numero} item={seleccionado} actualizar={(estadoSolicitud, estadoAsociacion) => {
-          setOportunidades(lista => lista.map(item => item.id_solicitud === numero
-            ? { ...item, estado: estadoAsociacion, estado_solicitud: estadoSolicitud } : item))
-          setRevision(n => n + 1)
+          actualizarDecision(numero, estadoSolicitud, estadoAsociacion)
         }} />}
     </section>
   }
 
   return <section className="pp-panel" ref={lista}>
     <div className="pp-servicios-cabecera">
-      <button type="button" className="pp-boton" disabled={cargando} onClick={() => setRevision(n => n + 1)}>
+      <button type="button" className="pp-boton" disabled={cargando} onClick={recargar}>
         {cargando ? 'Consultando…' : '↻ Actualizar oportunidades'}
       </button>
     </div>
     {error && <p role="alert" className="pp-error">{error}</p>}
     {!cargando && !error && oportunidades.length === 0 && <p>No tienes oportunidades empresariales registradas.</p>}
-    <div className="sk-solicitudes-grid" aria-busy={cargando}>
-      {oportunidades.map(item => <TarjetaSolicitud key={item.id_solicitud} numero={item.id_solicitud}
+    <ListaProgresiva items={oportunidades} nombre="oportunidades" className="sk-solicitudes-grid" paso={12} aria-busy={cargando} limite={limite} onAmpliar={setLimite}>
+      {item => <TarjetaSolicitud key={item.id_solicitud} numero={item.id_solicitud}
         servicio={item.servicio?.nombre} organizacion={item.empresa?.nombre_organizacion}
         estado={item.estado_solicitud} coordinacion={item.estado_coordinacion?.estado}
-        onDetalle={() => setNumero(item.id_solicitud)} />)}
-    </div>
+      onDetalle={() => setNumero(item.id_solicitud)} />}
+    </ListaProgresiva>
   </section>
 }

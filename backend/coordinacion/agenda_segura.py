@@ -195,6 +195,10 @@ class GestionAgendaPrestacionSeguraAdministracionView(
 
             # La cancelación es definitiva; la reversa económica corresponde a CU040.
             if accion == "CANCELAR":
+                from seguimiento.expedientes_cancelacion_e3 import ExpedienteCancelacion
+                caso = ExpedienteCancelacion.objects.filter(id_prestacion=prestacion).order_by("-pk").first()
+                if caso and (caso.estado == "PENDIENTE" or caso.decision in ("CONTINUAR","SOLICITAR_CORRECCION","RECHAZAR_SOLICITUD")):
+                    return conflicto("La controversia no tiene una resolución que autorice cancelar.")
                 if reserva_actual is not None:
                     bloque = Disponibilidad.objects.select_for_update().filter(
                         pk=reserva_actual.id_disponibilidad_id
@@ -394,9 +398,9 @@ class GestionAgendaPrestacionSeguraAdministracionView(
                     return conflicto("El nuevo horario está en el pasado.")
                 if ReservaDisponibilidad.objects.filter(
                     id_disponibilidad_id=id_nuevo,
-                    estado="ACTIVA",
+                    estado__in=["PENDIENTE_PAGO", "ACTIVA"],
                 ).exists():
-                    return conflicto("El bloque ya tiene una reserva activa.")
+                    return conflicto("El bloque ya tiene una reserva pendiente o activa.")
 
                 reunion_previa = (
                     ReunionSolicitud.objects.filter(
@@ -528,9 +532,9 @@ class GestionAgendaPrestacionSeguraAdministracionView(
                     status.HTTP_400_BAD_REQUEST,
                 )
             if ReservaDisponibilidad.objects.filter(
-                id_disponibilidad_id=id_nuevo, estado="ACTIVA"
+                id_disponibilidad_id=id_nuevo, estado__in=["PENDIENTE_PAGO", "ACTIVA"]
             ).exists():
-                return conflicto("El bloque nuevo ya tiene reserva activa.")
+                return conflicto("El bloque nuevo ya tiene una reserva pendiente o activa.")
             if ReservaDisponibilidad.objects.filter(
                 id_disponibilidad_id=id_anterior, estado="ACTIVA"
             ).exclude(pk=reserva_actual.pk).exists():

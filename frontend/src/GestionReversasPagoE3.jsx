@@ -1,3 +1,4 @@
+import { formatoMonetario } from './precios.mjs'
 import { mensajeApi as errorTexto, mensajeExcepcion, resultadoIncierto } from './mensajesApi.mjs'
 // Coordina solicitudes y decisiones de reversa sin recalcular importes en el navegador.
 import { useCallback, useState } from 'react'
@@ -169,7 +170,7 @@ function GestionReversasPago({ pago, alActualizar }) {
         <div key={r.id_reversa} style={{ marginTop: 14, borderTop: '1px solid #d2e3da', paddingTop: 12 }}>
           <strong>Reversa #{r.id_reversa} — {r.estado_reversa}</strong>
           <p style={{ overflowWrap: 'anywhere', whiteSpace: 'pre-wrap' }}>{r.motivo || 'Sin detalle'}</p>
-          <small>Monto: {r.monto_reversa || pago?.monto_total} {pago?.moneda || 'CLP'} · Referencia: {r.referencia_externa || 'No registrada'}</small>
+          <small>Monto: {formatoMonetario(r.monto_reversa ?? pago?.monto_total, pago?.moneda)} · Referencia: {r.referencia_externa || 'No registrada'}</small>
         </div>
       ))}
       {pagable && !pendiente && reversas.every((r) => r.estado_reversa !== 'SIMULADA') && (

@@ -1,3 +1,4 @@
+import ListaProgresiva from './ListaProgresiva.jsx'
 import { mensajeApi as mensajeError, mensajeExcepcion } from './mensajesApi.mjs'
 
 import { useEffect, useRef, useState } from 'react'
@@ -231,7 +232,7 @@ export default function SeguimientoPrestacionAdministracion({
               El pago se gestiona por separado.
             </p>
           </div>
-        ) : (
+        ) : null}
           <>
             <div className="adm-seguimiento-accion-fila">
               <p className="adm-seguimiento-accion-descripcion">
@@ -246,7 +247,6 @@ export default function SeguimientoPrestacionAdministracion({
               </button>
             </div>
           </>
-        )}
       </div>
 
       {abierto && createPortal(
@@ -364,8 +364,8 @@ export default function SeguimientoPrestacionAdministracion({
                 <section className="adm-detalle-pago">
                   <h3>Cierre formal de la prestación</h3>
                   {avisoCierre && <p role="status" className="adm-aviso">{avisoCierre}</p>}
-                  {prestacion.estado === 'FINALIZADA' ? (
-                    <p>Esta prestación se encuentra finalizada. El pago se gestiona por separado.</p>
+                  {['FINALIZADA', 'CANCELADA'].includes(prestacion.estado) ? (
+                    <p>Esta prestación se encuentra {prestacion.estado.toLowerCase()}. El pago se gestiona por separado.</p>
                   ) : (
                     <>
                       {(datos.cierre?.razones ?? []).map((motivo) => (
@@ -412,13 +412,16 @@ export default function SeguimientoPrestacionAdministracion({
                   {entregas.length === 0 ? (
                     <p className="adm-vacio">No hay entregas registradas.</p>
                   ) : (
-                    <div className="adm-lista">
-                      {entregas.map((entrega) => (
-                        <article className="adm-item" key={entrega.id_entrega}
-                          style={{ display: 'grid', gap: 8, overflowWrap: 'anywhere' }}>
-                          <strong>Entrega #{entrega.id_entrega} · Versión {entrega.version}</strong>
-                          <span className="adm-estado">Estado: {entrega.estado}</span>
-                          <small>{formatoFecha(entrega.fecha_entrega)}</small>
+                    <ListaProgresiva items={entregas} nombre="entregas" className="ux-lista">
+                      {(entrega) => (
+                        <details className="ux-ficha ux-entrega" key={entrega.id_entrega}>
+                          <summary>
+                            <span className="ux-meta">
+                              <strong>Entrega #{entrega.id_entrega} · Versión {entrega.version}</strong>
+                              <span className="adm-estado">{entrega.estado}</span>
+                              <time dateTime={entrega.fecha_entrega}>{formatoFecha(entrega.fecha_entrega)}</time>
+                            </span>
+                          </summary>
                           <span style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>
                             {entrega.descripcion || 'Sin descripción.'}
                           </span>
@@ -428,10 +431,7 @@ export default function SeguimientoPrestacionAdministracion({
                           {observaciones.filter((obs) =>
                             Number(obs.id_entrega) === Number(entrega.id_entrega)
                           ).map((obs) => (
-                            <div key={obs.id_observacion} style={{
-                              borderLeft: '3px solid #4a7967', paddingLeft: 12,
-                              display: 'grid', gap: 4,
-                            }}>
+                            <div key={obs.id_observacion} className="ux-observacion">
                               <strong>Observaciones de la organización</strong>
                               <small>{formatoFecha(obs.fecha)}</small>
                               <span style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>
@@ -439,9 +439,9 @@ export default function SeguimientoPrestacionAdministracion({
                               </span>
                             </div>
                           ))}
-                        </article>
-                      ))}
-                    </div>
+                        </details>
+                      )}
+                    </ListaProgresiva>
                   )}
                 </section>
 
@@ -471,40 +471,20 @@ export default function SeguimientoPrestacionAdministracion({
                     registrados.
                   </p>
                 ) : (
-                  <div className="adm-lista">
-                    {avances.map((avance) => (
-                      <article
-                        className="adm-item"
-                        key={avance.id_avance}
-                      >
-                        <span className="adm-item-cuerpo">
-                          <strong>
-                            Avance #{avance.id_avance}
-                          </strong>
-
-                          <small>
-                            {formatoFecha(
-                              avance.fecha_registro,
-                            )}
-                          </small>
-
-                          <span
-                            style={{
-                              whiteSpace: 'pre-wrap',
-                              overflowWrap: 'anywhere',
-                            }}
-                          >
-                            {avance.detalle ||
-                              'Sin detalle registrado.'}
+                  <ListaProgresiva items={avances} nombre="avances" className="ux-lista">
+                    {(avance) => (
+                      <details className="ux-ficha ux-entrega" key={avance.id_avance}>
+                        <summary>
+                          <span className="ux-meta">
+                            <strong>Avance #{avance.id_avance}</strong>
+                            <span className="adm-estado">{avance.estado}</span>
+                            <time dateTime={avance.fecha_registro}>{formatoFecha(avance.fecha_registro)}</time>
                           </span>
-                        </span>
-
-                        <span className="adm-estado">
-                          {avance.estado}
-                        </span>
-                      </article>
-                    ))}
-                  </div>
+                        </summary>
+                        <p style={{ whiteSpace: 'pre-wrap' }}>{avance.detalle || 'Sin detalle registrado.'}</p>
+                      </details>
+                    )}
+                  </ListaProgresiva>
                 )}
 
                 <p

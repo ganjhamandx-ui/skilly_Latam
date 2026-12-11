@@ -8,7 +8,7 @@ test('solo el rechazado indicado ofrece una corrección de versión', () => {
   const politica = { nuevos_permitidos: false, ids_rechazados: [12] }
   assert.deepEqual(
     accionCargaDocumento({ id_documento: 12, estado_revision: 'RECHAZADA' }, politica, 0),
-    { modo: 'CORREGIR_RECHAZADO', etiqueta: 'Corregir documento rechazado' },
+    { modo: 'CORREGIR_RECHAZADO', etiqueta: 'Adjuntar versión corregida' },
   )
   assert.equal(
     accionCargaDocumento({ id_documento: 13, estado_revision: 'RECHAZADA' }, politica, 0),
@@ -20,16 +20,11 @@ test('solo el rechazado indicado ofrece una corrección de versión', () => {
   )
 })
 
-test('un perfil habilitado adjunta un documento nuevo sin reemplazar el aprobado', () => {
+test('la carga general nunca habilita acciones sobre documentos pendientes o aprobados', () => {
   const politica = { nuevos_permitidos: true, ids_rechazados: [] }
-  assert.deepEqual(
-    accionCargaDocumento({ id_documento: 20, estado_revision: 'APROBADA' }, politica, 0),
-    { modo: 'NUEVO_DOCUMENTO', etiqueta: 'Adjuntar nuevo documento' },
-  )
-  assert.equal(
-    accionCargaDocumento({ id_documento: 19, estado_revision: 'APROBADA' }, politica, 1),
-    null,
-  )
+  for (const estado of ['PENDIENTE', 'APROBADA', 'REEMPLAZADA', 'RECHAZADA']) {
+    assert.equal(accionCargaDocumento({ id_documento: 20, estado_revision: estado }, politica), null)
+  }
 })
 
 test('una corrección pendiente consume su rechazo y no afecta a otro documento rechazado', () => {

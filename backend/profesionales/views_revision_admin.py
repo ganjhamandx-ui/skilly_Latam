@@ -1,7 +1,7 @@
 """Registra decisiones administrativas sobre documentos profesionales."""
 
 from django.db import transaction
-from django.utils import timezone
+from config.reloj_demo import ahora_funcional
 from django.views.decorators.csrf import csrf_protect
 from django.utils.decorators import method_decorator
 
@@ -13,7 +13,7 @@ from acceso.authentication import SesionSkillyAuthentication
 from acceso.permissions import EsAdministracionSkilly
 
 from .serializers import RevisionValidacionAdministracionSerializer
-from .revision_documental import bloquear_solicitud_documental, documentos_vigentes
+from .revision_documental import bloquear_solicitud_documental, documentos_vigentes, puede_reenviar_correcciones
 
 
 @method_decorator(csrf_protect, name="dispatch")
@@ -41,7 +41,7 @@ class ResolverValidacionDocumentalAdminView(APIView):
             404 por solicitud o documento ajeno/inexistente y 409 por transición
             incompatible. Repetir INICIAR_REVISION en EN_REVISION conserva el
             estado. APROBAR y FINALIZAR_REVISION exigen que todas las revisiones
-            vigentes estén APROBADAS; un documento ya aprobado no se modifica.
+            vigentes estén APROBADAS; una versión resuelta no se modifica.
         """
         accion = str(request.data.get("accion") or "").strip().upper()
         observacion = str(
@@ -89,14 +89,23 @@ class ResolverValidacionDocumentalAdminView(APIView):
             estado_actual = str(solicitud.estado or "").upper()
 
             if accion == "INICIAR_REVISION":
-                if estado_actual == "PENDIENTE":
+                # Las devoluciones históricas sin rechazo individual no abren
+                # una ronda corregible. Administración puede recuperar su revisión.
+                devolucion_anterior = (
+                    estado_actual == "RECHAZADA"
+                    and not any(v.estado_revision == "RECHAZADA" for v in documentos_vigentes(solicitud))
+                    and not puede_reenviar_correcciones(solicitud.id_profesional, solicitud)
+                )
+                if estado_actual == "PENDIENTE" or devolucion_anterior:
                     solicitud.estado = "EN_REVISION"
                     solicitud.id_revisor_skilly = request.user
-                    solicitud.fecha_asignacion = timezone.now()
+                    solicitud.fecha_asignacion = ahora_funcional()
+                    solicitud.fecha_revision = None
                     solicitud.save(update_fields=[
                         "estado",
                         "id_revisor_skilly",
                         "fecha_asignacion",
+                        "fecha_revision",
                     ])
                     mensaje = "Revision documental iniciada."
                 elif estado_actual == "EN_REVISION":
@@ -113,7 +122,7 @@ class ResolverValidacionDocumentalAdminView(APIView):
                     )
 
             else:
-                if estado_actual not in ("EN_REVISION", "RECHAZADA"):
+                if estado_actual != "EN_REVISION":
                     return Response(
                         {"mensaje": "La solicitud no permite modificar revisiones documentales."},
                         status=status.HTTP_409_CONFLICT,
@@ -137,10 +146,10 @@ class ResolverValidacionDocumentalAdminView(APIView):
                     )
                     if vinculo is None or vinculo.id_documento.id_profesional_id != solicitud.id_profesional_id:
                         return Response({"mensaje": "Documento no asociado a esta solicitud."}, status=404)
-                    if vinculo.estado_revision == "APROBADA":
+                    if vinculo.estado_revision != "PENDIENTE":
                         return Response(
-                            {"mensaje": "El documento ya fue aprobado. Su resultado se conserva."},
-                            status=409,
+                            {"mensaje": "Este documento ya tiene una decisión. Su resultado se conserva."},
+                            status=status.HTTP_409_CONFLICT,
                         )
                     vinculo.estado_revision = decision
                     vinculo.observacion = observacion or None
@@ -165,7 +174,7 @@ class ResolverValidacionDocumentalAdminView(APIView):
                             "mensaje": "Todos los documentos asociados deben estar aprobados. Revisa cada uno por separado."
                         }, status=409)
                     solicitud.estado = "APROBADA"
-                    solicitud.fecha_revision = timezone.now()
+                    solicitud.fecha_revision = ahora_funcional()
                     solicitud.id_revisor_skilly = request.user
                     solicitud.observacion_resultado = observacion or "Documentacion revisada y aprobada."
                     solicitud.save(update_fields=[
@@ -173,10 +182,13 @@ class ResolverValidacionDocumentalAdminView(APIView):
                     ])
                     mensaje = "Documentacion aprobada. Puede reservarse la entrevista."
                 else:
-                    # Rechazo general explicito, sin modificar los resultados
-                    # individuales ya aprobados.
+                    if (any(v.estado_revision not in ("APROBADA", "RECHAZADA") for v in documentos)
+                        or not any(v.estado_revision == "RECHAZADA" for v in documentos)):
+                        return Response({
+                            "mensaje": "Revisa todos los documentos vigentes y registra al menos un rechazo individual antes de devolver la solicitud."
+                        }, status=409)
                     solicitud.estado = "RECHAZADA"
-                    solicitud.fecha_revision = timezone.now()
+                    solicitud.fecha_revision = ahora_funcional()
                     solicitud.id_revisor_skilly = request.user
                     solicitud.observacion_resultado = observacion
                     solicitud.save(update_fields=[

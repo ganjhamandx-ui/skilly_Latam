@@ -145,27 +145,15 @@
   border: 1px solid #c7e4d1;
 }
 
-.dp-lista {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-
-.dp-bloque {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 18px;
-  padding: 19px;
-  border: 1px solid var(--sk-borde);
-  border-radius: 13px;
-  background: var(--sk-fondo);
+.dp-lista.ux-lista {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
 }
 
 .dp-bloque p {
   margin: 8px 0;
   color: var(--sk-texto-secundario);
-  font-size: 13px;
+  font-size: .925rem;
+  font-variant-numeric: tabular-nums;
 }
 
 .dp-estado {

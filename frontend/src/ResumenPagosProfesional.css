@@ -29,19 +29,6 @@
   box-shadow: var(--sk-sombra-panel);
 }
 
-.rpp-cabecera {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 12px;
-  margin-bottom: 16px;
-}
-
-.rpp-cabecera h3 {
-  margin: 0;
-  color: var(--sk-texto);
-}
 
 .rpp-estado {
   display: inline-flex;

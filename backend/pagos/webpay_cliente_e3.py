@@ -162,6 +162,13 @@ def iniciar(buy_order, session_id, monto, retorno):
     return {'token':token, 'url':url}
 
 
+def consultar_estado(token):
+    """Consulta el intento sin solicitar autorización ni iniciar una transacción."""
+    if not token:
+        raise ErrorWebpay('El intento no tiene token para consultar.')
+    return peticion_webpay('GET', token)
+
+
 def confirmar(token):
     """Solicita al proveedor la confirmación de una transacción de integración.
 

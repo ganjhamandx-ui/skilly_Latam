@@ -51,10 +51,23 @@ export function segmentosIndicador(filas) {
   const positivas = filas.filter(({ valor }) => valor > 0)
   const total = positivas.reduce((suma, { valor }) => suma + valor, 0)
   let acumulado = 0
-  return positivas.map(({ tono, valor }, indice) => {
-    const inicio = acumulado / total * 100
-    acumulado += valor
-    const fin = indice === positivas.length - 1 ? 100 : acumulado / total * 100
-    return `var(--grafico-${tono}) ${inicio}% ${fin}%`
+  return positivas.map((fila, indice) => {
+    const inicio = acumulado / total * 360
+    acumulado += fila.valor
+    const fin = indice === positivas.length - 1 ? 360 : acumulado / total * 360
+    return { ...fila, inicio, fin }
   })
+}
+
+export function distribucionOportunidades(oportunidades) {
+  const cantidades = new Map()
+  for (const item of oportunidades) {
+    const estado = item.estado || 'SIN_ESTADO'
+    cantidades.set(estado, (cantidades.get(estado) || 0) + 1)
+  }
+  const etiquetas = { PENDIENTE: 'Pendientes', ACEPTADO: 'Aceptadas', RECHAZADO: 'Rechazadas', RETIRADA: 'Retiradas' }
+  const tonos = { PENDIENTE: 'ambar', ACEPTADO: 'verde', RECHAZADO: 'indigo' }
+  return [...cantidades].sort(([a], [b]) => a.localeCompare(b)).map(([id, valor]) => ({
+    id, etiqueta: etiquetas[id] || etiquetaEstado(id), valor, tono: tonos[id] || 'gris',
+  }))
 }

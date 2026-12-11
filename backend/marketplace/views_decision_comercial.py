@@ -4,7 +4,7 @@ La fuente de verdad son las revisiones históricas de la BD, no contadores del n
 import json
 
 from django.db import transaction
-from django.utils import timezone
+from config.reloj_demo import ahora_funcional
 from django.utils.decorators import method_decorator
 from django.views.decorators.csrf import csrf_protect
 from rest_framework import status
@@ -85,7 +85,7 @@ class RechazarVersionComercialProfesionalView(APIView):
                 return Response({"mensaje": "Se alcanzó el límite de decisiones comerciales."},
                                 status=status.HTTP_409_CONFLICT)
             definitivo = rechazos_anteriores == 1
-            ahora = timezone.now()
+            ahora = ahora_funcional()
             ultima.estado_revision = "RECHAZADA_PROFESIONAL"
             ultima.save(update_fields=["estado_revision"])
             revision = RevisionServicio.objects.create(

@@ -143,8 +143,8 @@
 }
 
 .va-item h3 {
-  margin: 0 0 10px;
-  color: #244a3a;
+  margin: 0;
+  color: var(--sk-noche);
   line-height: 1.4;
 }
 
@@ -185,6 +185,23 @@
 .va-documento p {
   margin: 8px 0 0;
   line-height: 1.55;
+}
+
+.va-documento-aprobado {
+  color: #17643c;
+  font-weight: 700;
+}
+
+.va-motivo-rechazo button:disabled {
+  opacity: .55;
+  cursor: not-allowed;
+}
+
+.va-motivo-rechazo textarea {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  margin: 6px 0 12px;
 }
 
 .va-error {

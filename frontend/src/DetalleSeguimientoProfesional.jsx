@@ -1,5 +1,8 @@
 // Resume la prestación visible para el profesional y normaliza campos opcionales de la API.
+import ControversiasPrestacion from './ControversiasPrestacion.jsx'
 import './DetalleSeguimientoProfesional.css'
+import { formatearFechaChile } from './fechaProfesional.mjs'
+import { nombreEstado } from './estadosSolicitud.mjs'
 
 const etiquetas = {
   id_prestacion: 'N\u00famero de prestaci\u00f3n',
@@ -127,7 +130,9 @@ function Valores({ datos, profundidad = 0 }) {
         return (
           <div className="dsp-campo" key={nombre}>
             <dt>{etiqueta(nombre)}</dt>
-            <dd>{texto(valor)}</dd>
+            <dd>{nombre.startsWith('fecha_') && valor
+              ? formatearFechaChile(valor, true)
+              : nombre.startsWith('estado') && valor ? nombreEstado(valor) : texto(valor)}</dd>
           </div>
         )
       })}
@@ -158,6 +163,7 @@ export default function DetalleSeguimientoProfesional({ datos }) {
 
   return (
     <div className="dsp-contenedor">
+      {prestacion?.id_prestacion && <ControversiasPrestacion key={prestacion.id_prestacion} id={prestacion.id_prestacion} />}
       {estructurado ? (
         <>
           {prestacion && (
@@ -168,17 +174,17 @@ export default function DetalleSeguimientoProfesional({ datos }) {
           )}
 
           {avances !== null && (
-            <section className="dsp-seccion">
-              <h3>Avances registrados</h3>
+            <details className="dsp-seccion ux-ficha" open={Boolean(avances.length)}>
+              <summary>Avances registrados {Array.isArray(avances) && `(${avances.length})`}</summary>
               <Valores datos={avances} />
-            </section>
+            </details>
           )}
 
           {entregas !== null && (
-            <section className="dsp-seccion">
-              <h3>Entregas registradas</h3>
+            <details className="dsp-seccion ux-ficha" open={Boolean(entregas.length)}>
+              <summary>Entregas registradas {Array.isArray(entregas) && `(${entregas.length})`}</summary>
               <Valores datos={entregas} />
-            </section>
+            </details>
           )}
 
           {Object.entries(datos).some(

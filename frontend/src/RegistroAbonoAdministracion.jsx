@@ -1,3 +1,4 @@
+import { formatoMonetario } from './precios.mjs'
 import { mensajeApi, mensajeExcepcion, resultadoIncierto } from './mensajesApi.mjs'
 // Registra constancias de abono simulado y consulta su destino; no calcula saldos bancarios.
 import { useCallback, useState } from 'react'
@@ -68,7 +69,7 @@ function RegistroAbono({pago}){
  async function registrar(e){
   e.preventDefault()
   if(cargando||!confirmado||!referencia.trim()||datos?.abono)return
-  if(!window.confirm(`¿Registrar un abono SIMULADO de ${Number(pago.monto_neto_profesional).toLocaleString('es-CL')} ${pago.moneda} para el pago #${pago.id_pago}? Esta acción guardará una constancia académica en SKILLY, pero NO realizará una transferencia bancaria.`))return
+  if(!window.confirm(`¿Registrar un abono SIMULADO de ${formatoMonetario(pago.monto_neto_profesional, pago.moneda)} para el pago #${pago.id_pago}? Esta acción guardará una constancia académica en SKILLY, pero NO realizará una transferencia bancaria.`))return
   setCargando(true);setError('');setAviso('')
   try{
    const token=await csrf()
@@ -92,7 +93,7 @@ function RegistroAbono({pago}){
     <strong>Abono de prueba registrado</strong>
     <p>El registro permanece en el historial administrativo. No acredita que el profesional haya recibido dinero real.</p>
     <p>Destino: {datos.abono.destino}</p>
-    <p>Neto: {Number(datos.abono.monto_neto).toLocaleString('es-CL')} {datos.abono.moneda}</p>
+    <p>Neto: {formatoMonetario(datos.abono.monto_neto, datos.abono.moneda)}</p>
     <p>Referencia: {datos.abono.referencia_abono}</p>
     <p>Fecha: {new Intl.DateTimeFormat('es-CL',{timeZone:'America/Santiago',dateStyle:'medium',timeStyle:'short'}).format(new Date(datos.abono.fecha_registro))}</p>
     {datos.auditoria_abono && <div className="raa-auditoria">

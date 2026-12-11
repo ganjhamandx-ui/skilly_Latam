@@ -250,3 +250,27 @@
 .sk-tabla tbody tr:hover, .sk-tabla tbody tr:focus-within { background: var(--sk-primario-suave); }
 .sk-tabla__fecha { white-space: nowrap; font-variant-numeric: tabular-nums; }
 .sk-tabla .sk-boton { white-space: nowrap; }
+
+:root:active-view-transition-type(sk-cierre) { view-transition-name: none; }
+::view-transition-group(sk-salida) { animation-duration: 110ms; }
+::view-transition-old(sk-salida) { animation: sk-salida-dialogo 110ms ease-in both; }
+@keyframes sk-salida-dialogo { to { opacity: 0; } }
+@keyframes sk-entrada { from { opacity: 0; transform: translateY(5px); } }
+@keyframes sk-aparecer { from { opacity: 0; } }
+
+@media (prefers-reduced-motion: no-preference) {
+  .sk-dialogo-fondo { animation: sk-aparecer 120ms ease-out; }
+  .sk-dialogo-fondo > .sk-dialogo { animation: sk-entrada 150ms ease-out; scroll-behavior: smooth; }
+  :is(.sg-actividad, .sk-distribucion, .pp-opciones-secciones > button) { animation: sk-entrada 160ms ease-out; }
+  :is(.rea-expediente, .sg-acordeon)::details-content {
+    interpolate-size: allow-keywords;
+    block-size: 0;
+    overflow: clip;
+    transition: block-size 150ms ease, content-visibility 150ms allow-discrete;
+  }
+  :is(.rea-expediente, .sg-acordeon)[open]::details-content { block-size: auto; }
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  :is(.pp-opcion-seccion, .adm-acceso-gestion, .sk-solicitud-tarjeta) { transition: translate var(--sk-transicion), border-color var(--sk-transicion), box-shadow var(--sk-transicion); }
+  :is(.pp-opcion-seccion, .adm-acceso-gestion):hover, .sk-solicitud-tarjeta:focus-within { translate: 0 -2px; border-color: var(--sk-primario); }
+}

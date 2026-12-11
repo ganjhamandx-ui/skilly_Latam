@@ -13,7 +13,7 @@ class LiberacionSeguraTests(SimpleTestCase):
     """Comprueba condiciones de liberación y ausencia de movimientos duplicados."""
     def ejecutar(self, *, verificacion="VERIFICADO", estado_pago="RETENIDO",
                  estado_prestacion="CONTRATADA", reversa=False, reclamo=False,
-                 estado_entrega="ACEPTADA"):
+                 estado_entrega="ACEPTADA", expediente_pendiente=False):
         """Despacha la liberación con registros, transacción y trazabilidad simulados.
 
         Args:
@@ -40,6 +40,7 @@ class LiberacionSeguraTests(SimpleTestCase):
             patch("pagos.views.PrestacionServicio.objects") as prestaciones,
             patch("pagos.views.Entrega.objects") as entregas,
             patch("pagos.views.ReversaPago.objects") as reversas,
+            patch("seguimiento.expedientes_cancelacion_e3.ExpedienteCancelacion.objects") as expedientes,
             patch("pagos.views.ReclamoPrestacion.objects") as reclamos,
             patch("pagos.views.ResolucionReclamo.objects") as resoluciones,
             patch("pagos.views.HistorialEstadoPago.objects") as historial,
@@ -48,9 +49,10 @@ class LiberacionSeguraTests(SimpleTestCase):
             patch("pagos.views.transaction.atomic", return_value=nullcontext()),
         ):
             pagos.select_for_update.return_value.filter.return_value.first.return_value = pago
+            expedientes.filter.return_value.exists.return_value = expediente_pendiente
             pagos.get.return_value = pago
             prestaciones.select_for_update.return_value.filter.return_value.first.return_value = prestacion
-            entregas.select_for_update.return_value.filter.return_value.order_by.return_value.first.return_value = entrega
+            entregas.filter.return_value.order_by.return_value.select_for_update.return_value.first.return_value = entrega
             reversas.filter.return_value.exists.return_value = reversa
             reclamos.filter.return_value.filter.return_value.exists.return_value = reclamo
             reclamos.filter.return_value.count.return_value = 0
@@ -89,7 +91,7 @@ class LiberacionSeguraTests(SimpleTestCase):
     def test_bloqueos_existentes_impiden_liberacion(self):
         """Comprueba bloqueos por reversa, reclamo, entrega o estados incompatibles."""
         escenarios = (
-            {"reversa": True}, {"reclamo": True},
+            {"expediente_pendiente": True}, {"reversa": True}, {"reclamo": True},
             {"estado_entrega": "CON_OBSERVACIONES"},
             {"estado_prestacion": "CANCELADA"},
             {"estado_prestacion": "POSTERGADA"},

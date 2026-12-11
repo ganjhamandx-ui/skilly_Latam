@@ -7,7 +7,7 @@ permiten seguir los destinos económicos sin representar movimientos bancarios.
 from decimal import Decimal, ROUND_HALF_UP
 
 from django.db import transaction
-from django.utils import timezone
+from config.reloj_demo import ahora_funcional
 from django.utils.decorators import method_decorator
 from django.views.decorators.csrf import csrf_protect
 from rest_framework.response import Response
@@ -65,7 +65,7 @@ def detalles(liquidacion, pago, *, terminado=False):
         raise ValueError('El desglose economico no cuadra con el pago retenido.')
     return {
         'estado': 'DISTRIBUIDO_SIMULADO' if terminado else 'PENDIENTE_SIMULACION',
-        'total': str(total),
+        'moneda': pago.moneda, 'total': str(total),
         'organizacion': str(devolucion),
         'profesional_neto': str(profesional),
         'skilly_comision_trabajo': str(comision),
@@ -216,22 +216,22 @@ class CierreSimuladoCancelacionE3View(APIView):
                     remanente_pendiente=resultado['remanente_pendiente_distribucion'],
                     estado='SIMULACION_DOCUMENTAL', fundamento=(
                         'Conciliacion y distribucion simuladas para cancelacion parcial. '
-                        'No existen movimientos de dinero.'), fecha_registro=timezone.now())
+                        'No existen movimientos de dinero.'), fecha_registro=ahora_funcional())
             elif existente.estado != 'SIMULACION_DOCUMENTAL':
                 return Response({'mensaje': 'La conciliacion tiene un estado incompatible.'}, status=409)
             cierre_id = existente.pk
             # Deja un asiento trazable por cada destino económico, sin instrucciones bancarias.
             eventos = [
-                ('SIMULACION_DEVOLUCION_ORGANIZACION', f'Organizacion: {plan["organizacion"]} CLP; abono de prueba, sin transferencia.'),
-                ('SIMULACION_ABONO_PROFESIONAL', f'Profesional: {plan["profesional_neto"]} CLP netos; sin transferencia.'),
-                ('SIMULACION_COMISION_SKILLY', f'SKILLY comision trabajo: {plan["skilly_comision_trabajo"]} CLP; sin transferencia.'),
-                ('SIMULACION_CARGO_CANCELACION', f'SKILLY cargo cancelacion: {plan["skilly_cargo_cancelacion"]} CLP; sin transferencia.'),
+                ('SIMULACION_DEVOLUCION_ORGANIZACION', f'Organizacion: {plan["organizacion"]} {pago.moneda}; abono de prueba, sin transferencia.'),
+                ('SIMULACION_ABONO_PROFESIONAL', f'Profesional: {plan["profesional_neto"]} {pago.moneda} netos; sin transferencia.'),
+                ('SIMULACION_COMISION_SKILLY', f'SKILLY comision trabajo: {plan["skilly_comision_trabajo"]} {pago.moneda}; sin transferencia.'),
+                ('SIMULACION_CARGO_CANCELACION', f'SKILLY cargo cancelacion: {plan["skilly_cargo_cancelacion"]} {pago.moneda}; sin transferencia.'),
             ]
             for accion, detalle in eventos:
                 registrar_evento_trazabilidad(
                     usuario=request.user, entidad_tipo='conciliacion_reversa_e3',
                     entidad_id=cierre_id, accion=accion, detalle_resumido=detalle)
-            ahora = timezone.now()
+            ahora = ahora_funcional()
             # Los estados simulados se guardan juntos en la transacción: no equivalen a pagos reales.
             existente.estado = 'DISTRIBUCION_SIMULADA'
             existente.remanente_pendiente = Decimal('0.00')
@@ -254,7 +254,7 @@ class CierreSimuladoCancelacionE3View(APIView):
                 usuario=request.user, entidad_tipo='conciliacion_reversa_e3',
                 entidad_id=cierre_id, accion='CERRAR_DISTRIBUCION_SIMULADA',
                 detalle_resumido=(f'Expediente {exp.pk}; devolucion {plan["organizacion"]}, '
-                    f'profesional {plan["profesional_neto"]}, SKILLY {plan["skilly_total"]} CLP. '
+                    f'profesional {plan["profesional_neto"]}, SKILLY {plan["skilly_total"]} {pago.moneda}. '
                     'Sin dinero real.')[:255])
             plan['estado'] = 'DISTRIBUIDO_SIMULADO'
         return Response({'mensaje': 'Distribucion SIMULADA finalizada y registrada para las tres partes. NO se movio dinero real.',

@@ -63,3 +63,20 @@ def revision_completa(solicitud):
         and v.id_documento.id_profesional_id == solicitud.id_profesional_id
         for v in vigentes
     )
+
+
+def permite_correcciones(profesional, solicitud):
+    """Solo la devolución administrativa abre una ronda de correcciones."""
+    return (solicitud is not None and solicitud.estado == "RECHAZADA"
+            and profesional.estado_validacion != "APROBADO")
+
+
+def puede_reenviar_correcciones(profesional, solicitud):
+    """Exige una sustitución pendiente y que se hayan atendido todos los rechazos."""
+    if not permite_correcciones(profesional, solicitud):
+        return False
+    revisiones = ValidacionDocumento.objects.filter(
+        id_validacion=solicitud, id_documento__id_profesional=profesional,
+    )
+    estados = set(revisiones.values_list("estado_revision", flat=True))
+    return {"REEMPLAZADA", "PENDIENTE"} <= estados and "RECHAZADA" not in estados

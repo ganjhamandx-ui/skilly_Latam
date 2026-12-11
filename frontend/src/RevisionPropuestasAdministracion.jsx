@@ -1,3 +1,6 @@
+import ListaProgresiva from './ListaProgresiva.jsx'
+import CampoPrecio from './CampoPrecio.jsx'
+import { camposPrecio, importeCanonico, mostrarPrecio } from './precios.mjs'
 import VentanaSkilly from './VentanaSkilly.jsx'
 import { mensajeApi as obtenerError, mensajeExcepcion } from './mensajesApi.mjs'
 import { useCallback, useEffect, useState } from 'react'
@@ -61,7 +64,7 @@ function formularioDesdeServicio(servicio) {
     id_categoria: String(servicio.categoria?.id_categoria ?? ''),
     modalidad: servicio.modalidad ?? '',
     alcance: servicio.alcance ?? '',
-    referencia_precio: servicio.referencia_precio ?? '',
+    ...camposPrecio(servicio.referencia_precio),
     ids_competencias: (servicio.competencias ?? [])
       .map((competencia) => Number(competencia.id_competencia))
       .filter((id) => Number.isInteger(id) && id > 0),
@@ -230,7 +233,7 @@ export default function RevisionPropuestasAdministracion() {
 
   /**
    * Envía correcciones o una versión propuesta después de validar datos y confirmar la decisión.
-   * La aprobación exige precio entero CLP y justificación si cambia el precio o hay reconsideración.
+   * La aprobación exige un precio válido y justificación si cambia el precio o hay reconsideración.
    * @param {import('react').FormEvent} evento Envío del formulario que se cancela.
    * @returns {Promise<void>} Cierra el detalle y recarga la bandeja al guardar; presenta errores localmente.
    */
@@ -265,16 +268,12 @@ export default function RevisionPropuestasAdministracion() {
         observacion,
       }
     } else {
-      const precio = formulario.referencia_precio
-        .trim()
-        .toUpperCase()
-
-      if (!/^[1-9]\d{0,9}\s*CLP$/.test(precio)) {
-        setError(
-          'El precio final debe tener el formato 140000 CLP, sin puntos ni símbolos.'
-        )
+      const importe = importeCanonico(formulario.importe, formulario.moneda)
+      if (!importe) {
+        setError('Revisa el importe y la moneda del precio final.')
         return
       }
+      const precio = importe + ' ' + formulario.moneda
 
       if (
         !formulario.nombre.trim() ||
@@ -289,7 +288,7 @@ export default function RevisionPropuestasAdministracion() {
       }
 
       if ((seleccionado.reconsideracion_comercial ||
-          precio.replace(/\s*CLP$/, ' CLP') !== (seleccionado.referencia_precio || '').trim().toUpperCase().replace(/\s*CLP$/, ' CLP')) &&
+          precio !== seleccionado.referencia_precio) &&
           observacion.length < 15) {
         setError('Justifica la modificación comercial en la observación administrativa (mínimo 15 caracteres).')
         return
@@ -315,10 +314,8 @@ export default function RevisionPropuestasAdministracion() {
           modalidad: formulario.modalidad.trim(),
           alcance: formulario.alcance.trim(),
 
-          referencia_precio: precio.replace(
-            /\s*CLP$/,
-            ' CLP'
-          ),
+          importe,
+          moneda: formulario.moneda,
         },
       }
     }
@@ -543,8 +540,8 @@ export default function RevisionPropuestasAdministracion() {
             </p>
           )}
 
-          <div className="rp-lista">
-            {lista.map((item) => {
+          <ListaProgresiva items={lista} nombre="propuestas" className="ux-lista">
+            {(item) => {
               // Identifica el servicio de cada propuesta o revisión antes de representar la fila.
               const servicio = vista === 'pendientes'
                 ? item
@@ -602,8 +599,8 @@ export default function RevisionPropuestasAdministracion() {
                   )}
                 </article>
               )
-            })}
-          </div>
+            }}
+          </ListaProgresiva>
         </section>
       </main>
 
@@ -654,8 +651,7 @@ export default function RevisionPropuestasAdministracion() {
             <div>
               <strong>Precio referencial</strong>
               <span>
-                {seleccionado.referencia_precio ||
-                  'Sin precio propuesto'}
+                {mostrarPrecio(seleccionado.referencia_precio)}
               </span>
             </div>
           </div>
@@ -802,26 +798,7 @@ export default function RevisionPropuestasAdministracion() {
                     />
                   </label>
 
-                  <label>
-                    Precio final en CLP *
-                    <input
-                      value={formulario.referencia_precio}
-                      required
-                      maxLength={120}
-                      placeholder="140000 CLP"
-                      onChange={(evento) =>
-                        cambiar(
-                          'referencia_precio',
-                          evento.target.value
-                        )
-                      }
-                    />
-
-                    <small>
-                      Formato obligatorio: 140000 CLP.
-                      No utilices puntos ni el símbolo $.
-                    </small>
-                  </label>
+                  <CampoPrecio id="rp-precio" titulo="Precio final" formulario={formulario} cambiar={cambiar} required />
 
                   <fieldset className="rp-competencias">
                     <legend>

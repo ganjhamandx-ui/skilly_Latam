@@ -1,3 +1,4 @@
+import ListaProgresiva from './ListaProgresiva.jsx'
 import MarcaSkilly from './MarcaSkilly.jsx'
 import { mensajeExcepcion, mensajeApi } from './mensajesApi.mjs'
 
@@ -572,8 +573,8 @@ export default function RetroalimentacionAdministracion() {
               </p>
             )}
 
-          <div className="adm-lista">
-            {filtrados.map((registro) => {
+          <ListaProgresiva items={filtrados} nombre="comentarios" className="ux-lista">
+            {(registro) => {
               // Omite registros que no incluyen una evaluación para presentar.
               const feedback = registro.retroalimentacion
 
@@ -619,8 +620,8 @@ export default function RetroalimentacionAdministracion() {
                   </span>
                 </button>
               )
-            })}
-          </div>
+            }}
+          </ListaProgresiva>
         </section>
       </main>
 

@@ -299,6 +299,15 @@
   margin-top: 18px;
 }
 
+/* El ancho intrínseco del selector y los grupos de hitos excede el acordeón en móvil. */
+#sg-ayuda .sg-formulario-observacion {
+  grid-template-columns: minmax(0, 1fr);
+  overflow-wrap: anywhere;
+}
+
+#sg-ayuda .sg-formulario-observacion fieldset { min-width: 0; }
+#sg-evidencia-cancelacion { max-width: 100%; }
+
 .sg-formulario-observacion label {
   font-weight: 700;
   color: var(--sk-primario-hover);
@@ -376,5 +385,66 @@
 .sg-buscar button:hover:not(:disabled) { background: var(--sk-primario-hover); }
 
 .sg-resultado { border-inline-start: 4px solid var(--sk-primario); }
+.sg-resultado .sg-estado[data-estado="ACEPTADA_PROFESIONAL"] {
+  background: var(--sk-exito-fondo);
+  color: var(--sk-exito);
+}
+.sg-resultado .sg-estado[data-estado="RECHAZO_COMUNICADO"] {
+  background: var(--sk-advertencia-fondo);
+  color: var(--sk-advertencia);
+}
+.sg-grilla.sg-ficha-solicitud, .sg-grilla.sg-fechas {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: .9rem;
+  margin-block: 1.25rem;
+}
+.sg-grilla.sg-fechas > div {
+  padding: .9rem 1rem;
+  background: var(--sk-fondo);
+  border: 1px solid var(--sk-borde);
+  border-radius: var(--sk-radio-control);
+}
+.sg-ficha-solicitud > div { padding-block: .6rem; }
+.sg-ficha-solicitud .sg-objetivo { grid-column: 1 / -1; }
+.sg-ficha-solicitud .sg-estado-reserva { grid-column: span 2; }
+.sg-panel-prestacion .ux-meta > h2 { margin: 0; }
+@media (max-width: 750px) {
+  .sg-grilla.sg-ficha-solicitud, .sg-grilla.sg-fechas { grid-template-columns: minmax(0, 1fr); gap: .5rem; }
+  .sg-ficha-solicitud .sg-estado-reserva { grid-column: auto; }
+}
 
 @media (max-width: 620px) { .sg-buscar { width: 100%; } .sg-intro h1 { font-size: clamp(1.75rem, 8vw, 2.1rem); } }
+
+.sg-contenido { max-width: var(--sk-ancho-contenido); }
+.sg-portada {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+  gap: var(--sk-espacio-4);
+  align-items: stretch;
+  margin-bottom: var(--sk-espacio-5);
+}
+.sg-portada .sg-intro { min-height: 0; }
+.sg-portada .sg-buscar { width: 100%; margin: 0; align-content: center; border-radius: var(--sk-radio-destacado); }
+.sg-fila input { min-width: 0; }
+.sg-navegacion-resumen { grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr)); }
+.sg-actividad, .sg-grupo-ayuda { display: grid; grid-template-columns: minmax(0, .85fr) minmax(0, 1.15fr); gap: var(--sk-espacio-4); align-items: start; }
+.sg-actividad > div { padding-top: 1rem; border-top: 1px solid var(--sk-borde); }
+.sg-cantidad { display: inline-block; padding: .2rem .55rem; font-size: .8rem; border-radius: var(--sk-radio-etiqueta); background: var(--sk-primario-suave); color: var(--sk-primario-hover); vertical-align: middle; }
+.sg-cronologia { list-style: none; padding: 0 0 0 1rem; margin: 0 0 0 .35rem; border-left: 2px solid var(--sk-lavanda-clara); }
+.sg-cronologia .sg-elemento { position: relative; padding: .8rem 1rem; background: var(--sk-fondo); }
+.sg-cronologia li::before { content: ''; position: absolute; left: -1.4rem; top: 1rem; width: .6rem; height: .6rem; border-radius: 50%; background: var(--sk-primario); }
+.sg-grupo-ayuda > details[open] { grid-column: 1 / -1; }
+@media (max-width: 760px) {
+  .sg-portada, .sg-actividad, .sg-grupo-ayuda { grid-template-columns: minmax(0, 1fr); }
+  .sg-grupo-ayuda { gap: 0; }
+}
+
+.sg-cronologia time { color: var(--sk-texto-auxiliar); font-size: .825rem; font-variant-numeric: tabular-nums; }
+.sg-entrega { padding: 0; background: var(--sk-superficie); }
+.sg-entrega > summary { cursor: pointer; align-items: center; justify-content: start; gap: .5rem; padding: .85rem 1rem; }
+.sg-entrega > summary::after { content: '⌄'; margin-left: auto; color: var(--sk-primario); }
+.sg-entrega[open] > summary::after { transform: rotate(180deg); }
+.sg-entrega[open] { padding: 0 1rem 1rem; }
+.sg-entrega[open] > summary { padding-inline: 0; border-bottom: 1px solid var(--sk-borde); }
+.sg-elemento-cabecera .sg-insignia { padding: .2rem .55rem; border-radius: var(--sk-radio-etiqueta); color: var(--sk-info); background: var(--sk-info-fondo); }
+.sg-elemento-cabecera .sg-insignia[data-estado="CON_OBSERVACIONES"] { color: var(--sk-advertencia); background: var(--sk-advertencia-fondo); }

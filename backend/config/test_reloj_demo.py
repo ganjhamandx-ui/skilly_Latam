@@ -21,14 +21,14 @@ class ModoDemostracionTests(SimpleTestCase):
                 self.assertEqual(restricciones_temporales_activas(), not activo)
 
     @override_settings(SKILLY_DEMO_MODE=True, DEBUG=True, ALLOWED_HOSTS=["127.0.0.2"])
-    def test_demo_local_de_solo_lectura_sin_archivo_y_sin_webpay(self):
+    def test_demo_local_de_solo_lectura_sin_archivo_con_webpay_de_integracion(self):
         ruta = "/api/demo/estado/"
         host = {"HTTP_HOST": "127.0.0.2"}
         self.assertEqual(self.client.get(ruta, **host).json(), {"activo": True})
         self.assertEqual(self.client.get(ruta, REMOTE_ADDR="192.0.2.1", **host).status_code, 403)
         self.assertEqual(self.client.get(ruta, HTTP_ORIGIN="https://example.test", **host).status_code, 403)
         self.assertEqual(self.client.post(ruta, **host).status_code, 405)
-        self.assertFalse(ambiente_disponible())
+        self.assertTrue(ambiente_disponible())
         with self.assertRaises(CommandError):
             call_command("reloj_demo", "avanzar", minutos=1)
 

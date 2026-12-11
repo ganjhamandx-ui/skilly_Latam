@@ -1,3 +1,5 @@
+import { nombreEstado } from './estadosSolicitud.mjs'
+import { mostrarPrecio as formatearPrecio } from './precios.mjs'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import useDialogoAccesible from './useDialogoAccesible.js'
 import { erroresDeCampos, mensajeApi, mensajeExcepcion } from './mensajesApi.mjs'
@@ -31,6 +33,8 @@ function obtenerMensajeError(respuesta) {
  */
 async function consultarServicios(busqueda, signal) {
   const parametros = new URLSearchParams()
+  const relacionado = new URLSearchParams(window.location.search).get("relacionado")
+  if (relacionado) parametros.set("relacionado", relacionado)
 
   if (busqueda.trim()) {
     parametros.set('q', busqueda.trim())
@@ -75,43 +79,6 @@ function obtenerModalidad(valor) {
 
   return modalidades[valor.toUpperCase()] || valor
 }
-
-/**
- * Formatea importes enteros seguros en CLP y conserva las condiciones textuales.
- * Admite el símbolo monetario y puntos de miles sin interpretar valores decimales.
- * @param {number|string|null} precio Precio o descripción comercial.
- * @returns {string} Precio formateado, texto recibido o invitación a consultar condiciones.
- */
-function formatearPrecio(precio) {
-  if (precio === null || precio === undefined || precio === '') {
-    return 'Consultar condiciones'
-  }
-
-  const texto = String(precio).trim()
-
-  const limpio = texto
-    .replace(/^\$\s*/, '')
-    .replace(/\s*CLP$/i, '')
-    .trim()
-
-  const numeroEntero = /^\d+$/.test(limpio)
-  const numeroConPuntos = /^\d{1,3}(?:\.\d{3})+$/.test(limpio)
-
-  if (numeroEntero || numeroConPuntos) {
-    const numero = Number(limpio.replace(/\./g, ''))
-
-    if (Number.isSafeInteger(numero) && numero >= 0) {
-      const formateado = new Intl.NumberFormat('es-CL', {
-        maximumFractionDigits: 0,
-      }).format(numero)
-
-      return `$${formateado} CLP`
-    }
-  }
-
-  return texto
-}
-
 
 /**
  * Presenta el día civil del bloque sin convertir zonas horarias.
@@ -858,6 +825,7 @@ function App() {
                       </div>
 
                       <h3>{servicio.nombre}</h3>
+                      <p>{formatearPrecio(servicio.referencia_precio)}</p>
 
                       <div className="servicio-disponibilidad">
                         {servicio.tiene_disponibilidad ? (
@@ -980,7 +948,7 @@ function App() {
               <div>
                 <span className="sk-etiqueta">{mostrarFormulario ? "Contratación" : servicioActivo?.categoria?.nombre || "Marketplace"}</span>
                 <h2 id="titulo-detalle">
-                  {mostrarFormulario ? "Solicitar servicio a Skilly" : servicioActivo?.nombre ||
+                  {mostrarFormulario ? "Solicitar servicio al profesional" : servicioActivo?.nombre ||
                     (errorDetalle ? "No se pudo abrir el servicio" : "Cargando detalle")}
                 </h2>
                 {mostrarFormulario && <p>{servicioActivo?.nombre}</p>}
@@ -1132,10 +1100,8 @@ function App() {
                       </dl>
                       <p className="solicitud-nota-precio">Precio aprobado por Skilly. No es editable por la organización.</p>
                       <p className="aviso-solicitud">
-                        Al enviar, se registrará una solicitud real
-                        en Skilly y el bloque quedará reservado
-                        pendiente de pago. No se efectuará un cobro
-                        ni se confirmará la contratación.
+                        El profesional titular recibirá la solicitud y podrá aceptar o rechazar el horario.
+                        El bloque quedará reservado provisionalmente. La contratación requiere pasos posteriores.
                       </p>
                     </section>
                   </div>
@@ -1148,7 +1114,7 @@ function App() {
                 <footer className="solicitud-acciones">
                   <button className="sk-boton sk-boton--secundario" type="button" onClick={volverAlDetalle} disabled={enviandoSolicitud}>Cancelar</button>
                   <button className="sk-boton" type="submit" disabled={enviandoSolicitud}>
-                    {enviandoSolicitud ? 'Enviando solicitud…' : 'Enviar solicitud a Skilly'}
+                    {enviandoSolicitud ? 'Enviando solicitud…' : 'Enviar solicitud al profesional'}
                   </button>
                 </footer>
               </form>
@@ -1252,10 +1218,10 @@ function App() {
 
                   {solicitudCreada ? (
                     <div className="solicitud-exito" role="status" ref={confirmacionSolicitudRef} tabIndex={-1}>
-                      <h3>Solicitud recibida por Skilly</h3>
+                      <h3>Solicitud enviada al profesional</h3>
                       <p>
-                        Tu solicitud fue registrada. Guarda esta referencia
-                        para consultar su seguimiento.
+                        El profesional titular revisará tu solicitud. Guarda esta referencia
+                        para consultar su respuesta en el seguimiento privado.
                       </p>
                       <strong className="referencia-solicitud">
                         {solicitudCreada.referencia}
@@ -1272,7 +1238,7 @@ function App() {
                         Copiar referencia
                       </button>
                       <p>
-                        Estado: {solicitudCreada.estado}.
+                        Estado: {nombreEstado(solicitudCreada.estado)}.
                         Aún no se ha realizado el pago ni se ha confirmado
                         la contratación.
                       </p>

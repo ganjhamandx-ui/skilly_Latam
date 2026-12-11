@@ -11,7 +11,7 @@ import zipfile
 from pathlib import Path
 from django.conf import settings
 from django.db import models, transaction
-from django.utils import timezone
+from config.reloj_demo import ahora_funcional
 from django.core.files.storage import FileSystemStorage
 from django.http import FileResponse, Http404
 from django.utils.decorators import method_decorator
@@ -323,13 +323,13 @@ class RegistrarEntregaConArchivosE3View(APIView):
                 entrega=Entrega.objects.create(id_prestacion=prestacion,version=version,
                     descripcion=entrada.validated_data['descripcion'],
                     referencia_entrega=entrada.validated_data.get('referencia_entrega') or None,
-                    fecha_entrega=timezone.now(),estado='ENTREGADA')
+                    fecha_entrega=ahora_funcional(),estado='ENTREGADA')
                 store=almacenamiento()
                 for archivo,(nombre,ext,mime) in zip(archivos,comprobados):
                     ruta=store.save(uuid.uuid4().hex+ext,archivo)
                     guardados.append(ruta)
                     ArchivoEntregaE3.objects.create(id_entrega=entrega,nombre_original=nombre,ruta_privada=ruta,
-                        tipo_mime=mime,tamanio_bytes=archivo.size,fecha_subida=timezone.now())
+                        tipo_mime=mime,tamanio_bytes=archivo.size,fecha_subida=ahora_funcional())
                 registrar_evento_trazabilidad(usuario=request.user,entidad_tipo='entrega',entidad_id=entrega.id_entrega,
                     accion='REGISTRAR_ENTREGA',detalle_resumido=f'Entrega version {version} con {len(archivos)} respaldo(s) para prestacion {id_prestacion}.'[:255])
         except Exception:

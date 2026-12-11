@@ -1,5 +1,6 @@
 """Valida publicaciones, propuestas y datos visibles del marketplace."""
 
+from decimal import Decimal
 import json
 import re
 
@@ -19,59 +20,32 @@ FORMATO_REVISION_SERVICIO = (
 )
 
 
-def normalizar_precio_clp(
-    value,
-    permitir_vacio=True,
-):
-    """Normaliza un precio positivo de hasta diez dígitos seguido de CLP.
+def normalizar_precio(value, permitir_vacio=True):
+    """Valida el importe canónico y conserva la moneda explícita."""
+    texto = str(value or "").strip().upper()
+    if not texto and permitir_vacio:
+        return None
+    partes = re.fullmatch(r"(0|[1-9][0-9]{0,9})(\.[0-9]{1,2})?\s*(CLP|USD|EUR)", texto)
+    if not partes:
+        raise serializers.ValidationError("Indica un importe positivo y una moneda admitida.")
+    entero, fraccion, moneda = partes.groups()
+    monto = Decimal(entero + (fraccion or ""))
+    if monto <= 0 or (moneda == "CLP" and fraccion):
+        raise serializers.ValidationError("El importe debe ser positivo. CLP admite solo enteros.")
+    return f"{entero} CLP" if moneda == "CLP" else f"{monto:.2f} {moneda}"
 
-    Args:
-        value (str | None): Precio sin separadores de miles, decimales ni símbolos.
-        permitir_vacio (bool): Permite ausencia o texto vacío.
 
-    Returns:
-        str | None: Importe y CLP separados por un espacio, o ausencia admitida.
-
-    Raises:
-        serializers.ValidationError: Si falta el precio requerido o su formato es inválido.
-
-    Example:
-        >>> normalizar_precio_clp(" 140000clp ")
-        '140000 CLP'
-    """
-    if value is None:
-        if permitir_vacio:
-            return None
-
-        raise serializers.ValidationError(
-            "Debe indicar el precio final del servicio."
-        )
-
-    texto = str(value).strip().upper()
-
-    if not texto:
-        if permitir_vacio:
-            return None
-
-        raise serializers.ValidationError(
-            "Debe indicar el precio final del servicio."
-        )
-
-    coincidencia = re.fullmatch(
-        r"([1-9]\d{0,9})\s*CLP",
-        texto,
-    )
-
-    if coincidencia is None:
-        raise serializers.ValidationError(
-            "El precio debe tener un formato exacto "
-            "como '140000 CLP', sin puntos, comas, "
-            "símbolos ni expresiones aproximadas."
-        )
-
-    monto = coincidencia.group(1)
-
-    return f"{monto} CLP"
+class EntradaPrecioSerializer(serializers.Serializer):
+    def to_internal_value(self, data):
+        if isinstance(data, dict) and ("importe" in data or "moneda" in data):
+            importe = data.get("importe")
+            moneda = data.get("moneda")
+            if ("referencia_precio" in data or moneda not in ("CLP", "USD", "EUR")
+                    or not isinstance(importe, str)
+                    or not re.fullmatch(r"[0-9]+(?:\.[0-9]{1,2})?", importe)):
+                raise serializers.ValidationError({"importe": "Revisa el importe y selecciona una sola moneda."})
+            data = {**data, "referencia_precio": f"{importe} {moneda}"}
+        return super().to_internal_value(data)
 
 
 def construir_contenido_revision_servicio(
@@ -180,7 +154,7 @@ def extraer_version_propuesta_revision(
 
 
 class CrearPropuestaServicioSerializer(
-    serializers.Serializer
+    EntradaPrecioSerializer
 ):
     """Valida la propuesta inicial; permite omitir precio y competencias."""
     nombre = serializers.CharField(
@@ -240,14 +214,14 @@ class CrearPropuestaServicioSerializer(
         value,
     ):
         """Devuelve precio CLP normalizado o None; lanza ValidationError por formato inválido."""
-        return normalizar_precio_clp(
+        return normalizar_precio(
             value,
             permitir_vacio=True,
         )
 
 
 class ActualizarPropuestaServicioSerializer(
-    serializers.Serializer
+    EntradaPrecioSerializer
 ):
     """Valida campos opcionales de edición y exige al menos un cambio reconocido."""
     nombre = serializers.CharField(
@@ -309,7 +283,7 @@ class ActualizarPropuestaServicioSerializer(
         value,
     ):
         """Normaliza el precio opcional; devuelve None si está vacío y rechaza formatos inválidos."""
-        return normalizar_precio_clp(
+        return normalizar_precio(
             value,
             permitir_vacio=True,
         )
@@ -336,7 +310,7 @@ class ActualizarPropuestaServicioSerializer(
 
 
 class VersionPropuestaServicioSerializer(
-    serializers.Serializer
+    EntradaPrecioSerializer
 ):
     """Valida la versión final con precio obligatorio.
 
@@ -399,7 +373,7 @@ class VersionPropuestaServicioSerializer(
         value,
     ):
         """Exige precio CLP válido; devuelve su forma canónica o lanza ValidationError."""
-        return normalizar_precio_clp(
+        return normalizar_precio(
             value,
             permitir_vacio=False,
         )
@@ -982,6 +956,7 @@ class ServicioMarketplaceSerializer(
                     instance.id_servicio
                 ),
                 "nombre": instance.nombre,
+                "referencia_precio": instance.referencia_precio,
                 "categoria": {
                     "id_categoria": (
                         categoria.id_categoria
@@ -1014,8 +989,8 @@ class ServicioMarketplaceSerializer(
             servicio (Servicio): Oferta cuyo profesional aporta los bloques.
 
         Returns:
-            bool: Si existe un bloque DISPONIBLE desde hoy cuyo término aún no pasó.
-            Puede incluir un bloque ya iniciado; el alta de solicitud revalida el inicio.
+            bool: Si existe un bloque DISPONIBLE y libre. En operación normal
+            se exige que su inicio todavía sea futuro en Santiago.
         """
         if hasattr(servicio, "disponibilidad_publica"):
             return servicio.disponibilidad_publica
@@ -1036,7 +1011,7 @@ class ServicioMarketplaceSerializer(
         if restricciones_temporales_activas():
             ahora = hora_local_funcional()
             bloques = bloques.filter(fecha__gte=ahora.date()).exclude(
-                fecha=ahora.date(), hora_fin__lte=ahora.time()
+                fecha=ahora.date(), hora_inicio__lte=ahora.time()
             )
         return bloques
 
@@ -1123,8 +1098,8 @@ class ServicioMarketplaceSerializer(
             servicio (Servicio): Servicio que aporta el profesional consultado.
 
         Returns:
-            list[dict]: Id, fecha y horas por orden cronológico. Excluye días pasados
-            y bloques de hoy terminados, pero no los que comenzaron y aún no terminan.
+            list[dict]: Id, fecha y horas por orden cronológico. En modo normal
+            excluye los bloques que ya comenzaron.
             La disponibilidad definitiva se comprueba al enviar la solicitud.
         """
         bloques = ServicioMarketplaceSerializer.bloques_visibles().filter(

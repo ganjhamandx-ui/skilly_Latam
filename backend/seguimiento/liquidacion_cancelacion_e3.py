@@ -3,7 +3,7 @@ Solo administración; independiente de comisión normal y de los pagos históric
 """
 from decimal import Decimal
 from django.db import models, transaction
-from django.utils import timezone
+from config.reloj_demo import ahora_funcional
 from django.utils.decorators import method_decorator
 from django.views.decorators.csrf import csrf_protect
 from rest_framework import serializers
@@ -72,7 +72,7 @@ def datos_liquidacion(l):
     """
 
     return {'id_liquidacion':l.pk,'id_expediente':l.id_expediente_id,
-      'id_pago':l.id_pago_id,'id_reversa':l.id_reversa_id,
+      'moneda':l.id_pago.moneda,'id_pago':l.id_pago_id,'id_reversa':l.id_reversa_id,
       'porcentaje_contratado':str(l.porcentaje_contratado),
       'monto_total':str(l.monto_total),'monto_trabajo':str(l.monto_trabajo),
       'cargo_autorizado':str(l.cargo_autorizado),'monto_devolucion':str(l.monto_devolucion),
@@ -136,7 +136,7 @@ class LiquidarCancelacionE3View(APIView):
             exp = ExpedienteCancelacion.objects.select_for_update().filter(pk=id_expediente).first()
             if not exp:
                 return Response({'mensaje':'Expediente no encontrado.'},status=404)
-            if exp.estado!='RESUELTO' or exp.decision=='RECHAZAR_SOLICITUD':
+            if exp.estado!='RESUELTO' or exp.decision not in ('JUSTIFICADA','INJUSTIFICADA','INCUMPLIMIENTO_CONTRAPARTE'):
                 return Response({'mensaje':'La evaluación administrativa no autoriza liquidar la cancelación.'},status=409)
             if LiquidacionCancelacionE3.objects.filter(id_expediente=exp).exists():
                 return Response({'mensaje':'Este expediente ya tiene una liquidación registrada.'},status=409)
@@ -154,8 +154,7 @@ class LiquidarCancelacionE3View(APIView):
                 resolucion = ResolucionReclamo.objects.filter(id_reclamo_id=exp.id_reclamo_id).first()
                 if not resolucion:
                     return Response({'mensaje':'Primero resuelve formalmente el reclamo en Gestión de reclamos.'},status=409)
-                if resolucion.efecto_economico != 'REVERSA':
-                    return Response({'mensaje':'La resolución del reclamo debe autorizar una REVERSA.'},status=409)
+
             else:
                 resolucion = None
             # Solo se admite el porcentaje aceptado antes del pago, nunca el vigente hoy.
@@ -165,7 +164,7 @@ class LiquidarCancelacionE3View(APIView):
             if exp.porcentaje_referencia is not None and Decimal(exp.porcentaje_referencia)!=porcentaje:
                 return Response({'mensaje':'Discrepancia con la versión congelada; revisar expediente.'},status=409)
             try:
-                calculo = calcular_liquidacion(total=pago.monto_total,
+                calculo = calcular_liquidacion(total=pago.monto_total, moneda=pago.moneda,
                     trabajo=exp.monto_trabajo or Decimal('0'), porcentaje=porcentaje,
                     decision=exp.decision,origen=exp.origen,
                     cargo_solicitado=entrada['cargo_autorizado'],
@@ -173,9 +172,9 @@ class LiquidarCancelacionE3View(APIView):
             except ValueError as exc:
                 return Response({'mensaje':str(exc)},status=409)
             devolucion = calculo['devolucion_autorizada']
-            if resolucion and (resolucion.monto_afectado is None or Decimal(resolucion.monto_afectado)!=devolucion):
+            if devolucion and resolucion and (resolucion.efecto_economico != 'REVERSA' or resolucion.monto_afectado is None or Decimal(resolucion.monto_afectado)!=devolucion):
                 return Response({'mensaje':'Monto de resolución de reclamo debe coincidir con devolución autorizada.'},status=409)
-            if not devolucion and resolucion:
+            if not devolucion and resolucion and resolucion.efecto_economico == 'REVERSA':
                 return Response({'mensaje':'No corresponde marcar REVERSA con devolución de cero pesos.'},status=409)
             # Crear la reversa en estado SOLICITADA no devuelve dinero: el cierre vendrá después.
             rev = None
@@ -184,9 +183,9 @@ class LiquidarCancelacionE3View(APIView):
                     id_pago=pago,id_usuario_skilly=request.user,
                     id_resolucion_reclamo=resolucion,
                     monto_reversa=devolucion,estado_reversa='SOLICITADA',
-                    motivo=(f'Expediente #{exp.pk} - devolución autorizada {devolucion} CLP. '
+                    motivo=(f'Expediente #{exp.pk} - devolución autorizada {devolucion} {pago.moneda}. '
                             'No constituye reembolso ejecutado. '+entrada['fundamento']),
-                    referencia_externa=None,fecha_solicitud=timezone.now(),fecha_resolucion=None)
+                    referencia_externa=None,fecha_solicitud=ahora_funcional(),fecha_resolucion=None)
             liq = LiquidacionCancelacionE3.objects.create(
                 id_expediente=exp,id_pago=pago,id_reversa=rev,
                 id_administrador=request.user,
@@ -196,10 +195,10 @@ class LiquidarCancelacionE3View(APIView):
                 cargo_autorizado=calculo['cargo_autorizado'],
                 monto_devolucion=devolucion,
                 estado='REVERSA_SOLICITADA' if rev else 'PENDIENTE_CONCILIACION',
-                fundamento=entrada['fundamento'],fecha_registro=timezone.now())
+                fundamento=entrada['fundamento'],fecha_registro=ahora_funcional())
             registrar_evento_trazabilidad(usuario=request.user,
                 entidad_tipo='liquidacion_cancelacion_e3',entidad_id=liq.pk,
                 accion='AUTORIZAR_LIQUIDACION',
-                detalle_resumido=f'Expediente {exp.pk}; cargo autorizado {liq.cargo_autorizado}, reversa solicitada {devolucion} CLP; dinero no movido.'[:255])
+                detalle_resumido=f'Expediente {exp.pk}; cargo autorizado {liq.cargo_autorizado}, reversa solicitada {devolucion} {pago.moneda}; dinero no movido.'[:255])
         return Response({'mensaje':'Liquidación registrada y reversa solicitada cuando corresponde. NO se ejecutó devolución ni cobro bancario.',
                          'liquidacion':datos_liquidacion(liq)},status=201)

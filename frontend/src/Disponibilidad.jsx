@@ -1,3 +1,4 @@
+import ListaProgresiva from './ListaProgresiva.jsx'
 import { mensajeApi as mensajeError, mensajeExcepcion } from './mensajesApi.mjs'
 
 import { useCallback, useEffect, useRef, useState } from 'react'
@@ -5,6 +6,7 @@ import useCargaAsincrona from './useCargaAsincrona.js'
 import { enfocarContenido } from './navegarContenido.mjs'
 import MarcaSkilly from './MarcaSkilly.jsx'
 import { useModoDemostracion } from './relojDemo.mjs'
+import { inicioFuturoChile } from './fechaProfesional.mjs'
 import './Disponibilidad.css'
 
 const API = '/api/solicitudes/mi-disponibilidad/'
@@ -254,15 +256,8 @@ function Disponibilidad() {
       return
     }
 
-    const hoy = new Date()
-    const fechaLocal = [
-      hoy.getFullYear(),
-      String(hoy.getMonth() + 1).padStart(2, '0'),
-      String(hoy.getDate()).padStart(2, '0'),
-    ].join('-')
-
-    if (!modoDemostracion && formulario.fecha < fechaLocal) {
-      setError('No puedes publicar bloques en fechas pasadas.')
+    if (!modoDemostracion && !inicioFuturoChile(formulario.fecha, formulario.hora_inicio)) {
+      setError('Elige una fecha y hora de inicio futuras en Santiago de Chile.')
       return
     }
 
@@ -440,8 +435,8 @@ function Disponibilidad() {
                   Publica el primero cuando estés listo.
                 </p>
               ) : (
-                <div className="dp-lista">
-                  {bloques.map((bloque) => {
+                <ListaProgresiva items={bloques} nombre="bloques" className="dp-lista ux-lista">
+                  {(bloque) => {
                     // Considera la reserva vigente antes de habilitar acciones del bloque.
                     const reservado = tieneReservaVigente(bloque)
                     const disponible = bloque.estado === 'DISPONIBLE' && !reservado
@@ -488,8 +483,8 @@ function Disponibilidad() {
                         )}
                       </article>
                     )
-                  })}
-                </div>
+                  }}
+                </ListaProgresiva>
               )}
             </section>
           </>

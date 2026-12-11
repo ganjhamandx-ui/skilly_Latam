@@ -31,21 +31,26 @@ const grupos = [
 ]
 
 /** Identifica la ruta activa y conserva visible su enlace en el menú compacto. */
-export default function AdminNavegacion({ activo }) {
+export default function AdminNavegacion({ activo, Icono, children }) {
   const activoRef = useRef(null)
   const menuRef = useRef(null)
   useEffect(() => {
     const enlace = activoRef.current
     const fila = menuRef.current
-    if (enlace && fila && fila.scrollWidth > fila.clientWidth) {
+    if (!enlace || !fila) return
+    const observador = new ResizeObserver(() => {
+      if (fila.scrollWidth <= fila.clientWidth) return
       const marco = fila.getBoundingClientRect()
       const item = enlace.getBoundingClientRect()
       fila.scrollLeft += item.left - marco.left - (marco.width - item.width) / 2
-    }
+    })
+    observador.observe(fila)
+    return () => observador.disconnect()
   }, [activo])
 
   return (
     <nav className="sk-admin-menu" aria-label="Módulos de administración">
+      {children}
       <div className="sk-admin-menu__grid" ref={menuRef}>
         {grupos.map(({ nombre, modulos }) => (
           <div key={nombre} className="sk-admin-menu__grupo" role="group" aria-label={nombre}>
@@ -58,7 +63,7 @@ export default function AdminNavegacion({ activo }) {
                 className="sk-admin-menu__enlace"
                 aria-current={activo === id ? 'page' : undefined}
               >
-                <span aria-hidden="true">{icono}</span>
+                {Icono ? <Icono nombre={id} /> : <span aria-hidden="true">{icono}</span>}
                 {titulo}
               </a>
             ))}

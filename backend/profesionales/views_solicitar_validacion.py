@@ -1,7 +1,7 @@
-"""Inicia la validación profesional cuando se cumplen sus precondiciones."""
+"""Presenta los antecedentes iniciales y reenvía correcciones profesionales."""
 
 from django.db import transaction
-from django.utils import timezone
+from config.reloj_demo import ahora_funcional
 
 from rest_framework import status
 from rest_framework.response import Response
@@ -17,10 +17,11 @@ from profesionales.models import (
     ValidacionDocumento,
 )
 from profesionales.serializers import EstadoValidacionSerializer
+from profesionales.revision_documental import puede_reenviar_correcciones
 
 
 class SolicitarMiValidacionView(APIView):
-    """Crea la primera solicitud de validación y vincula los documentos del perfil."""
+    """Vincula los antecedentes iniciales o reenvía la misma solicitud corregida."""
     authentication_classes = [SesionSkillyAuthentication]
     permission_classes = [EsProfesional]
     http_method_names = ["post", "options"]
@@ -29,14 +30,18 @@ class SolicitarMiValidacionView(APIView):
         """Envía a revisión los documentos existentes bajo bloqueo del profesional.
 
         Args:
-            request: Petición del profesional autenticado; no requiere campos
-                adicionales para crear la solicitud.
+            request: Petición autenticada. La carga inicial no requiere campos
+                adicionales. El reenvío usa accion=REENVIAR_CORRECCIONES.
 
         Returns:
-            Response: 201 con solicitud PENDIENTE y cantidad de documentos, 400 si
+            Response: 201 para la presentación, 200 para el reenvío, 400 si
             no hay documentos, 404 si falta el perfil o 409 con la solicitud más
             reciente si ya existe cualquiera, independientemente de su estado.
         """
+        accion = request.data.get("accion", "SOLICITAR")
+        if accion not in ("SOLICITAR", "REENVIAR_CORRECCIONES"):
+            return Response({"mensaje": "Acción de validación inválida."}, status=400)
+
         with transaction.atomic():
             profesional = (
                 Profesional.objects
@@ -52,11 +57,25 @@ class SolicitarMiValidacionView(APIView):
                 )
 
             existente = (
-                SolicitudValidacion.objects
+                SolicitudValidacion.objects.select_for_update()
                 .filter(id_profesional=profesional)
                 .order_by("-fecha_solicitud", "-id_validacion")
                 .first()
             )
+
+            if accion == "REENVIAR_CORRECCIONES":
+                if not puede_reenviar_correcciones(profesional, existente):
+                    return Response(
+                        {"mensaje": "Corrige todos los documentos rechazados antes de reenviar."},
+                        status=status.HTTP_409_CONFLICT,
+                    )
+                existente.estado = "EN_REVISION"
+                existente.fecha_revision = None
+                existente.save(update_fields=["estado", "fecha_revision"])
+                return Response({
+                    "mensaje": "Correcciones reenviadas a revisión.",
+                    "solicitud": EstadoValidacionSerializer(existente).data,
+                })
 
             if existente is not None:
                 return Response(
@@ -93,7 +112,7 @@ class SolicitarMiValidacionView(APIView):
                 id_profesional=profesional,
                 id_revisor_skilly=None,
                 estado="PENDIENTE",
-                fecha_solicitud=timezone.now(),
+                fecha_solicitud=ahora_funcional(),
                 fecha_asignacion=None,
                 fecha_revision=None,
                 observacion_resultado=None,

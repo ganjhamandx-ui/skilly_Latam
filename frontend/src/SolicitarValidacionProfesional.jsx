@@ -9,6 +9,7 @@ import './SolicitarValidacionProfesional.css'
 export default function SolicitarValidacionProfesional() {
   const [documentos, setDocumentos] = useState([])
   const [solicitud, setSolicitud] = useState(null)
+  const [puedeReenviar, setPuedeReenviar] = useState(false)
   const [consultado, setConsultado] = useState(false)
   const [consultando, setConsultando] = useState(false)
   const [enviando, setEnviando] = useState(false)
@@ -63,6 +64,7 @@ export default function SolicitarValidacionProfesional() {
       }
 
       setDocumentos(datosDocumentos.documentos)
+      setPuedeReenviar(datosDocumentos.politica_carga?.puede_reenviar === true)
 
       setSolicitud(
         respuestaValidacion.ok ? datosValidacion : null,
@@ -93,7 +95,8 @@ export default function SolicitarValidacionProfesional() {
    * @returns {Promise<void>} Conserva la solicitud devuelta, incluso ante un 409 que informa una existente.
    */
   async function enviarSolicitud() {
-    if (enviando || consultando || solicitud) return
+    const reenviar = solicitud?.estado === "RECHAZADA" && puedeReenviar
+    if (enviando || consultando || (solicitud && !reenviar)) return
 
     if (!consultado) {
       setError('Primero consulta tus antecedentes.')
@@ -106,7 +109,7 @@ export default function SolicitarValidacionProfesional() {
     }
 
     if (!window.confirm(
-      `Enviar ${documentos.length} documento(s) a revision de Skilly?`,
+      reenviar ? "¿Reenviar las correcciones a revisión de Skilly?" : `Enviar ${documentos.length} documento(s) a revision de Skilly?`,
     )) return
 
     setEnviando(true)
@@ -136,7 +139,7 @@ export default function SolicitarValidacionProfesional() {
             'Content-Type': 'application/json',
             'X-CSRFToken': csrf.csrfToken,
           },
-          body: JSON.stringify({}),
+          body: JSON.stringify(reenviar ? { accion: "REENVIAR_CORRECCIONES" } : {}),
         },
       )
 
@@ -151,6 +154,7 @@ export default function SolicitarValidacionProfesional() {
       }
 
       setSolicitud(datos.solicitud)
+      setPuedeReenviar(false)
       setExito(
         typeof datos.mensaje === 'string'
           ? datos.mensaje
@@ -231,6 +235,12 @@ export default function SolicitarValidacionProfesional() {
                 : 'Tu solicitud está registrada. La revisión depende de Skilly y no es automática.'}
           </p>
         </div>
+      )}
+
+      {solicitud?.estado === 'RECHAZADA' && puedeReenviar && (
+        <button type="button" className="pp-boton" disabled={enviando || consultando} onClick={enviarSolicitud}>
+          {enviando ? 'Reenviando...' : 'Reenviar correcciones a revisión'}
+        </button>
       )}
 
       {consultado && !solicitud && (

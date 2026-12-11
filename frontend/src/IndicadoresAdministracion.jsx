@@ -1,8 +1,12 @@
+import ValidacionProfesionalGrafico from './ValidacionProfesionalGrafico.jsx'
+import GraficoEstadoFinanciero from './GraficoEstadoFinanciero.jsx'
+import './AnilloDistribucion.css'
+import { formatoMonetario } from './precios.mjs'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import AdminNavegacion from './AdminNavegacion.jsx'
 import MarcaSkilly from './MarcaSkilly.jsx'
 import VentanaAdministracion from './VentanaAdministracion.jsx'
-import { etiquetaEstado, numeroIndicador, prepararIndicadores, segmentosIndicador } from './indicadoresDatos.mjs'
+import { etiquetaEstado, numeroIndicador, prepararIndicadores } from './indicadoresDatos.mjs'
 import { mensajeApi, mensajeExcepcion } from './mensajesApi.mjs'
 import useCargaAsincrona from './useCargaAsincrona.js'
 import './Administracion.css'
@@ -17,6 +21,50 @@ const tarjetas = [
   { clave: 'prestaciones', titulo: 'Prestaciones', detalle: 'Estados del servicio' },
   { clave: 'pagos', titulo: 'Pagos', detalle: 'Estados y montos' },
 ]
+
+const trazos = {
+  profesionales: 'M13 8a4 4 0 1 1-8 0 4 4 0 1 1 8 0ZM2 21v-1a7 6 0 0 1 14 0v1ZM15 3a4 4 0 0 1 1 8m1 3q5 1 5 6h-2',
+  solicitudes: 'M8 5H5v16h14V5h-3M9 3h6v4H9zM8 11h.5m3.5 0h4m-8 5h.5m3.5 0h4',
+  prestaciones: 'M2 7l10-5 10 5-10 5zM2 12l10 5 10-5M2 17l10 5 10-5',
+  pagos: 'M5 4h14q3 0 3 3v10q0 3-3 3H5q-3 0-3-3V7q0-3 3-3ZM2 9h20M6 15h5',
+  actualizar: 'M21 4v6h-6M3 20v-6h6M4 9a8.5 8.5 0 0 1 14-3l3 4M3 14l3 4a8.5 8.5 0 0 0 14-3',
+  validaciones: 'M4 12l5 5L20 5',
+  propuestas: 'M12 3l9 9-9 9-9-9z',
+  reclamos: 'M5 22V4c5-5 9 4 15 0v10c-6 4-10-5-15 0',
+  expedientes: 'M3 20V5h7l2 3h9v12zM3 10h18',
+  comision: 'M5 19 19 5M9 7a2.5 2.5 0 1 1-5 0 2.5 2.5 0 1 1 5 0m11 10a2.5 2.5 0 1 1-5 0 2.5 2.5 0 1 1 5 0',
+  cancelaciones: 'M5 12h14',
+  cuentas: 'M3 4h18v16H3zM3 9h18m-5 4h5',
+  indicadores: 'M3 20V11h3v9zm7 0V7h3v13zm7 0V3h3v17z',
+  trazabilidad: 'M6 6h11a4 4 0 0 1 0 8H8a3 3 0 0 0 0 6h9M8 3 5 6l3 3m8 8 3 3-3 3',
+  retroalimentacion: 'M3 5h18v14H3zM3 6l9 7 9-7',
+  informacion: 'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0ZM12 11v5m0-9v.4',
+}
+
+function IconoIndicador({ nombre }) {
+  return <svg className="ind-icono" aria-hidden="true" viewBox="0 0 24 24" fill="none"
+    stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+    <path d={trazos[nombre]} />
+  </svg>
+}
+
+function OndasKpi({ clave }) {
+  const id = 'onda-' + clave
+  return <svg className="ind-ondas" viewBox="0 0 120 100" preserveAspectRatio="none" aria-hidden="true">
+    <defs>
+      <linearGradient id={id} x1=".3" y1="0" x2=".8" y2="1">
+        <stop stopColor="currentColor" />
+        <stop offset=".7" stopColor="currentColor" stopOpacity=".56" />
+        <stop offset="1" stopColor="currentColor" stopOpacity=".12" />
+      </linearGradient>
+    </defs>
+    <path d="M0 100C61 85 48 28 120 2V100Z" fill="currentColor" opacity=".10" />
+    <path d="M0 100C58 92 73 37 120 23V100Z" fill="currentColor" opacity=".19" />
+    <path d="M0 100C55 94 76 66 120 53V100Z" fill={`url(#${id})`} />
+    <path d="M0 100C55 94 76 66 120 53" fill="none" stroke="var(--sk-superficie)" strokeOpacity=".8" />
+  </svg>
+}
+
 const vistas = {
   validaciones: '/administracion/validaciones',
   propuestas: '/administracion/propuestas',
@@ -64,45 +112,33 @@ function DetalleRetenciones() {
   return <>
     <p className="adm-nota">Solo pagos con estado retenido. El neto del profesional se muestra por separado de los fondos liberados.</p>
     <dl className="ind-pie-financiero">
-      <div><dt>Total retenido</dt><dd>{moneda(datos.resumen_financiero.monto_retenido_clp)}</dd></div>
+      <div><dt>Total retenido en CLP</dt><dd>{moneda(datos.resumen_financiero.monto_retenido_clp)}</dd></div>
       <div><dt>Operaciones retenidas</dt><dd>{formatear(datos.detalle_retenciones.length)}</dd></div>
     </dl>
     {datos.detalle_retenciones.length ? <ul className="ind-lista">
       {datos.detalle_retenciones.map(pago => <li key={pago.id_pago}>
         <strong>Pago #{pago.id_pago} · Prestación #{pago.id_prestacion}</strong>
         <span>Solicitud #{pago.id_solicitud} · Profesional #{pago.id_profesional}: {pago.profesional}</span>
-        <span>Retenido: {moneda(pago.monto_total_clp)} · Comisión aplicada: {moneda(pago.monto_comision_clp)}</span>
-        <span>Neto del profesional: {moneda(pago.monto_neto_profesional_clp)}</span>
+        <span>Retenido: {formatoMonetario(pago.monto_total, pago.moneda)} · Comisión aplicada: {formatoMonetario(pago.monto_comision, pago.moneda)}</span>
+        <span>Neto del profesional: {formatoMonetario(pago.monto_neto, pago.moneda)}</span>
       </li>)}
     </ul> : <p className="adm-vacio">No hay pagos retenidos.</p>}
   </>
 }
 
-function Anillo({ filas, total }) {
-  const segmentos = segmentosIndicador(filas)
-  return <>
-    <div className="ind-anillo" style={segmentos.length ? { '--ind-segmentos': segmentos.join(', ') } : undefined} aria-hidden="true">
-      <div><strong>{formatear(total)}</strong><span>registrados</span></div>
-    </div>
-    {filas.length ? <dl className="ind-leyenda">
-      {filas.map(({ id, etiqueta, valor, tono }) => <div key={id}>
-        <dt><span className="ind-muestra" data-tono={tono} aria-hidden="true" />{etiqueta}</dt><dd>{formatear(valor)}</dd>
-      </div>)}
-    </dl> : <p className="ind-vacio">Aún no hay profesionales registrados.</p>}
-  </>
-}
-
-function Barras({ filas, formato = formatear, vacio }) {
+function ComparacionIndicadores({ filas, vacio }) {
   const maximo = Math.max(0, ...filas.map(({ valor }) => valor))
   return <>
     <dl className="ind-barras">
       {filas.map(({ id, etiqueta, valor, tono }) => <div key={id}>
         <dt>{vistas[id] ? <a href={vistas[id]}>{etiqueta} <span aria-hidden="true">↗</span></a> : etiqueta}</dt>
-        <dd>{formato(valor)}</dd>
-        <dd className="ind-pista" aria-hidden="true"><span data-tono={tono} style={{ width: (maximo ? valor / maximo * 100 : 0) + '%' }} /></dd>
+        <dd>{formatear(valor)}</dd>
+        <dd className="ind-pista" aria-hidden="true">
+          {valor > 0 && <span style={{ '--material': `var(--grafico-${tono})`, width: valor / maximo * 100 + '%' }} />}
+        </dd>
       </div>)}
     </dl>
-    {maximo === 0 && <p className="ind-vacio">{vacio}</p>}
+    {maximo === 0 && <p className="ind-vacio"><IconoIndicador nombre="informacion" />{vacio}</p>}
   </>
 }
 
@@ -166,13 +202,21 @@ export default function IndicadoresAdministracion() {
   return (
     <div className="adm-pagina ind-pagina">
       <header className="adm-header">
-        <MarcaSkilly href="/administracion" etiqueta="Skilly, ir a administración" />
+        <div className="ind-marca">
+          <MarcaSkilly href="/administracion" etiqueta="Skilly, ir a administración" />
+          <span>Latam</span>
+        </div>
         <nav aria-label="Enlaces principales">
           <a href="/administracion">Administración</a>
           <a href="/">Marketplace</a>
         </nav>
       </header>
-      <AdminNavegacion activo="indicadores" />
+      <AdminNavegacion activo="indicadores" Icono={IconoIndicador}>
+        <div className="ind-contexto">
+          <IconoIndicador nombre="prestaciones" />
+          <div><strong>Administración</strong><span>Panel de gestión</span></div>
+        </div>
+      </AdminNavegacion>
       <main className="adm-contenedor ind-contenido">
         <section className="ind-cabecera" aria-labelledby="ind-titulo">
           <div>
@@ -182,6 +226,7 @@ export default function IndicadoresAdministracion() {
           </div>
           <div className="ind-actualizacion">
             <button type="button" className="sk-boton" disabled={cargando} onClick={() => void recargar(true)}>
+              <IconoIndicador nombre="actualizar" />
               {cargando ? 'Actualizando…' : 'Actualizar datos'}
             </button>
             <p role="status">
@@ -197,9 +242,11 @@ export default function IndicadoresAdministracion() {
           <section className="ind-kpis" aria-label="Resumen general">
             {tarjetas.map(({ clave, titulo, detalle: descripcion }) => (
               <button className="ind-kpi sk-panel" key={clave} type="button" onClick={() => setDetalle(clave)}>
+                <IconoIndicador nombre={clave} />
                 <span>{titulo}</span>
                 <strong>{formatear(datos.indicadores[clave])}</strong>
                 <small>{descripcion} <span aria-hidden="true">↗</span></small>
+                <OndasKpi clave={clave} />
               </button>
             ))}
           </section>
@@ -208,24 +255,27 @@ export default function IndicadoresAdministracion() {
             <section className="ind-grafico sk-panel" aria-labelledby="ind-profesionales">
               <h2 id="ind-profesionales">Validación profesional</h2>
               <p>Perfiles registrados por estado de validación.</p>
-              <Anillo filas={datos.profesionales} total={datos.indicadores.profesionales} />
+              <ValidacionProfesionalGrafico filas={datos.profesionales} total={datos.indicadores.profesionales} />
             </section>
 
             <section className="ind-grafico sk-panel" aria-labelledby="ind-operaciones">
               <h2 id="ind-operaciones">Carga de revisión</h2>
               <p>Casos abiertos por bandeja administrativa.</p>
-              <Barras filas={datos.operaciones} vacio="No hay casos abiertos en estas bandejas." />
+              <ComparacionIndicadores filas={datos.operaciones} vacio="No hay casos abiertos en estas bandejas." />
             </section>
 
             <section className="ind-grafico sk-panel" aria-labelledby="ind-finanzas">
               <h2 id="ind-finanzas">Estado financiero</h2>
               <p>Importes por estado de pago, en pesos chilenos.</p>
-              <Barras filas={datos.pagos} formato={moneda} vacio="No se registran fondos retenidos o liberados." />
+              <GraficoEstadoFinanciero filas={datos.pagos} />
+              {datos.estados.pagos.filter(fila => fila.moneda !== 'CLP').map(fila =>
+                <p key={fila.estado + fila.moneda}>{etiquetaEstado(fila.estado)} · {formatoMonetario(fila.monto_total, fila.moneda)}</p>)}
               <dl className="ind-pie-financiero">
                 <div><dt>Comisión de pagos liberados</dt><dd>{moneda(datos.resumen_financiero.comision_pagos_liberados_clp)}</dd></div>
                 <div><dt>Neto de pagos liberados</dt><dd>{moneda(datos.resumen_financiero.neto_pagos_liberados_clp)}</dd></div>
               </dl>
               <button className="sk-boton sk-boton--secundario" type="button" onClick={() => setDetalle('retenciones')}>
+                <IconoIndicador nombre="indicadores" />
                 Ver desglose de fondos retenidos <span aria-hidden="true">↗</span>
               </button>
             </section>
@@ -238,11 +288,11 @@ export default function IndicadoresAdministracion() {
       <VentanaAdministracion abierta={!!detalle} titulo={esRetencion ? 'Detalle de fondos retenidos' : (tarjeta?.titulo || '') + ' por estado'}
         onCerrar={() => setDetalle(null)}>
         {esRetencion ? <DetalleRetenciones /> : filas?.length ? <ul className="ind-lista">
-          {filas.map(fila => <li key={fila.estado ?? 'sin-estado'}>
+          {filas.map(fila => <li key={JSON.stringify([fila.estado, fila.moneda])}>
             <div className="ind-fila-detalle">
               <strong>{etiquetaEstado(fila.estado)}</strong><span className="sk-estado sk-estado--info">{formatear(fila.cantidad)}</span>
             </div>
-            {detalle === 'pagos' && <span>Total: {moneda(fila.monto_total_clp)} · Comisión: {moneda(fila.comision_calculada_clp)} · Neto: {moneda(fila.neto_profesional_calculado_clp)}</span>}
+            {detalle === 'pagos' && <span>Total: {formatoMonetario(fila.monto_total, fila.moneda)} · Comisión: {formatoMonetario(fila.monto_comision, fila.moneda)} · Neto: {formatoMonetario(fila.monto_neto, fila.moneda)}</span>}
           </li>)}
         </ul> : <p className="adm-vacio">No hay registros en esta categoría.</p>}
       </VentanaAdministracion>

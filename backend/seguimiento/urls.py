@@ -4,6 +4,7 @@ from .expedientes_cancelacion_e3 import EstadoCancelacionOrganizacionView
 from .aceptacion_politica_e3 import PoliticaCancelacionEmpresaView
 from .expedientes_cancelacion_e3 import (CancelacionOrganizacionView, CancelacionProfesionalView, ExpedientesCancelacionAdminView, ExpedienteCancelacionAdminView, EvidenciaCancelacionAdminView)
 
+from .expedientes_cancelacion_e3 import ControversiaProfesional, RevisarResolucion
 from django.urls import path
 
 from .reportes_profesional import AvisoIncidenciaProfesionalView
@@ -24,6 +25,8 @@ from .views import (
 
 
 urlpatterns = [
+    path("profesional/prestaciones/<int:id_prestacion>/controversias/", ControversiaProfesional.as_view(), name="descargos_controversia"),
+    path("administracion/cancelaciones/<int:id_expediente>/revision/", RevisarResolucion.as_view(), name="revisar_resolucion"),
     path(
         (
             "empresa/"

@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react'
 
 const dialogos = []
 let overflowAnterior = ''
-const selectorFoco = 'a[href], button, input:not([type="hidden"]), select, textarea, [tabindex], [contenteditable="true"]'
+const selectorFoco = 'a[href], summary, button, input:not([type="hidden"]), select, textarea, [tabindex], [contenteditable="true"]'
 
 /**
  * Localiza controles visibles y habilitados para el recorrido de teclado.

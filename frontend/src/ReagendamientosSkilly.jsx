@@ -209,36 +209,65 @@ function EstadoConsulta({ estado, error }) {
  * @param {string} props.actor Organización, profesional o administración.
  * @returns {import('react').ReactElement} Resumen del expediente.
  */
-function Estado({ caso, actor }) {
-  const alternativasVigentes = (caso.alternativas || []).filter(
-    (item) => item.estado !== 'DESCARTADA',
-  )
-  return <div className="rea-estado">
-    <strong>Solicitud #{caso.id} · {ESTADOS[caso.estado] || caso.estado}</strong>
-    <p><b>Iniciada por:</b> {caso.iniciador === 'PROFESIONAL' ? 'Profesional' : 'Organización'}</p>
-    <p><b>Motivo:</b> {caso.motivo}</p>
-    <p><b>Reunión original:</b> {mostrarHorario(caso.bloque_original)}</p>
-    {caso.bloque_propuesto && <p><b>Nuevo horario:</b> {mostrarHorario(caso.bloque_propuesto)}</p>}
-    {caso.motivo_profesional && caso.iniciador !== 'PROFESIONAL' &&
-      <p><b>Respuesta profesional:</b> {caso.motivo_profesional}</p>}
-    {alternativasVigentes.length > 0 && <div>
-      <b>Alternativas vigentes:</b>
-      <ul>{alternativasVigentes.map((item) => <li key={item.id_disponibilidad}>
-        {mostrarHorario(item)} · {item.disponible ? 'Disponible' : 'Ya no disponible'}
-      </li>)}</ul>
-    </div>}
-    {actor === 'ADMINISTRACION' && caso.evidencia_disponible &&
-      <p><b>Evidencia privada:</b> <a href={caso.evidencia_url}>Descargar para revisión</a></p>}
-    {actor === 'PROFESIONAL' && caso.evidencia_disponible &&
-      <p><b>Evidencia entregada:</b> {caso.evidencia_nombre}</p>}
-    {caso.plazo_vencido && estaAbierto(caso.estado) &&
-      <p className="rea-advertencia">El horario original ya transcurrió. No se presenta como reunión futura; administración debe gestionar el expediente.</p>}
-    {caso.historial?.length > 0 && <details><summary>Historial del expediente</summary>
-      <ol>{caso.historial.map((evento, indice) => <li key={`${indice}-${evento.fecha}`}>
-        <b>{evento.actor}:</b> <time dateTime={evento.fecha}>{mostrarFechaEvento(evento.fecha)}</time> — {evento.detalle}
-      </li>)}</ol>
-    </details>}
-  </div>
+function TarjetaReagendamiento({ caso, actor, children }) {
+  const alternativasVigentes = (caso.alternativas || []).filter(item => item.estado !== 'DESCARTADA')
+  const disponibles = alternativasVigentes.filter(item => item.disponible).length
+  const iniciador = { PROFESIONAL: 'Profesional', ORGANIZACION: 'Organización' }[caso.iniciador] || caso.iniciador || 'Sin registrar'
+  const indicador = caso.estado === 'CONFIRMADO' ? 'Horario aplicado'
+    : ['VENCIDA', 'SIN_ACUERDO'].includes(caso.estado) ? 'Reserva sin cambios'
+    : `${disponibles} ${disponibles === 1 ? 'alternativa disponible' : 'alternativas disponibles'}`
+  return <details className="rea-expediente">
+    <summary>
+      <span className="rea-numero">Solicitud #{caso.id}</span>
+      <span className="rea-insignia-estado" data-estado={caso.estado}>{ESTADOS[caso.estado] || caso.estado}</span>
+      <span className="rea-origen">Iniciada por: {iniciador}</span>
+      {caso.fecha_creacion && <span className="rea-fecha">Creada el <time dateTime={caso.fecha_creacion}>{mostrarFechaEvento(caso.fecha_creacion)}</time></span>}
+      <span className="rea-indicador">{indicador}</span>
+    </summary>
+    <div className="rea-detalle-caso">
+      <p className="rea-dato"><b>Motivo:</b> {caso.motivo}</p>
+      <div className="rea-horarios-caso">
+        <p className="rea-dato"><b>Reunión original:</b> {mostrarHorario(caso.bloque_original)}</p>
+        {caso.bloque_propuesto && <p className="rea-dato"><b>Nuevo horario:</b> {mostrarHorario(caso.bloque_propuesto)}</p>}
+      </div>
+      {caso.motivo_profesional && caso.iniciador !== 'PROFESIONAL' &&
+        <p className="rea-dato"><b>Respuesta profesional:</b> {caso.motivo_profesional}</p>}
+      {estaAbierto(caso.estado) && alternativasVigentes.length > 0 && <div className="rea-horarios-vigentes">
+        <b>Alternativas vigentes:</b>
+        <ul>{alternativasVigentes.map((item) => <li key={item.id_disponibilidad}>
+          <span>{mostrarHorario(item)}</span><span className="rea-separador"> · </span>
+          <span className="rea-disponibilidad" data-disponible={item.disponible}>{item.disponible ? 'Disponible' : 'Ya no disponible'}</span>
+        </li>)}</ul>
+      </div>}
+      {actor === 'ADMINISTRACION' && caso.evidencia_disponible &&
+        <p><b>Evidencia privada:</b> <a href={caso.evidencia_url}>Descargar para revisión</a></p>}
+      {actor === 'PROFESIONAL' && caso.evidencia_disponible &&
+        <p><b>Evidencia entregada:</b> {caso.evidencia_nombre}</p>}
+      {caso.plazo_vencido && estaAbierto(caso.estado) &&
+        <p className="rea-advertencia">El horario original ya transcurrió. No se presenta como reunión futura; administración debe gestionar el expediente.</p>}
+      {caso.historial?.length > 0 && <details className="rea-historial"><summary tabIndex={actor === 'PROFESIONAL' ? 0 : undefined}>Historial del expediente</summary>
+        <ol>{caso.historial.map((evento, indice) => <li key={`${indice}-${evento.fecha}`}>
+          <b>{evento.actor}:</b> <time dateTime={evento.fecha}>{mostrarFechaEvento(evento.fecha)}</time> — {evento.detalle}
+        </li>)}</ol>
+      </details>}
+      {children}
+    </div>
+  </details>
+}
+
+function BandejaExpedientes({ items, children }) {
+  const [pagina, setPagina] = useState(0)
+  const porPagina = 6
+  const paginas = Math.ceil(items.length / porPagina)
+  const actual = Math.min(pagina, Math.max(0, paginas - 1))
+  return <>
+    <div className="rea-bandeja">{items.slice(actual * porPagina, (actual + 1) * porPagina).map(children)}</div>
+    {paginas > 1 && <nav className="rea-paginacion" aria-label="Páginas de reagendamientos">
+      <button type="button" disabled={!actual} onClick={() => setPagina(actual - 1)}>Anterior</button>
+      <span aria-live="polite">Página {actual + 1} de {paginas}</span>
+      <button type="button" disabled={actual + 1 >= paginas} onClick={() => setPagina(actual + 1)}>Siguiente</button>
+    </nav>}
+  </>
 }
 
 /**
@@ -335,27 +364,29 @@ function ReagendamientosOrganizacionContenido({ referencia, estadoPrestacion }) 
       <button type="button" disabled={cargando} onClick={() => void cargar()}>Actualizar estado</button></div>
     <p>La reserva solo cambia cuando administración aplica un horario autorizado.</p>
     <EstadoConsulta estado={bandeja.estado} error={bandeja.error} />
-    {actual && <Estado caso={actual} actor="ORGANIZACION" />}
+    {actual && <TarjetaReagendamiento key={actual.id} caso={actual} actor="ORGANIZACION">
 
-    {puedeSeleccionarOrganizacion(actual) &&
-      <div className="rea-controles">
-        <h4>Selecciona un horario</h4>
-        {[...alternativas.values()].map((bloque) => <label key={bloque.id_disponibilidad} className="rea-opcion-bloque">
-          <input type="radio" name={`alternativa-${actual.id}`} value={bloque.id_disponibilidad}
-            checked={String(seleccion) === String(bloque.id_disponibilidad)}
-            disabled={!bloque.disponible && bloque.disponible !== undefined}
-            onChange={(evento) => setSeleccion(evento.target.value)} />
-          <span>{mostrarHorario(bloque)}</span>
-        </label>)}
-        <button type="button" disabled={!disponible || !seleccion}
-          onClick={() => void enviar({ accion: 'SELECCIONAR', id: actual.id, id_disponibilidad: seleccion })}>
-          Seleccionar este horario
-        </button>
-        {actual.estado === 'PENDIENTE_ORGANIZACION' && <button type="button" disabled={!disponible}
-          onClick={() => void enviar({ accion: 'ESPERAR_SELECCION', id: actual.id })}>
-          Ninguno me conviene por ahora
-        </button>}
-      </div>}
+      {puedeSeleccionarOrganizacion(actual) &&
+        <div className="rea-controles">
+          <h4>Selecciona un horario</h4>
+          {[...alternativas.values()].map((bloque) => <label key={bloque.id_disponibilidad} className="rea-opcion-bloque">
+            <input type="radio" name={`alternativa-${actual.id}`} value={bloque.id_disponibilidad}
+              checked={String(seleccion) === String(bloque.id_disponibilidad)}
+              disabled={!bloque.disponible && bloque.disponible !== undefined}
+              onChange={(evento) => setSeleccion(evento.target.value)} />
+            <span>{mostrarHorario(bloque)}</span>
+          </label>)}
+          <button type="button" disabled={!disponible || !seleccion}
+            onClick={() => void enviar({ accion: 'SELECCIONAR', id: actual.id, id_disponibilidad: seleccion })}>
+            Seleccionar este horario
+          </button>
+          {actual.estado === 'PENDIENTE_ORGANIZACION' && <button type="button" disabled={!disponible}
+            onClick={() => void enviar({ accion: 'ESPERAR_SELECCION', id: actual.id })}>
+            Ninguno me conviene por ahora
+          </button>}
+        </div>}
+
+    </TarjetaReagendamiento>}
 
     {bandeja.estado === 'lista' && estadoPrestacion === 'CONTRATADA' && !abierta &&
       bandeja.datos?.permite_solicitar === true && !formularioVisible &&
@@ -445,44 +476,45 @@ export function ReagendamientosAdministracion() {
       <button type="button" disabled={cargando} onClick={() => void cargar()}>Actualizar bandeja</button></div>
     <EstadoConsulta estado={bandeja.estado} error={bandeja.error} />
     {bandeja.estado === 'lista' && items.length === 0 && <p>Sin solicitudes registradas.</p>}
-    {items.map((item) => <div key={item.id} className="rea-caso">
-      <Estado caso={item} actor="ADMINISTRACION" />
-      {estaAbierto(item.estado) && item.plazo_vencido && <button type="button"
-        onClick={() => void accionar(item, 'CERRAR_VENCIDA')}>Cerrar vencida sin modificar reserva</button>}
-      {item.estado === 'PENDIENTE_ADMIN' && !item.plazo_vencido && item.iniciador === 'ORGANIZACION' &&
-        <div className="rea-controles">
-          <label>Bloque disponible del profesional
-            <select value={selecciones[item.id] || ''}
-              onChange={(evento) => setSelecciones((valor) => ({ ...valor, [item.id]: evento.target.value }))}>
-              <option value="">Selecciona un bloque</option>
-              {item.bloques_disponibles?.map((bloque) => <option key={bloque.id_disponibilidad}
-                value={bloque.id_disponibilidad}>{mostrarHorario(bloque)}</option>)}
-            </select>
+    <BandejaExpedientes items={items}>{item => (
+      <TarjetaReagendamiento key={item.id} caso={item} actor="ADMINISTRACION">
+        {estaAbierto(item.estado) && item.plazo_vencido && <button type="button"
+          onClick={() => void accionar(item, 'CERRAR_VENCIDA')}>Cerrar vencida sin modificar reserva</button>}
+        {item.estado === 'PENDIENTE_ADMIN' && !item.plazo_vencido && item.iniciador === 'ORGANIZACION' &&
+          <div className="rea-controles">
+            <label>Bloque disponible del profesional
+              <select value={selecciones[item.id] || ''}
+                onChange={(evento) => setSelecciones((valor) => ({ ...valor, [item.id]: evento.target.value }))}>
+                <option value="">Selecciona un bloque</option>
+                {item.bloques_disponibles?.map((bloque) => <option key={bloque.id_disponibilidad}
+                  value={bloque.id_disponibilidad}>{mostrarHorario(bloque)}</option>)}
+              </select>
+            </label>
+            <button type="button" disabled={!selecciones[item.id]}
+              onClick={() => void accionar(item, 'PROPONER')}>Proponer al profesional</button>
+            <button type="button" onClick={() => void accionar(item, 'SOLICITAR_BLOQUE')}>Solicitar disponibilidad</button>
+          </div>}
+        {item.estado === 'PENDIENTE_ADMIN' && !item.plazo_vencido && item.iniciador === 'PROFESIONAL' &&
+          <div className="rea-controles">
+            <p>Revisa el motivo, la evidencia privada y los horarios antes de habilitarlos.</p>
+            <button type="button" onClick={() => void accionar(item, 'VALIDAR_ALTERNATIVAS')}>
+              Validar horarios y enviar a la organización
+            </button>
+            <button type="button" onClick={() => void accionar(item, 'SOLICITAR_BLOQUE')}>Solicitar nueva disponibilidad</button>
+          </div>}
+        {puedeConfirmarAdministracion(item) && <button type="button"
+          onClick={() => void accionar(item, 'CONFIRMAR')}>Aplicar reagendamiento en agenda segura</button>}
+        {estaAbierto(item.estado) && !item.plazo_vencido && <details className="rea-cierre">
+          <summary>Cerrar expediente sin acuerdo</summary>
+          <label>Motivo de cierre
+            <textarea minLength={10} maxLength={500} value={motivosCierre[item.id] || ''}
+              onChange={(evento) => setMotivosCierre((valor) => ({ ...valor, [item.id]: evento.target.value }))} />
           </label>
-          <button type="button" disabled={!selecciones[item.id]}
-            onClick={() => void accionar(item, 'PROPONER')}>Proponer al profesional</button>
-          <button type="button" onClick={() => void accionar(item, 'SOLICITAR_BLOQUE')}>Solicitar disponibilidad</button>
-        </div>}
-      {item.estado === 'PENDIENTE_ADMIN' && !item.plazo_vencido && item.iniciador === 'PROFESIONAL' &&
-        <div className="rea-controles">
-          <p>Revisa el motivo, la evidencia privada y los horarios antes de habilitarlos.</p>
-          <button type="button" onClick={() => void accionar(item, 'VALIDAR_ALTERNATIVAS')}>
-            Validar horarios y enviar a la organización
-          </button>
-          <button type="button" onClick={() => void accionar(item, 'SOLICITAR_BLOQUE')}>Solicitar nueva disponibilidad</button>
-        </div>}
-      {puedeConfirmarAdministracion(item) && <button type="button"
-        onClick={() => void accionar(item, 'CONFIRMAR')}>Aplicar reagendamiento en agenda segura</button>}
-      {estaAbierto(item.estado) && !item.plazo_vencido && <details className="rea-cierre">
-        <summary>Cerrar expediente sin acuerdo</summary>
-        <label>Motivo de cierre
-          <textarea minLength={10} maxLength={500} value={motivosCierre[item.id] || ''}
-            onChange={(evento) => setMotivosCierre((valor) => ({ ...valor, [item.id]: evento.target.value }))} />
-        </label>
-        <button type="button" disabled={(motivosCierre[item.id] || '').trim().length < 10}
-          onClick={() => void accionar(item, 'CERRAR_SIN_ACUERDO')}>Cerrar sin modificar reserva</button>
-      </details>}
-    </div>)}
+          <button type="button" disabled={(motivosCierre[item.id] || '').trim().length < 10}
+            onClick={() => void accionar(item, 'CERRAR_SIN_ACUERDO')}>Cerrar sin modificar reserva</button>
+        </details>}
+      </TarjetaReagendamiento>
+    )}</BandejaExpedientes>
     {aviso && <p role="status" className="rea-exito">{aviso}</p>}
     {error && <p role="alert" className="rea-error">{error}</p>}
   </section>
@@ -493,8 +525,7 @@ export function ReagendamientosAdministracion() {
  * Conserva borradores por expediente y pausa las consultas periódicas durante escrituras.
  * @returns {import('react').ReactElement} Bandeja profesional y formulario de solicitud.
  */
-export function ReagendamientosProfesional() {
-  const [cargando, setCargando] = useState(false)
+export function ReagendamientosProfesional({ cargando, setCargando }) {
   const [error, setError] = useState('')
   const [aviso, setAviso] = useState('')
   const [rechazos, setRechazos] = useState({})
@@ -567,11 +598,11 @@ export function ReagendamientosProfesional() {
   return <section className="rea-panel" id="notificaciones-reagendamiento"
     aria-label="Notificaciones de reagendamiento profesional"
     aria-busy={bandeja.estado === 'cargando' || cargando}>
-    <div className="rea-titulo"><h2>Notificaciones de reagendamiento</h2>
+    <div className="rea-titulo">
+      <p>Aquí puedes responder propuestas o iniciar formalmente un cambio por impedimento.</p>
       <button type="button" disabled={cargando} onClick={() => void cargar()}>Actualizar avisos</button></div>
-    <p>Aquí puedes responder propuestas o iniciar formalmente un cambio por impedimento.</p>
     <EstadoConsulta estado={bandeja.estado} error={bandeja.error} />
-    {!inicioVisible && prestaciones.length > 0 && <button type="button"
+    {!inicioVisible && prestaciones.length > 0 && <button type="button" disabled={cargando}
       onClick={() => {
         setPoliticaAceptada(false)
         setPoliticaVisible(true)
@@ -595,41 +626,42 @@ export function ReagendamientosProfesional() {
       </label>
       <EditorAlternativas disponibles={prestacionSeleccionada?.bloques_disponibles || []}
         valor={editorInicio} onChange={setEditorInicio} disabled={cargando} />
-      <button type="submit" disabled={!prestacionId || motivoInicio.trim().length < 20 || !evidencia || !tieneAlternativas(editorInicio)}>
+      <button type="submit" disabled={cargando || !prestacionId || motivoInicio.trim().length < 20 || !evidencia || !tieneAlternativas(editorInicio)}>
         Enviar solicitud formal
       </button>
-      <button type="button" onClick={() => {
+      <button type="button" disabled={cargando} onClick={() => {
         setInicioVisible(false)
         setPoliticaAceptada(false)
       }}>Cancelar</button>
     </form>}
 
-    {items.map((item) => <div key={item.id} className="rea-caso">
-      <Estado caso={item} actor="PROFESIONAL" />
-      {puedeResponderPropuesta(item) && <div className="rea-controles">
-        <button type="button" onClick={() => void enviarJson(item, 'ACEPTAR')}>Aceptar bloque propuesto</button>
-        {puedeContraproponer(item) && <label>Motivo del rechazo excepcional
-          <textarea minLength={10} maxLength={500} value={rechazos[item.id] || ''}
-            onChange={(evento) => setRechazos((valor) => ({ ...valor, [item.id]: evento.target.value }))} />
-        </label>}
-        {puedeContraproponer(item) && <EditorAlternativas disponibles={item.bloques_disponibles || []}
-          valor={editores[item.id] || alternativasVacias()}
-          onChange={(valor) => setEditores((actual) => ({ ...actual, [item.id]: valor }))} />}
-        {puedeContraproponer(item) && <button type="button" disabled={(rechazos[item.id] || '').trim().length < 10 || !tieneAlternativas(editores[item.id])}
-          onClick={() => void enviarJson(item, 'RECHAZAR_CON_ALTERNATIVAS', {
-            motivo: rechazos[item.id], ...payloadAlternativas(editores[item.id]),
-          })}>Rechazar y enviar única contrapropuesta</button>}
-      </div>}
-      {puedeEntregarDisponibilidad(item) && <div className="rea-controles">
-        <EditorAlternativas disponibles={item.bloques_disponibles || []}
-          valor={editores[item.id] || alternativasVacias()}
-          onChange={(valor) => setEditores((actual) => ({ ...actual, [item.id]: valor }))} />
-        <button type="button" disabled={!tieneAlternativas(editores[item.id])}
-          onClick={() => void enviarJson(item, 'OFRECER_ALTERNATIVAS', payloadAlternativas(editores[item.id]))}>
-          Enviar disponibilidad adicional
-        </button>
-      </div>}
-    </div>)}
+    <BandejaExpedientes items={items}>{item => (
+      <TarjetaReagendamiento key={item.id} caso={item} actor="PROFESIONAL">
+        {puedeResponderPropuesta(item) && <div className="rea-controles">
+          <button type="button" onClick={() => void enviarJson(item, 'ACEPTAR')}>Aceptar bloque propuesto</button>
+          {puedeContraproponer(item) && <label>Motivo del rechazo excepcional
+            <textarea minLength={10} maxLength={500} value={rechazos[item.id] || ''}
+              onChange={(evento) => setRechazos((valor) => ({ ...valor, [item.id]: evento.target.value }))} />
+          </label>}
+          {puedeContraproponer(item) && <EditorAlternativas disponibles={item.bloques_disponibles || []}
+            valor={editores[item.id] || alternativasVacias()}
+            onChange={(valor) => setEditores((actual) => ({ ...actual, [item.id]: valor }))} />}
+          {puedeContraproponer(item) && <button type="button" disabled={(rechazos[item.id] || '').trim().length < 10 || !tieneAlternativas(editores[item.id])}
+            onClick={() => void enviarJson(item, 'RECHAZAR_CON_ALTERNATIVAS', {
+              motivo: rechazos[item.id], ...payloadAlternativas(editores[item.id]),
+            })}>Rechazar y enviar única contrapropuesta</button>}
+        </div>}
+        {puedeEntregarDisponibilidad(item) && <div className="rea-controles">
+          <EditorAlternativas disponibles={item.bloques_disponibles || []}
+            valor={editores[item.id] || alternativasVacias()}
+            onChange={(valor) => setEditores((actual) => ({ ...actual, [item.id]: valor }))} />
+          <button type="button" disabled={!tieneAlternativas(editores[item.id])}
+            onClick={() => void enviarJson(item, 'OFRECER_ALTERNATIVAS', payloadAlternativas(editores[item.id]))}>
+            Enviar disponibilidad adicional
+          </button>
+        </div>}
+      </TarjetaReagendamiento>
+    )}</BandejaExpedientes>
     {politicaVisible && <ModalPolitica politica={bandeja.datos?.politica}
       aceptada={politicaAceptada} onAceptada={setPoliticaAceptada}
       onContinuar={() => {

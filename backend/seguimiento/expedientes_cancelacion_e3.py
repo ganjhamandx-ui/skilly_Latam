@@ -5,7 +5,7 @@ from decimal import Decimal, InvalidOperation
 
 from django.db import models, transaction
 from django.http import HttpResponse
-from django.utils import timezone
+from config.reloj_demo import ahora_funcional
 from django.utils.decorators import method_decorator
 from django.views.decorators.csrf import csrf_protect
 from rest_framework import serializers
@@ -22,7 +22,7 @@ from coordinacion.models import PrestacionServicio
 from pagos.models import Pago
 from profesionales.models import Profesional
 from solicitudes.referencias import leer_referencia_seguimiento
-from .models import AvanceServicio, ReclamoPrestacion
+from .models import AvanceServicio, Entrega, ObservacionEntrega, ReclamoPrestacion, ResolucionReclamo
 from .politica_liquidacion_cancelacion_e3 import proyectar_liquidacion
 from .aceptacion_politica_e3 import AceptacionPoliticaCancelacion, obtener_prestacion
 
@@ -37,6 +37,9 @@ class ExpedienteCancelacion(models.Model):
     origen = models.CharField(max_length=20)
     motivo = models.CharField(max_length=120)
     descripcion = models.TextField()
+    comunicacion_partes = models.TextField(null=True)
+    controversia = models.JSONField(null=True)
+    evidencia_descargo = models.BinaryField(null=True)
     evidencia_nombre = models.CharField(max_length=150, null=True)
     evidencia_mime = models.CharField(max_length=40, null=True)
     evidencia_sha256 = models.CharField(max_length=64, null=True)
@@ -70,7 +73,12 @@ class SolicitudSerializer(serializers.Serializer):
 class ResolucionSerializer(serializers.Serializer):
     """Valida la decisión y fundamento administrativo del expediente."""
 
-    decision = serializers.ChoiceField(choices=['JUSTIFICADA', 'INJUSTIFICADA', 'INCUMPLIMIENTO_CONTRAPARTE', 'RECHAZAR_SOLICITUD'])
+    decision = serializers.ChoiceField(choices=['JUSTIFICADA', 'INJUSTIFICADA', 'INCUMPLIMIENTO_CONTRAPARTE', 'RECHAZAR_SOLICITUD', 'CONTINUAR', 'SOLICITAR_CORRECCION'])
+    comunicacion_partes = serializers.CharField(min_length=10, max_length=2000, required=False)
+    valoracion_hitos = serializers.ListField(child=serializers.ChoiceField(
+        choices=["ACREDITADO", "PARCIAL", "NO_ACREDITADO"]), max_length=30, required=False)
+    evidencia_considerada = serializers.CharField(min_length=10, max_length=2000, required=False)
+    conformidad = serializers.ChoiceField(choices=["CONFORME", "PARCIAL", "INCUMPLIDO", "SUBJETIVA", "FUERA_DE_ALCANCE"], required=False)
     fundamento = serializers.CharField(min_length=20, max_length=2000)
     monto_trabajo_acreditado = serializers.DecimalField(max_digits=12, decimal_places=2, min_value=Decimal('0'), default=Decimal('0'))
 
@@ -133,6 +141,7 @@ def datos_expediente(exp):
     """
 
     return {
+        'moneda': Pago.objects.filter(id_prestacion_id=exp.id_prestacion_id).values_list('moneda', flat=True).first(),
         'id_expediente': exp.id_expediente, 'id_prestacion': exp.id_prestacion_id,
         'id_reclamo': exp.id_reclamo_id, 'id_avance': exp.id_avance_id,
         'origen': exp.origen, 'motivo': exp.motivo, 'descripcion': exp.descripcion,
@@ -174,11 +183,36 @@ def construir_expediente(*, prestacion, origen, data, archivo, usuario=None, id_
     entrada.is_valid(raise_exception=True)
     evidencia = evidencia_validada(archivo)
     with transaction.atomic():
+        pago = Pago.objects.select_for_update().filter(id_prestacion=prestacion).first()
         prestacion = PrestacionServicio.objects.select_for_update().get(pk=prestacion.pk)
+        if pago and (pago.estado_pago != "RETENIDO" or pago.estado_verificacion != "VERIFICADO"):
+            return Response({"mensaje": "El pago ya no está disponible para esta evaluación."}, status=409)
         if prestacion.estado != 'CONTRATADA':
             return Response({'mensaje': 'Las cancelaciones formales corresponden a prestaciones CONTRATADAS.'}, status=409)
         if ExpedienteCancelacion.objects.filter(id_prestacion=prestacion, estado__in=['PENDIENTE', 'EN_REVISION']).exists():
             return Response({'mensaje': 'Esta prestación ya tiene un expediente de cancelación pendiente.'}, status=409)
+        controversia = None
+        if data.get("tipo") == "INCUMPLIMIENTO" or data.get("motivo") == "Incumplimiento de entregables o condiciones":
+            if origen != "ORGANIZACION":
+                return Response({"mensaje": "La controversia corresponde a la organización contratante."}, status=400)
+            entrada_conflicto = Alegacion(data=data)
+            entrada_conflicto.is_valid(raise_exception=True)
+            obligaciones = entrada_conflicto.validated_data["obligaciones"]
+            numeros = sorted(set(entrada_conflicto.validated_data["hitos"]))
+            pactados = prestacion.hitos_contrato or []
+            if any(numero > len(pactados) for numero in numeros):
+                return Response({"mensaje": "Selecciona hitos de esta prestación."}, status=400)
+            ids = entrada_conflicto.validated_data["entregas"]
+            if set(ids) != set(Entrega.objects.filter(id_prestacion=prestacion, pk__in=ids).values_list("pk", flat=True)):
+                return Response({"mensaje": "Las entregas deben pertenecer a esta prestación."}, status=400)
+            hecho = hashlib.sha256(repr((obligaciones.casefold().strip(), sorted(set(ids)), entrada.validated_data["descripcion"].casefold())).encode()).hexdigest()
+            if ExpedienteCancelacion.objects.filter(id_prestacion=prestacion, controversia__hecho=hecho).exists():
+                return Response({"mensaje": "Este hecho ya cuenta con un expediente."}, status=409)
+            controversia = {"obligaciones": obligaciones, "entregas": sorted(set(ids)), "hecho": hecho}
+            controversia["hitos_cuestionados"] = [
+                {"numero": n, "nombre": pactados[n-1]["nombre"], "criterio": pactados[n-1]["criterio"]}
+                for n in numeros
+            ]
         reclamo = None
         avance = None
         if origen == 'ORGANIZACION':
@@ -186,17 +220,17 @@ def construir_expediente(*, prestacion, origen, data, archivo, usuario=None, id_
                 return Response({'mensaje': 'La prestación ya tiene un reclamo sin resolver. Administración debe revisarlo.'}, status=409)
             reclamo = ReclamoPrestacion.objects.create(
                 id_prestacion=prestacion, id_contacto_id=id_contacto,
-                motivo='Cancelación solicitada por la organización',
-                descripcion=entrada.validated_data['descripcion'], estado='ABIERTO', fecha_registro=timezone.now())
+                motivo='Controversia contractual' if controversia else 'Cancelación solicitada por la organización',
+                descripcion=entrada.validated_data['descripcion'], estado='ABIERTO', fecha_registro=ahora_funcional())
         else:
             avance = AvanceServicio.objects.create(
                 id_prestacion=prestacion, estado='INCIDENCIA_PROFESIONAL',
                 detalle=f"SOLICITUD_CANCELACION | {entrada.validated_data['motivo']} | {entrada.validated_data['descripcion']}",
-                fecha_registro=timezone.now())
+                fecha_registro=ahora_funcional())
         exp = ExpedienteCancelacion.objects.create(
             id_prestacion=prestacion, origen=origen, id_reclamo=reclamo, id_avance=avance,
             motivo=entrada.validated_data['motivo'], descripcion=entrada.validated_data['descripcion'],
-            fecha_registro=timezone.now(), estado='PENDIENTE', **evidencia)
+            fecha_registro=ahora_funcional(), estado='PENDIENTE', controversia=controversia, **evidencia)
         registrar_evento_trazabilidad(
             usuario=usuario, entidad_tipo='expediente_cancelacion_e3', entidad_id=exp.id_expediente,
             accion='SOLICITAR_CANCELACION', detalle_resumido=f'Prestación {prestacion.pk}: cancelación solicitada por {origen}; pendiente de revisión.'[:255])
@@ -279,8 +313,8 @@ class ExpedientesCancelacionAdminView(APIView):
             Response: 200 con expedientes y proyección económica cuando procede,
             ordenados por fecha e identificador descendentes; no filtra por responsable.
         """
-        expedientes = ExpedienteCancelacion.objects.order_by('-fecha_registro', '-id_expediente')[:100]
-        return Response({'expedientes': [_datos_expediente_admin(exp) for exp in expedientes]})
+        expedientes = ExpedienteCancelacion.objects.defer('evidencia_contenido', 'evidencia_descargo').order_by('-fecha_registro', '-id_expediente')[:100]
+        return Response({'expedientes': [datos_expediente(exp) for exp in expedientes]})
 
 
 class ExpedienteCancelacionAdminView(APIView):
@@ -334,6 +368,23 @@ class ExpedienteCancelacionAdminView(APIView):
                 return Response({'mensaje': 'Expediente no encontrado.'}, status=404)
             if exp.estado != 'PENDIENTE':
                 return Response({'mensaje': 'El expediente ya fue resuelto.'}, status=409)
+            if exp.controversia:
+                if not exp.controversia.get("descargo"):
+                    return Response({"mensaje": "El titular aún debe presentar su respuesta o renuncia expresa."}, status=409)
+                if not datos.get("comunicacion_partes"):
+                    return Response({"mensaje":"Redacta la comunicación que recibirán ambas partes."}, status=400)
+                if not datos.get("evidencia_considerada") or not datos.get("conformidad"):
+                    return Response({"mensaje": "Clasifica la conformidad e identifica la evidencia considerada."}, status=400)
+                if datos["decision"] == "INCUMPLIMIENTO_CONTRAPARTE" and datos["conformidad"] not in ("PARCIAL", "INCUMPLIDO"):
+                    return Response({"mensaje": "Para acreditar incumplimiento, identifica una obligación pactada con cumplimiento parcial o incumplido y fundamenta la decisión."}, status=400)
+                hitos = exp.id_prestacion.hitos_contrato or []
+                valoracion = datos.get("valoracion_hitos", [])
+                if len(valoracion) != len(hitos):
+                    return Response({"mensaje": "Registra el cumplimiento de cada hito pactado."}, status=400)
+                exp.controversia["evaluacion"] = {k: datos[k] for k in ("conformidad", "evidencia_considerada")}
+                exp.controversia["evaluacion"]["hitos"] = [
+                    {"nombre": h["nombre"], "porcentaje": h["porcentaje"], "cumplimiento": valor}
+                    for h, valor in zip(hitos, valoracion)]
             pago = Pago.objects.select_for_update().filter(id_prestacion=exp.id_prestacion).first()
             total = (Decimal(pago.monto_total) if pago and pago.estado_pago == 'RETENIDO' and
                      pago.estado_verificacion == 'VERIFICADO' else Decimal('0'))
@@ -348,13 +399,14 @@ class ExpedienteCancelacionAdminView(APIView):
             try:
                 proyeccion = proyectar_liquidacion(
                     monto_total=total, monto_trabajo=trabajo, porcentaje=porcentaje,
-                    origen=exp.origen, decision=datos['decision'])
+                    origen=exp.origen, decision=datos['decision'], moneda=pago.moneda if pago else 'CLP')
             except ValueError as error:
                 return Response({'mensaje': str(error)}, status=409)
             exp.estado = 'RESUELTO'
             exp.decision = datos['decision']
             exp.fundamento = datos['fundamento']
-            exp.fecha_resolucion = timezone.now()
+            exp.comunicacion_partes = datos.get("comunicacion_partes")
+            exp.fecha_resolucion = ahora_funcional()
             exp.id_administrador = request.user.pk
             exp.porcentaje_referencia = porcentaje
             exp.monto_total = total
@@ -362,7 +414,7 @@ class ExpedienteCancelacionAdminView(APIView):
             exp.cargo_teorico = proyeccion["cargo_teorico"]
             exp.cargo_ejecutado = proyeccion["cargo_ejecutado"]
             exp.devolucion_propuesta = proyeccion["devolucion_propuesta"]
-            exp.save(update_fields=['estado', 'decision', 'fundamento', 'fecha_resolucion',
+            exp.save(update_fields=['controversia', 'comunicacion_partes', 'estado', 'decision', 'fundamento', 'fecha_resolucion',
                                     'id_administrador', 'porcentaje_referencia', 'monto_total',
                                     'monto_trabajo', 'cargo_teorico', 'cargo_ejecutado', 'devolucion_propuesta'])
             registrar_evento_trazabilidad(
@@ -390,6 +442,10 @@ class EvidenciaCancelacionAdminView(APIView):
             expediente, nombre o contenido. No recalcula el SHA-256 al descargar.
         """
         exp = ExpedienteCancelacion.objects.filter(pk=id_expediente).first()
+        if exp and request.query_params.get("origen") == "descargo":
+            metadata = (exp.controversia or {}).get("descargo", {})
+            exp.evidencia_nombre = metadata.get("evidencia_nombre")
+            exp.evidencia_contenido = exp.evidencia_descargo
         if not exp or not exp.evidencia_nombre or not exp.evidencia_contenido:
             return Response({'mensaje': 'No existe evidencia.'}, status=404)
         response = HttpResponse(bytes(exp.evidencia_contenido), content_type='application/octet-stream')
@@ -437,6 +493,8 @@ class EstadoCancelacionOrganizacionView(APIView):
         }
         return Response({'expediente': {
             'estado': exp.estado, 'decision': exp.decision,
+            'moneda': liq.id_pago.moneda if liq else Pago.objects.filter(id_prestacion_id=exp.id_prestacion_id).values_list('moneda', flat=True).first(),
+            'fundamento_comunicado': exp.comunicacion_partes,
             'motivo_publico': motivos_publicos.get(exp.decision, 'Evaluación administrativa registrada.'),
             'porcentaje_contratado': str(exp.porcentaje_referencia or 0),
             'monto_total': str(exp.monto_total or 0), 'monto_trabajo': str(exp.monto_trabajo or 0),
@@ -445,7 +503,8 @@ class EstadoCancelacionOrganizacionView(APIView):
             'liquidacion': ({'estado':liq.estado,'cargo_autorizado':str(liq.cargo_autorizado),
                 'monto_devolucion':str(liq.monto_devolucion),
                 'id_reversa':liq.id_reversa_id,
-                'mensaje':'Liquidación autorizada; devolución pendiente. No se ha transferido dinero.'}
+                'mensaje': ('Distribución académica registrada.' if liq.estado == 'DISTRIBUCION_SIMULADA'
+                            else 'Liquidación autorizada para la distribución académica.')}
                 if liq else None),
             'mensaje': 'La evaluación no acredita un descuento ejecutado ni dinero devuelto. Consulta el estado del pago.'
         }})
@@ -467,6 +526,21 @@ def _datos_expediente_admin(exp):
     from decimal import Decimal, ROUND_HALF_UP
 
     respuesta = datos_expediente(exp)
+    if exp.controversia:
+        prestacion = exp.id_prestacion
+        from .entregables_multiservicio_e3 import archivos_de_prestacion
+        politica = AceptacionPoliticaCancelacion.objects.filter(id_prestacion=prestacion).first()
+        respuesta["controversia"] = {
+            **exp.controversia, **historial_entregas(prestacion),
+            "permite_reabrir": permite_reabrir(exp, prestacion),
+            "archivos": archivos_de_prestacion(prestacion),
+            "condiciones": prestacion.condiciones_comunicadas,
+            "servicio": prestacion.id_solicitud.id_servicio.nombre,
+            "hitos": prestacion.hitos_contrato,
+            "politica": politica.texto_aceptado if politica else None,
+            "pago": Pago.objects.filter(id_prestacion=prestacion).values(
+                "monto_total", "moneda", "estado_pago", "estado_verificacion").first(),
+        }
     if exp.estado != 'RESUELTO' or exp.monto_trabajo is None:
         return respuesta
     pago = Pago.objects.filter(id_prestacion_id=exp.id_prestacion_id).first()
@@ -509,3 +583,105 @@ def _datos_expediente_admin(exp):
         'aceptacion_cancelacion_previa': aceptada_antes_pago,
     }
     return respuesta
+
+
+class Alegacion(serializers.Serializer):
+    hitos = serializers.ListField(child=serializers.IntegerField(min_value=1), max_length=30, required=False, default=list)
+    obligaciones = serializers.CharField(min_length=10, max_length=2000)
+    entregas = serializers.ListField(child=serializers.IntegerField(min_value=1), max_length=100, required=False, default=list)
+
+
+def historial_entregas(prestacion):
+    return {
+        "versiones": list(Entrega.objects.filter(id_prestacion=prestacion).order_by("version","pk").values(
+            "id_entrega", "version", "descripcion", "fecha_entrega", "estado")),
+        "observaciones": list(ObservacionEntrega.objects.filter(id_entrega__id_prestacion=prestacion).order_by("fecha","pk").values(
+            "id_entrega_id", "detalle", "fecha", "estado")),
+    }
+
+
+class DescargoSerializer(serializers.Serializer):
+    expediente = serializers.IntegerField(min_value=1, required=False)
+    posicion = serializers.CharField(min_length=10, max_length=3000)
+
+
+class ControversiaProfesional(APIView):
+    authentication_classes = [SesionSkillyAuthentication]
+    permission_classes = [EsProfesional]
+
+    def casos(self, request, id_prestacion):
+        return ExpedienteCancelacion.objects.filter(id_prestacion_id=id_prestacion,
+            id_prestacion__id_profesional__id_usuario=request.user, controversia__isnull=False)
+
+    def get(self, request, id_prestacion):
+        casos = ExpedienteCancelacion.objects.filter(id_prestacion_id=id_prestacion,
+            id_prestacion__id_profesional__id_usuario=request.user).defer("evidencia_contenido","evidencia_descargo").order_by("-pk")
+        moneda = Pago.objects.filter(id_prestacion_id=id_prestacion,
+            id_prestacion__id_profesional__id_usuario=request.user).values_list("moneda", flat=True).first()
+        from .liquidacion_cancelacion_e3 import LiquidacionCancelacionE3
+        liquidaciones = {liq["id_expediente_id"]: liq for liq in LiquidacionCancelacionE3.objects.filter(
+            id_expediente__in=casos).values("id_expediente_id", "estado", "monto_devolucion", "cargo_autorizado")}
+        return Response({"casos": [{"id": e.pk, "estado": e.estado, "hechos": e.descripcion if e.controversia else None,
+            "moneda": moneda, "liquidacion": liquidaciones.get(e.pk),
+            "tipo": "CONTROVERSIA" if e.controversia else "CANCELACION",
+            "hitos_cuestionados": (e.controversia or {}).get("hitos_cuestionados", []),
+            "obligaciones": (e.controversia or {}).get("obligaciones"), "entregas": (e.controversia or {}).get("entregas", []),
+            "descargo": ((e.controversia or {}).get("descargo") or {}).get("posicion"), "decision": e.decision,
+            "fundamento": e.comunicacion_partes, "monto_trabajo": e.monto_trabajo, "devolucion": e.devolucion_propuesta,
+            **(historial_entregas(e.id_prestacion) if e.controversia else {"versiones":[],"observaciones":[]})} for e in casos]})
+
+    @transaction.atomic
+    def post(self, request, id_prestacion):
+        entrada = DescargoSerializer(data=request.data)
+        entrada.is_valid(raise_exception=True)
+        from django.shortcuts import get_object_or_404
+        exp = get_object_or_404(self.casos(request,id_prestacion).select_for_update(of=("self",)), pk=entrada.validated_data.get("expediente"))
+        if exp.estado != "PENDIENTE" or exp.controversia.get("descargo"):
+            return Response({"mensaje": "El expediente ya tiene respuesta o resolución."}, status=409)
+        evidencia = evidencia_validada(request.FILES.get("evidencia"))
+        exp.evidencia_descargo = evidencia.pop("evidencia_contenido", None)
+        exp.controversia["descargo"] = {**entrada.validated_data, **evidencia,
+            "usuario": request.user.pk, "fecha": ahora_funcional().isoformat()}
+        exp.save(update_fields=["controversia", "evidencia_descargo"])
+        registrar_evento_trazabilidad(usuario=request.user, entidad_tipo="expediente_cancelacion_e3",
+            entidad_id=exp.pk, accion="PRESENTAR_DESCARGO", detalle_resumido="Respuesta del titular registrada.")
+        return Response({"mensaje": "Descargo incorporado al expediente."}, status=201)
+
+
+def permite_reabrir(exp, prestacion):
+    from .liquidacion_cancelacion_e3 import LiquidacionCancelacionE3
+    return bool(exp.controversia and exp.estado == "RESUELTO" and prestacion.estado == "CONTRATADA"
+        and not ResolucionReclamo.objects.filter(id_reclamo_id=exp.id_reclamo_id).exists()
+        and not LiquidacionCancelacionE3.objects.filter(id_expediente=exp).exists()
+        and not ExpedienteCancelacion.objects.filter(id_prestacion=prestacion, estado="PENDIENTE").exists())
+
+
+class RevisarResolucion(APIView):
+    authentication_classes = [SesionSkillyAuthentication]
+    permission_classes = [EsAdministracionSkilly]
+
+    @transaction.atomic
+    def post(self, request, id_expediente):
+        from django.shortcuts import get_object_or_404
+        exp = get_object_or_404(ExpedienteCancelacion.objects.select_for_update(), pk=id_expediente)
+        prestacion = PrestacionServicio.objects.select_for_update().get(pk=exp.id_prestacion_id)
+        entrada = DescargoSerializer(data=request.data)
+        entrada.is_valid(raise_exception=True)
+        if not permite_reabrir(exp, prestacion):
+            return Response({"mensaje": "El estado contractual o económico impide reabrir esta evaluación."}, status=409)
+        exp.controversia.setdefault("revisiones", []).append({
+            "decision":exp.decision, "fundamento":exp.fundamento, "evaluacion":exp.controversia.pop("evaluacion", {}),
+            "resuelta_por": exp.id_administrador, "resuelta_el":exp.fecha_resolucion.isoformat(),
+            "trabajo":str(exp.monto_trabajo), "total":str(exp.monto_total), "devolucion":str(exp.devolucion_propuesta),
+            "comunicacion_partes":exp.comunicacion_partes,
+            "motivo_revision":entrada.validated_data["posicion"], "reabierta_por":request.user.pk,
+            "fecha":ahora_funcional().isoformat()})
+        exp.estado = "PENDIENTE"
+        campos = ["decision","fundamento","comunicacion_partes","fecha_resolucion","id_administrador","monto_total","monto_trabajo",
+            "cargo_teorico","cargo_ejecutado","devolucion_propuesta","porcentaje_referencia"]
+        for campo in campos:
+            setattr(exp,campo,None)
+        exp.save(update_fields=["estado","controversia",*campos])
+        registrar_evento_trazabilidad(usuario=request.user, entidad_tipo="expediente_cancelacion_e3",
+            entidad_id=exp.pk, accion="REVISAR_RESOLUCION", detalle_resumido="Revisión fundada registrada antes de la liquidación.")
+        return Response({"expediente": _datos_expediente_admin(exp)})

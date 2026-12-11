@@ -1155,7 +1155,7 @@ class GestionAgendaPrestacionAdministracionView(APIView):
                         {
                             "mensaje": (
                                 "El horario reservado ya "
-                                "comenz? o qued? en el pasado."
+                                "comenzó o quedó en el pasado."
                             )
                         },
                         status=status.HTTP_409_CONFLICT,

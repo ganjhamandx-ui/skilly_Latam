@@ -162,7 +162,7 @@ class MiDisponibilidadProfesionalView(
 
         Note:
             Fecha y orden de horas se validan antes de la escritura. La consulta
-            de solapamiento precede la transacción y no adquiere bloqueos.
+            de solapamiento y el alta se serializan por profesional.
         """
         profesional = obtener_profesional(
             request.user
@@ -197,27 +197,28 @@ class MiDisponibilidadProfesionalView(
             entrada_serializer.validated_data
         )
 
-        if existe_conflicto_disponibilidad(
-            profesional=profesional,
-            fecha=datos["fecha"],
-            hora_inicio=datos["hora_inicio"],
-            hora_fin=datos["hora_fin"],
-        ):
-            return Response(
-                {
-                    "mensaje": (
-                        "El nuevo bloque se superpone "
-                        "con otro bloque de "
-                        "disponibilidad del "
-                        "profesional."
-                    )
-                },
-                status=(
-                    status.HTTP_409_CONFLICT
-                ),
-            )
-
         with transaction.atomic():
+            Profesional.objects.select_for_update().get(pk=profesional.pk)
+            if existe_conflicto_disponibilidad(
+                profesional=profesional,
+                fecha=datos["fecha"],
+                hora_inicio=datos["hora_inicio"],
+                hora_fin=datos["hora_fin"],
+            ):
+                return Response(
+                    {
+                        "mensaje": (
+                            "El nuevo bloque se superpone "
+                            "con otro bloque de "
+                            "disponibilidad del "
+                            "profesional."
+                        )
+                    },
+                    status=(
+                        status.HTTP_409_CONFLICT
+                    ),
+                )
+
             bloque = (
                 Disponibilidad.objects
                 .create(
@@ -389,6 +390,7 @@ class DetalleDisponibilidadProfesionalView(
             )
 
         with transaction.atomic():
+            Profesional.objects.select_for_update().get(pk=profesional.pk)
             bloque = (
                 Disponibilidad.objects
                 .select_for_update()

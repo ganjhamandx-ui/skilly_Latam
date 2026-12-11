@@ -136,11 +136,15 @@ function Get-ManagedProcess {
         $actualPath = [System.IO.Path]::GetFullPath($process.Path)
         $expectedPath = [System.IO.Path]::GetFullPath([string]$Entry.executable)
         $actualStart = $process.StartTime.ToUniversalTime()
-        $expectedStart = [DateTime]::Parse(
-            [string]$Entry.startTimeUtc,
-            [Globalization.CultureInfo]::InvariantCulture,
-            [Globalization.DateTimeStyles]::RoundtripKind
-        ).ToUniversalTime()
+        $expectedStart = if ($Entry.startTimeUtc -is [DateTime]) {
+            $Entry.startTimeUtc.ToUniversalTime()
+        } else {
+            [DateTime]::Parse(
+                [string]$Entry.startTimeUtc,
+                [Globalization.CultureInfo]::InvariantCulture,
+                [Globalization.DateTimeStyles]::RoundtripKind
+            ).ToUniversalTime()
+        }
     } catch {
         return $null
     }
@@ -392,7 +396,7 @@ try {
         }
 
         $backendProcess = Start-Process -FilePath $pythonPath -ArgumentList @(
-            '-B', $managePath, 'runserver', '127.0.0.2:57743', '--noreload'
+            '-B', $managePath, 'runserver_local', '127.0.0.2:57743', '--noreload'
         ) -WorkingDirectory $projectRoot -WindowStyle Hidden -RedirectStandardOutput $backendOutLog `
             -RedirectStandardError $backendErrorLog -PassThru
         $startedProcesses.Add($backendProcess)

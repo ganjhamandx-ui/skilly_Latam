@@ -1,3 +1,5 @@
+import CampoPrecio from './CampoPrecio.jsx'
+import { camposPrecio, importeCanonico } from './precios.mjs'
 import { mensajeApi as obtenerError, mensajeExcepcion } from './mensajesApi.mjs'
 // Crea propuestas con categorías y competencias válidas antes de enviarlas a revisión.
 import { useState } from 'react'
@@ -9,7 +11,7 @@ const formularioInicial = {
   id_categoria: '',
   modalidad: '',
   alcance: '',
-  referencia_precio: '',
+  ...camposPrecio(''),
   ids_competencias: [],
 }
 
@@ -165,10 +167,14 @@ export default function NuevaPropuesta({ onCreada }) {
         ids_competencias: formulario.ids_competencias,
       }
 
+      if (formulario.importe.trim()) {
+        entrada.importe = importeCanonico(formulario.importe, formulario.moneda)
+        entrada.moneda = formulario.moneda
+      }
+
       for (const campo of [
         'modalidad',
         'alcance',
-        'referencia_precio',
       ]) {
         const valor = formulario[campo].trim()
         if (valor) entrada[campo] = valor
@@ -352,17 +358,7 @@ export default function NuevaPropuesta({ onCreada }) {
 
           <div className="np-dos-columnas">
             <div className="np-campo">
-              <label htmlFor="np-precio">Precio referencial</label>
-              <input
-                id="np-precio"
-                type="text"
-                value={formulario.referencia_precio}
-                disabled={enviando}
-                onChange={(evento) =>
-                  cambiar('referencia_precio', evento.target.value)
-                }
-                placeholder="Precio propuesto"
-              />
+              <CampoPrecio id="NuevaPropuesta-precio" titulo="Precio referencial" formulario={formulario} cambiar={cambiar} disabled={enviando} />
               <small>
                 Skilly revisar&aacute; el precio antes de publicar.
               </small>

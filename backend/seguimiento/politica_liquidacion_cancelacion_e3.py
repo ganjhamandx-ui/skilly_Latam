@@ -8,7 +8,7 @@ from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
 
 
 def proyectar_liquidacion(*, monto_total, monto_trabajo, porcentaje,
-                          origen, decision, aceptacion_previa_valida=False):
+                          origen, decision, aceptacion_previa_valida=False, moneda="CLP"):
     """Proyecta la devolución y un cargo teórico sin autorizar cobros.
 
     Args:
@@ -41,13 +41,13 @@ def proyectar_liquidacion(*, monto_total, monto_trabajo, porcentaje,
         raise ValueError('No se admiten valores infinitos o NaN.')
     if total < 0 or trabajo < 0 or trabajo > total or not 0 <= pct <= 100:
         raise ValueError('Montos o porcentaje fuera de rango.')
-    if decision == 'RECHAZAR_SOLICITUD':
+    if decision in ('RECHAZAR_SOLICITUD', 'CONTINUAR', 'SOLICITAR_CORRECCION'):
         return {'cargo_teorico': Decimal('0'), 'cargo_ejecutado': Decimal('0'),
                 'devolucion_propuesta': None}
     saldo = total - trabajo
     teorico = Decimal('0')
     if origen == 'ORGANIZACION' and decision == 'INJUSTIFICADA':
-        teorico = (saldo * pct / 100).quantize(Decimal('1'), rounding=ROUND_HALF_UP)
+        teorico = (saldo * pct / 100).quantize(Decimal('1') if moneda == 'CLP' else Decimal('.01'), rounding=ROUND_HALF_UP)
     # Esta proyección conserva el cargo ejecutado en cero; la autorización
     # con aceptación versionada se evalúa en politica_liquidacion_final_e3.
     cargo = Decimal('0')

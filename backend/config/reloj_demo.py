@@ -53,8 +53,12 @@ def reloj_demo_middleware(get_response):
             return get_response(request)
         host = urlsplit(f"//{request.get_host()}").hostname
         origen = request.headers.get("Origin")
+        retorno_proveedor = (
+            request.method == "POST" and request.path == "/api/pagos/webpay/retorno/"
+            and origen == "https://webpay3gint.transbank.cl"
+        )
         if not es_loopback(host) or not es_loopback(request.META.get("REMOTE_ADDR")) or (
-            origen and origen != settings.FRONTEND_ORIGIN
+            origen and origen != settings.FRONTEND_ORIGIN and not retorno_proveedor
         ):
             return JsonResponse({"mensaje": "La demostración solo admite el origen local configurado."}, status=403)
         return get_response(request)

@@ -28,7 +28,7 @@ def numero(valor):
     return n
 
 def calcular_liquidacion(*, total, trabajo, porcentaje, decision, origen,
-                         cargo_solicitado, aceptacion_previa, excepcion_legal=False):
+                         cargo_solicitado, aceptacion_previa, excepcion_legal=False, moneda="CLP"):
     """Calcula la distribución autorizable y el tope de cargo sobre el saldo.
 
     El tope solo se habilita para una cancelación injustificada iniciada por la
@@ -69,7 +69,7 @@ def calcular_liquidacion(*, total, trabajo, porcentaje, decision, origen,
     saldo = (total-trabajo).quantize(CENTAVO)
     tope = Decimal('0')
     if origen == 'ORGANIZACION' and decision == 'INJUSTIFICADA' and aceptacion_previa and not excepcion_legal:
-        tope = (saldo*porcentaje/100).quantize(PESO, rounding=ROUND_HALF_UP)
+        tope = (saldo*porcentaje/100).quantize(PESO if moneda == "CLP" else CENTAVO, rounding=ROUND_HALF_UP)
     if cargo_solicitado > tope:
         raise ValueError('Cargo superior al máximo autorizado; revise aceptación, justificación y derechos aplicables.')
     devolucion = (saldo-cargo_solicitado).quantize(CENTAVO)

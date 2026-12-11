@@ -2,7 +2,7 @@
 
 import re
 
-from config.reloj_demo import fecha_local_funcional, restricciones_temporales_activas
+from config.reloj_demo import hora_local_funcional, restricciones_temporales_activas
 
 from rest_framework import serializers
 
@@ -42,9 +42,8 @@ class GuardarDisponibilidadProfesionalSerializer(
             dict: Datos recibidos sin incorporar los valores tomados del contexto.
 
         Raises:
-            serializers.ValidationError: Si faltan valores, la fecha es anterior
-                a hoy o el término no supera al inicio. No comprueba si la hora
-                de inicio de hoy ya pasó ni si se solapa con otro bloque.
+            serializers.ValidationError: Si faltan valores, el bloque ya comenzó
+                en modo normal o el término no supera al inicio.
         """
         bloque_actual = self.context.get(
             "bloque_actual"
@@ -87,15 +86,12 @@ class GuardarDisponibilidadProfesionalSerializer(
                 "y hora de término."
             )
 
-        if restricciones_temporales_activas() and fecha < fecha_local_funcional():
-            raise serializers.ValidationError(
-                {
-                    "fecha": (
-                        "No puede registrar disponibilidad "
-                        "en una fecha pasada."
-                    )
-                }
-            )
+        if restricciones_temporales_activas():
+            ahora = hora_local_funcional()
+            if fecha < ahora.date():
+                raise serializers.ValidationError({"fecha": "No puede registrar disponibilidad en una fecha pasada."})
+            if fecha == ahora.date() and hora_inicio <= ahora.time():
+                raise serializers.ValidationError({"hora_inicio": "Elige una hora de inicio futura en Santiago de Chile."})
 
         if hora_inicio >= hora_fin:
             raise serializers.ValidationError(

@@ -1,9 +1,11 @@
+import ListaProgresiva from './ListaProgresiva.jsx'
+import { nombreEstado } from './estadosSolicitud.mjs'
 import { accionContrato } from './accionContrato.mjs'
 import { mensajeApi as mensajeDeApi, mensajeExcepcion } from './mensajesApi.mjs'
 import { enfocarContenido } from './navegarContenido.mjs'
 import MarcaSkilly from './MarcaSkilly.jsx'
 
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import './Seguimiento.css'
 import PagoEmpresaSeguimiento from './PagoEmpresaSeguimiento.jsx'
 import { ReagendamientosOrganizacion } from './ReagendamientosSkilly.jsx'
@@ -37,6 +39,21 @@ function formatoFecha(valor) {
   return `${partes[2]}-${partes[1]}-${partes[0]}`
 }
 
+function actividadRegistrada(solicitud, prestacion, avances, entregas) {
+  const eventos = [
+    ...avances.map(a => ({
+      id: `avance-${a.id_avance}`, fecha: a.fecha_registro, titulo: nombreEstado(a.estado), detalle: a.detalle,
+    })),
+    ...entregas.map(e => ({
+      id: `entrega-${e.id_entrega}`, fecha: e.fecha_entrega, titulo: `Entrega #${e.id_entrega} registrada`,
+    })),
+  ]
+  if (solicitud?.fecha_solicitud) eventos.unshift({ id: 'solicitud', fecha: solicitud.fecha_solicitud, titulo: 'Solicitud recibida' })
+  if (prestacion?.fecha_cierre) eventos.push({ id: 'cierre', fecha: prestacion.fecha_cierre, titulo: 'Cierre registrado' })
+  const instante = fecha => Number.isFinite(Date.parse(fecha)) ? Date.parse(fecha) : Infinity
+  return eventos.sort((a, b) => instante(a.fecha) - instante(b.fecha))
+}
+
 /**
  * Solicita el token asociado a las cookies de la sesión del navegador.
  * @returns {Promise<string>} Token para una escritura protegida.
@@ -66,24 +83,20 @@ async function tokenCsrf() {
  * @returns {import('react').ReactElement} Consulta empresarial y operaciones habilitadas.
  */
 function Seguimiento() {
-  const [webpayResultado] = useState(() => new URLSearchParams(window.location.search).get('webpay'))
-  const [referencia, setReferencia] = useState(() => {
-    // Recupera la referencia desde la URL para abrir el seguimiento correspondiente.
-    const parametros = new URLSearchParams(window.location.search)
-    const codigo = parametros.get('referencia') || ''
-
-    if (codigo) {
-      const urlLimpia = new URL(window.location.href)
-      urlLimpia.searchParams.delete('referencia')
-      window.history.replaceState(
-        null,
-        '',
-        urlLimpia.pathname + urlLimpia.search + urlLimpia.hash,
-      )
-    }
-
-    return codigo.length <= 500 ? codigo : ''
-  })
+  const [retorno] = useState(() => new URLSearchParams(window.location.search))
+  const codigoInicial = retorno.get('referencia') || ''
+  const [referencia, setReferencia] = useState(codigoInicial.length <= 500 ? codigoInicial : '')
+  const formulario = useRef(null)
+  const retornoProcesado = useRef(false)
+  useEffect(() => {
+    if (retornoProcesado.current || !retorno.has('referencia')) return
+    retornoProcesado.current = true
+    const limpia = new URL(window.location.href)
+    limpia.searchParams.delete('referencia')
+    limpia.searchParams.delete('webpay')
+    window.history.replaceState(null, '', limpia.pathname + limpia.search + limpia.hash)
+    if (retorno.has('webpay')) formulario.current?.requestSubmit()
+  }, [retorno])
 
   const [cargando, setCargando] = useState(false)
   const [error, setError] = useState('')
@@ -98,6 +111,9 @@ function Seguimiento() {
   const [avisoRevision, setAvisoRevision] = useState('')
 
   const [referenciaConsultada, setReferenciaConsultada] = useState('')
+  const [obligaciones, setObligaciones] = useState('')
+  const [hitosCuestionados, setHitosCuestionados] = useState([])
+  const [entregasDiscutidas, setEntregasDiscutidas] = useState([])
   const [motivoReclamo, setMotivoReclamo] = useState('')
   const [descripcionReclamo, setDescripcionReclamo] = useState('')
   const [evidenciaCancelacion, setEvidenciaCancelacion] = useState(null)
@@ -135,6 +151,9 @@ function Seguimiento() {
 
     setReferenciaConsultada('')
     setMotivoReclamo('')
+    setObligaciones('')
+    setHitosCuestionados([])
+    setEntregasDiscutidas([])
     setDescripcionReclamo('')
     setErrorReclamo('')
     setAvisoReclamo('')
@@ -454,8 +473,15 @@ function Seguimiento() {
     try {
       const csrf = await tokenCsrf()
 
-      const esCancelacion = motivo === 'Cancelación solicitada por la organización'
+      const incumplimiento = motivo === 'Incumplimiento de entregables o condiciones'
+      const esCancelacion = incumplimiento || motivo === 'Cancelación solicitada por la organización'
       const formulario = new FormData()
+      if (incumplimiento) {
+        formulario.append('tipo', 'INCUMPLIMIENTO')
+        formulario.append('obligaciones', obligaciones)
+        hitosCuestionados.forEach(numero => formulario.append('hitos', numero))
+        entregasDiscutidas.forEach(id => formulario.append('entregas', id))
+      }
       formulario.append('motivo', motivo)
       formulario.append('descripcion', descripcion)
       if (esCancelacion && evidenciaCancelacion) formulario.append('evidencia', evidenciaCancelacion)
@@ -593,6 +619,7 @@ function Seguimiento() {
   const prestacion = seguimientoPrestacion?.prestacion
   const avances = seguimientoPrestacion?.avances ?? []
   const entregas = seguimientoPrestacion?.entregas ?? []
+  const actividad = actividadRegistrada(solicitud, prestacion, avances, entregas)
 
   return (
     <div className="sg-pagina">
@@ -603,86 +630,85 @@ function Seguimiento() {
           Volver al marketplace
         </a>
       </header>
-      {webpayResultado && (
-        <div className="sg-nota" role="status" style={{ marginBottom: 14 }}>
-          {webpayResultado === 'aprobado'
-            ? 'Webpay confirmó la autorización en ambiente de pruebas. Consulta el seguimiento para ver el pago.'
-            : webpayResultado === 'agenda_pendiente'
-              ? 'Webpay confirmó el pago de prueba, pero administración debe regularizar el horario.'
-              : webpayResultado === 'revision'
-              ? 'Webpay necesita conciliación administrativa. No repitas el pago.'
-              : webpayResultado === 'cancelado'
-                ? 'Cancelaste el pago de prueba. Puedes elegir un nuevo intento.'
-                : 'Webpay no autorizó la operación de prueba. Puedes consultar el estado y reintentar.'}
+      {retorno.has('webpay') && (
+        <div className="sg-nota" role="status">
+          Regreso de Webpay Plus. El apartado de pago muestra el estado registrado por SKILLY.
         </div>
       )}
 
-
       <main className="sg-contenido">
-        <div className="sg-intro">
-          <span className="sg-etiqueta sk-etiqueta">
-            Seguimiento privado
-          </span>
+        <div className="sg-portada">
+          <div className="sg-intro">
+            <span className="sg-etiqueta sk-etiqueta">
+              Seguimiento privado
+            </span>
 
-          <h1>Seguimiento de solicitudes</h1>
+            <h1>Seguimiento de solicitudes</h1>
 
-          <p>
-            Consulta el estado de tu solicitud con la
-            referencia entregada al registrarla.
-            No necesitas crear una cuenta.
-          </p>
+            <p>
+              Consulta el estado de tu solicitud con la
+              referencia entregada al registrarla.
+              No necesitas crear una cuenta.
+            </p>
+          </div>
+
+          <section className="sg-tarjeta sg-buscar sk-panel">
+            <h2>Buscar una solicitud</h2>
+
+            <form ref={formulario} onSubmit={consultar}>
+              <label htmlFor="sg-referencia">
+                Referencia de seguimiento
+              </label>
+
+              <div className="sg-fila">
+                <input
+                  id="sg-referencia"
+                  name="referencia"
+                  type="text"
+                  value={referencia}
+                  onChange={(evento) =>
+                    setReferencia(evento.target.value)
+                  }
+                  maxLength={500}
+                  placeholder="Pega tu referencia"
+                  autoComplete="off"
+                  required
+                />
+
+                <button className="sk-boton"
+                  type="submit"
+                  disabled={cargando}
+                >
+                  {cargando
+                    ? 'Consultando...'
+                    : 'Consultar estado'}
+                </button>
+              </div>
+            </form>
+
+            {error && (
+              <div
+                className="sg-error"
+                role="alert"
+              >
+                {error}
+              </div>
+            )}
+          </section>
+
         </div>
 
-        <section className="sg-tarjeta sg-buscar sk-panel">
-          <h2>Buscar una solicitud</h2>
-
-          <form onSubmit={consultar}>
-            <label htmlFor="sg-referencia">
-              Referencia de seguimiento
-            </label>
-
-            <div className="sg-fila">
-              <input
-                id="sg-referencia"
-                name="referencia"
-                type="text"
-                value={referencia}
-                onChange={(evento) =>
-                  setReferencia(evento.target.value)
-                }
-                maxLength={500}
-                placeholder="Pega tu referencia"
-                autoComplete="off"
-                required
-              />
-
-              <button className="sk-boton"
-                type="submit"
-                disabled={cargando}
-              >
-                {cargando
-                  ? 'Consultando...'
-                  : 'Consultar estado'}
-              </button>
-            </div>
-          </form>
-
-          {error && (
-            <div
-              className="sg-error"
-              role="alert"
-            >
-              {error}
-            </div>
-          )}
-        </section>
-
         {solicitud && (
-          <nav className="sg-navegacion-resumen" aria-label="Secciones del seguimiento">
+          <nav className="sg-navegacion-resumen" aria-label="Secciones del seguimiento" onClick={evento => {
+            const enlace = evento.target.closest('a[href^="#"]')
+            if (!enlace || evento.ctrlKey || evento.metaKey || evento.shiftKey || evento.altKey) return
+            const destino = document.getElementById(enlace.hash.slice(1))
+            if (destino instanceof HTMLDetailsElement) destino.open = true
+          }}>
             <a href="#sg-solicitud">Solicitud</a>
-            <a href="#sg-servicio">Servicio</a>
-            <a href="#sg-pago">Pago</a>
-            <a href="#sg-ayuda">Ayuda y opinión</a>
+            {(prestacion || sinPrestacion || errorPrestacion) && <a href="#sg-servicio">Servicio</a>}
+            {prestacion && referenciaConsultada && <a href="#sg-pago">Pago</a>}
+            {prestacion && <a href="#sg-ayuda">Ayuda y opinión</a>}
           </nav>
         )}
 
@@ -703,22 +729,22 @@ function Seguimiento() {
                 <h2>Estado de tu solicitud</h2>
               </div>
 
-              <span className="sg-estado">
-                {texto(solicitud.estado)}
+              <span className="sg-estado" data-estado={solicitud.estado}>
+                {nombreEstado(solicitud.estado)}
               </span>
             </div>
 
-            {solicitud.comunicacion && <section><h3>Comunicación oficial de SKILLY</h3>
+            {solicitud.comunicacion && <section className="ux-observacion"><h3>Comunicación oficial de SKILLY</h3>
               <p>{solicitud.comunicacion.texto}</p><p>{formatoFecha(solicitud.comunicacion.fecha)}</p>
               <a href={`/?relacionado=${servicio?.id_servicio}#marketplace`}>Consultar servicios relacionados disponibles</a></section>}
-            {solicitud.permite_retiro && <button type="button" onClick={async e => {
+            {solicitud.permite_retiro && <button type="button" className="sk-boton sk-boton--secundario" onClick={async e => {
               if (!window.confirm('¿Retirar esta solicitud antes de contratar, sin cargos?')) return
               try {
                 await accionContrato(`/api/coordinacion/empresa/${encodeURIComponent(referenciaConsultada)}/retiro/`, {})
                 await consultar(e)
               } catch (fallo) { setError(fallo.message) }
             }}>Retirar solicitud sin cargos</button>}
-            <div className="sg-grilla">
+            <div className="sg-grilla sg-ficha-solicitud">
               <div>
                 <span>Referencia</span>
 
@@ -742,13 +768,6 @@ function Seguimiento() {
               </div>
 
               <div>
-                <span>Objetivo</span>
-                <strong>
-                  {texto(solicitud.objetivo)}
-                </strong>
-              </div>
-
-              <div>
                 <span>Fecha de solicitud</span>
                 <strong>
                   {formatoFecha(
@@ -757,20 +776,24 @@ function Seguimiento() {
                 </strong>
               </div>
 
-              <div>
+              <div className="sg-estado-reserva">
                 <span>Estado de reserva</span>
 
                 <strong>
                   {reserva
-                    ? texto(reserva.estado)
+                    ? nombreEstado(reserva.estado)
                     : 'Sin reserva activa o pendiente'}
                 </strong>
+              </div>
+              <div className="sg-objetivo">
+                <span>Objetivo</span>
+                <strong>{texto(solicitud.objetivo)}</strong>
               </div>
             </div>
 
             {reserva && (
               <div className="sg-reserva">
-                <h3>Primera reunión</h3>
+                <h3>{reserva.estado === 'HORARIO_SOLICITADO' ? 'Horario solicitado' : 'Primera reunión'}</h3>
 
                 <p>
                   Fecha:{' '}
@@ -785,7 +808,9 @@ function Seguimiento() {
                 </p>
 
                 <p>
-                  {reserva.confirmada === true
+                  {reserva.estado === 'HORARIO_SOLICITADO'
+                    ? 'Horario indicado al enviar la solicitud. La reunión aún no está confirmada.'
+                    : reserva.confirmada === true
                     ? 'Reserva confirmada'
                     : 'Reserva pendiente de confirmación'}
                 </p>
@@ -805,7 +830,7 @@ function Seguimiento() {
         )}
 
         {solicitud && sinPrestacion && (
-          <section className="sg-tarjeta sg-panel-prestacion">
+          <section id="sg-servicio" className="sg-tarjeta sg-panel-prestacion">
             <h2>Prestación del servicio</h2>
 
             <p>
@@ -817,7 +842,7 @@ function Seguimiento() {
         )}
 
         {solicitud && errorPrestacion && (
-          <section className="sg-tarjeta sg-panel-prestacion">
+          <section id="sg-servicio" className="sg-tarjeta sg-panel-prestacion">
             <h2>Seguimiento de la prestación</h2>
 
             <div
@@ -837,23 +862,11 @@ function Seguimiento() {
               SEGUIMIENTO EMPRESARIAL
             </span>
 
-            <h2>Prestación del servicio</h2>
-
-            <div className="sg-grilla">
-              <div>
-                <span>Número de prestación</span>
-                <strong>
-                  #{prestacion.id_prestacion}
-                </strong>
-              </div>
-
-              <div>
-                <span>Estado</span>
-                <strong>
-                  {texto(prestacion.estado)}
-                </strong>
-              </div>
-
+            <div className="ux-meta">
+              <h2>Prestación del servicio #{prestacion.id_prestacion}</h2>
+              <span className="ux-etiqueta">{nombreEstado(prestacion.estado)}</span>
+            </div>
+            <div className="sg-grilla sg-fechas">
               <div>
                 <span>Fecha de inicio</span>
                 <strong>
@@ -896,204 +909,183 @@ function Seguimiento() {
               )}
             </div>
 
-            <div className="sg-bloque-listado">
-              <h3>Avances del servicio</h3>
+            <div className="sg-actividad">
+              <div className="sg-bloque-listado">
+                <h3>Actividad del expediente <span className="sg-cantidad">{actividad.length}</span></h3>
+                {actividad.length ? <ListaProgresiva as="ol" className="sg-listado sg-cronologia" items={actividad} nombre="movimientos">
+                  {evento => <li key={evento.id} className="sg-elemento">
+                    <div className="sg-elemento-cabecera"><strong>{evento.titulo}</strong>
+                      <time dateTime={evento.fecha || undefined}>{formatoFecha(evento.fecha)}</time>
+                    </div>
+                    {evento.detalle && <details className="ux-ficha">
+                      <summary>Detalle del avance</summary>
+                      <p>{evento.detalle}</p>
+                    </details>}
+                  </li>}
+                </ListaProgresiva> : <p className="ux-vacio">Aún no hay actividad registrada.</p>}
+              </div>
 
-              {avances.length === 0 ? (
-                <p>
-                  Aún no se han registrado avances.
-                </p>
-              ) : (
-                <div className="sg-listado">
-                  {avances.map((avance) => (
-                    <article
-                      className="sg-elemento"
-                      key={avance.id_avance}
-                    >
-                      <div className="sg-elemento-cabecera">
-                        <strong>
-                          {texto(avance.estado)}
-                        </strong>
+              <div className="sg-bloque-listado">
+                <h3>Entregas del servicio <span className="sg-cantidad">{entregas.length}</span></h3>
 
-                        <span>
-                          {formatoFecha(
-                            avance.fecha_registro,
+                {errorRevision && (
+                  <div
+                    className="sg-error"
+                    role="alert"
+                  >
+                    {errorRevision}
+                  </div>
+                )}
+
+                {avisoRevision && (
+                  <div
+                    className="sg-aviso"
+                    role="status"
+                  >
+                    {avisoRevision}
+                  </div>
+                )}
+
+                {entregas.length === 0 ? (
+                  <p className="ux-vacio">Todavía no hay entregas registradas.</p>
+                ) : (
+                  <ListaProgresiva className="sg-listado" items={entregas} nombre="entregas"
+                    paso={Math.max(6, entregas.findLastIndex(entrega => entrega.estado === 'ENTREGADA') + 1)}>
+                    {entrega => (
+                      <details open={entrega.estado === 'ENTREGADA'}
+                        className="sg-elemento sg-entrega"
+                        key={entrega.id_entrega}
+                      >
+                        <summary className="sg-elemento-cabecera">
+                          <strong>
+                            Entrega #{entrega.id_entrega}
+                            {' — '}
+                            Versión {texto(entrega.version)}
+                          </strong>
+
+                          <span className="sg-insignia" data-estado={entrega.estado}>{nombreEstado(entrega.estado)}</span>
+                        </summary>
+
+                        <p>
+                          {texto(entrega.descripcion)}
+                        </p>
+                        <AdjuntosEntregaEmpresaE3
+                          referencia={referenciaConsultada}
+                          idEntrega={entrega.id_entrega}
+                        />
+
+                        <p>
+                          <strong>
+                            Referencia:
+                          </strong>
+                          {' '}
+                          {texto(
+                            entrega.referencia_entrega,
                           )}
-                        </span>
-                      </div>
+                        </p>
 
-                      <p>
-                        {texto(avance.detalle)}
-                      </p>
-                    </article>
-                  ))}
-                </div>
-              )}
-            </div>
+                        <p>
+                          <strong>
+                            Fecha:
+                          </strong>
+                          {' '}
+                          {formatoFecha(
+                            entrega.fecha_entrega,
+                          )}
+                        </p>
 
-            <div className="sg-bloque-listado">
-              <h3>Entregas del servicio</h3>
-
-              {errorRevision && (
-                <div
-                  className="sg-error"
-                  role="alert"
-                >
-                  {errorRevision}
-                </div>
-              )}
-
-              {avisoRevision && (
-                <div
-                  className="sg-aviso"
-                  role="status"
-                >
-                  {avisoRevision}
-                </div>
-              )}
-
-              {entregas.length === 0 ? (
-                <p>
-                  Todavía no hay entregas registradas.
-                </p>
-              ) : (
-                <div className="sg-listado">
-                  {entregas.map((entrega) => (
-                    <article
-                      className="sg-elemento"
-                      key={entrega.id_entrega}
-                    >
-                      <div className="sg-elemento-cabecera">
-                        <strong>
-                          Entrega #{entrega.id_entrega}
-                          {' — '}
-                          Versión {texto(entrega.version)}
-                        </strong>
-
-                        <span>
-                          {texto(entrega.estado)}
-                        </span>
-                      </div>
-
-                      <p>
-                        {texto(entrega.descripcion)}
-                      </p>
-                      <AdjuntosEntregaEmpresaE3
-                        referencia={referencia.trim()}
-                        idEntrega={entrega.id_entrega}
-                      />
-
-                      <p>
-                        <strong>
-                          Referencia:
-                        </strong>
-                        {' '}
-                        {texto(
-                          entrega.referencia_entrega,
-                        )}
-                      </p>
-
-                      <p>
-                        <strong>
-                          Fecha:
-                        </strong>
-                        {' '}
-                        {formatoFecha(
-                          entrega.fecha_entrega,
-                        )}
-                      </p>
-
-                      {entrega.estado === 'ENTREGADA' && (
-                        <div className="sg-acciones-entrega">
-                          <button
-                            type="button"
-                            disabled={
-                              revisandoEntrega !== null
-                            }
-                            onClick={() =>
-                              revisarEntrega(
-                                entrega,
-                                'ACEPTAR',
-                              )
-                            }
-                          >
-                            {revisandoEntrega === entrega.id_entrega
-                              ? 'Procesando...'
-                              : 'Aceptar entrega'}
-                          </button>
-
-                          <button
-                            type="button"
-                            className="sg-boton-secundario"
-                            disabled={
-                              revisandoEntrega !== null
-                            }
-                            onClick={() => {
-                              // Prepara la observación de la entrega elegida y limpia el error anterior.
-                              setErrorRevision('')
-
-                              setObservandoEntrega(
-                                observandoEntrega === entrega.id_entrega
-                                  ? null
-                                  : entrega.id_entrega,
-                              )
-
-                              setDetalleObservacion('')
-                            }}
-                          >
-                            Registrar observaciones
-                          </button>
-                        </div>
-                      )}
-
-                      {entrega.estado === 'ENTREGADA' &&
-                        observandoEntrega === entrega.id_entrega && (
-                          <div className="sg-formulario-observacion">
-                            <label
-                              htmlFor={`sg-observacion-${entrega.id_entrega}`}
-                            >
-                              Detalle de las observaciones
-                            </label>
-
-                            <textarea
-                              id={`sg-observacion-${entrega.id_entrega}`}
-                              rows={4}
-                              maxLength={3000}
-                              value={detalleObservacion}
-                              onChange={(evento) =>
-                                setDetalleObservacion(
-                                  evento.target.value,
-                                )
-                              }
-                              disabled={
-                                revisandoEntrega !== null
-                              }
-                              placeholder="Describe las observaciones de la entrega"
-                            />
-
+                        {entrega.estado === 'ENTREGADA' && (
+                          <div className="sg-acciones-entrega">
                             <button
                               type="button"
                               disabled={
-                                revisandoEntrega !== null ||
-                                !detalleObservacion.trim()
+                                revisandoEntrega !== null
                               }
                               onClick={() =>
                                 revisarEntrega(
                                   entrega,
-                                  'OBSERVAR',
+                                  'ACEPTAR',
                                 )
                               }
                             >
-                              Enviar observaciones
+                              {revisandoEntrega === entrega.id_entrega
+                                ? 'Procesando...'
+                                : 'Aceptar entrega'}
+                            </button>
+
+                            <button
+                              type="button"
+                              className="sg-boton-secundario"
+                              disabled={
+                                revisandoEntrega !== null
+                              }
+                              onClick={() => {
+                                // Prepara la observación de la entrega elegida y limpia el error anterior.
+                                setErrorRevision('')
+
+                                setObservandoEntrega(
+                                  observandoEntrega === entrega.id_entrega
+                                    ? null
+                                    : entrega.id_entrega,
+                                )
+
+                                setDetalleObservacion('')
+                              }}
+                            >
+                              Registrar observaciones
                             </button>
                           </div>
                         )}
-                    </article>
-                  ))}
-                </div>
-              )}
-            </div>
 
+                        {entrega.estado === 'ENTREGADA' &&
+                          observandoEntrega === entrega.id_entrega && (
+                            <div className="sg-formulario-observacion">
+                              <label
+                                htmlFor={`sg-observacion-${entrega.id_entrega}`}
+                              >
+                                Detalle de las observaciones
+                              </label>
+
+                              <textarea
+                                id={`sg-observacion-${entrega.id_entrega}`}
+                                rows={4}
+                                maxLength={3000}
+                                value={detalleObservacion}
+                                onChange={(evento) =>
+                                  setDetalleObservacion(
+                                    evento.target.value,
+                                  )
+                                }
+                                disabled={
+                                  revisandoEntrega !== null
+                                }
+                                placeholder="Describe las observaciones de la entrega"
+                              />
+
+                              <button
+                                type="button"
+                                disabled={
+                                  revisandoEntrega !== null ||
+                                  !detalleObservacion.trim()
+                                }
+                                onClick={() =>
+                                  revisarEntrega(
+                                    entrega,
+                                    'OBSERVAR',
+                                  )
+                                }
+                              >
+                                Enviar observaciones
+                              </button>
+                            </div>
+                          )}
+                      </details>
+                    )}
+                  </ListaProgresiva>
+                )}
+              </div>
+
+            </div>
             <div className="sg-nota">
               La visualización de una prestación no
               confirma por sí sola un pago realizado.
@@ -1191,7 +1183,24 @@ function Seguimiento() {
                   placeholder="Explica lo ocurrido para que Skilly pueda revisarlo."
                 />
 
-                {motivoReclamo === 'Cancelación solicitada por la organización' && (
+                {motivoReclamo === 'Incumplimiento de entregables o condiciones' && <fieldset>
+                  <legend>Antecedentes de la controversia</legend>
+                  {prestacion.hitos_contrato?.length > 0 && <fieldset>
+                    <legend>Hitos pactados que se cuestionan</legend>
+                    {prestacion.hitos_contrato.map((hito, indice) => {
+                      const numero = indice + 1
+                      return <label key={numero}><input type="checkbox" checked={hitosCuestionados.includes(numero)}
+                        onChange={e => setHitosCuestionados(e.target.checked ? [...hitosCuestionados, numero] : hitosCuestionados.filter(n => n !== numero))} />
+                        Hito {numero} · {hito.nombre} · {hito.criterio}</label>
+                    })}
+                  </fieldset>}
+                  <label>Obligaciones contractuales cuestionadas<textarea required minLength={10} maxLength={2000} value={obligaciones}
+                    onChange={e => setObligaciones(e.target.value)} /></label>
+                  {entregas.map(x => <label key={x.id_entrega}><input type="checkbox" checked={entregasDiscutidas.includes(x.id_entrega)}
+                    onChange={e => setEntregasDiscutidas(e.target.checked ? [...entregasDiscutidas, x.id_entrega] : entregasDiscutidas.filter(id => id !== x.id_entrega))} />
+                    Entrega #{x.id_entrega} · versión {x.version} · {x.descripcion}</label>)}
+                </fieldset>}
+                {['Cancelación solicitada por la organización', 'Incumplimiento de entregables o condiciones'].includes(motivoReclamo) && (
                   <div className="sg-nota">
                     <label htmlFor="sg-evidencia-cancelacion">Documento justificativo (opcional, privado, PDF/JPG/PNG, máximo 5 MB)</label>
                     <input id="sg-evidencia-cancelacion" type="file" accept=".pdf,.jpg,.jpeg,.png"
@@ -1323,6 +1332,8 @@ function Seguimiento() {
           <details id="sg-pago" className="sg-acordeon sg-acordeon-pago" open>
             <summary><span><small>04 · ECONOMÍA</small> Pago y transferencia</span><span className="sg-flecha">⌄</span></summary>
             <PagoEmpresaSeguimiento
+              servicio={servicio?.nombre}
+              precio={servicio?.precio_contratacion}
               referencia={referenciaConsultada}
               prestacion={prestacion}
             />

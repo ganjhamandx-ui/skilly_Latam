@@ -1,0 +1,55 @@
+.vg-validacion { min-width: 0; color: var(--sk-texto-inverso-suave); font-variant-numeric: tabular-nums; }
+.vg-lienzo { display: block; width: 100%; height: auto; overflow: visible; isolation: isolate; }
+.vg-validacion > p { margin: .6rem 0; line-height: 1.5; }
+.vg-color { stop-color: var(--pigmento); }
+.vg-medio { stop-color: color-mix(in srgb, var(--pigmento) 65%, var(--sk-lavanda-clara)); }
+.vg-luz { stop-color: color-mix(in srgb, var(--pigmento) 38%, var(--sk-lavanda-clara)); }
+.vg-brillo { stop-color: var(--sk-superficie); }
+.vg-oscuro { stop-color: color-mix(in srgb, var(--pigmento) 65%, var(--sk-noche)); }
+.vg-sombra { stop-color: color-mix(in srgb, var(--pigmento) 25%, var(--sk-noche)); }
+.vg-total, .vg-pieza { pointer-events: none; }
+.vg-total text { fill: var(--sk-texto-inverso-suave); text-anchor: middle; font-size: 11px; }
+.vg-total text:first-child { font-weight: 650; font-size: 24px; fill: var(--sk-superficie); }
+.vg-porcentaje {
+  fill: var(--sk-superficie); stroke: var(--sk-indigo); stroke-width: 2px; paint-order: stroke;
+  text-anchor: middle; dominant-baseline: central; font-size: 13px; font-weight: 650;
+}
+.vg-pieza[data-activa="true"], .vg-control[data-activa="true"] :is(.vg-contacto-movil, .vg-punto) {
+  transform: translate(var(--dx), var(--dy));
+}
+.vg-pieza[data-activa="true"] { filter: brightness(1.13) drop-shadow(0 2px 2px var(--sk-velo)); }
+.vg-control { cursor: pointer; outline: none; }
+.vg-contacto path { fill: transparent; }
+.vg-anotacion { color: var(--sk-plata); }
+.vg-anotacion polyline, .vg-anotacion line { fill: none; stroke: currentColor; stroke-width: 1; stroke-linejoin: round; }
+.vg-anotacion line { opacity: 0; }
+.vg-anotacion circle { fill: var(--sk-superficie); stroke: var(--sk-indigo); stroke-width: 1; }
+.vg-anotacion text { fill: currentColor; font-size: 13px; font-weight: 650; }
+.vg-control[data-activa="true"] .vg-anotacion { color: var(--sk-lavanda-clara); }
+.vg-control[data-activa="true"] .vg-anotacion :is(line, polyline) { opacity: 1; stroke-width: 1.7; }
+.vg-control:focus-visible .vg-anotacion text { text-decoration: underline; fill: var(--sk-superficie); }
+.vg-reserva-tooltip { min-height: 2.65rem; display: grid; place-items: start center; margin-top: .3rem; }
+.vg-borde-estado { stroke: var(--sk-plata); stroke-width: .7; pointer-events: none; }
+.vg-borde-estado[data-vacio="true"] { stroke-opacity: .65; }
+.vg-borde-estado[data-activa="true"] { stroke: var(--sk-lavanda-clara); stroke-width: 1.8; }
+.vg-contacto-borde { fill: transparent; stroke: transparent; stroke-width: 5; }
+.vg-control:focus-visible .vg-contacto-borde { stroke: var(--sk-lavanda-clara); stroke-width: 1.3; }
+.vg-reserva-tooltip > * { grid-area: 1 / 1; }
+.vg-clave-borde { max-width: 100%; text-align: center; font-size: .72rem; line-height: 1.35; color: var(--sk-plata); }
+.vg-clave-borde[data-oculta="true"] { visibility: hidden; }
+.vg-clave-borde ul { display: flex; justify-content: center; flex-wrap: wrap; gap: .25rem; margin: .18rem 0 0; padding: 0; list-style: none; }
+.vg-clave-borde li { padding: .09rem .32rem; border: 1px solid var(--sk-borde-inverso); border-radius: .35rem; color: var(--sk-lavanda-clara); }
+.vg-clave-borde li[data-vacio="true"] { background: var(--sk-noche-hover); color: var(--sk-plata); }
+.vg-tooltip {
+  max-width: 100%; padding: .45rem .65rem; border: 1px solid var(--sk-borde-inverso); border-radius: var(--sk-radio-control);
+  background: var(--sk-noche-hover); color: var(--sk-superficie); font-size: .8125rem; line-height: 1.45; text-align: center;
+  box-shadow: var(--sk-sombra-panel); overflow-wrap: anywhere;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .vg-pieza, .vg-contacto-movil, .vg-punto { transition: transform 180ms ease-out, filter 180ms ease-out; }
+  .vg-anotacion { transition: color 180ms ease-out; }
+  .vg-anotacion line { transition: opacity 180ms ease-out; }
+  .vg-pieza { animation: vg-aparecer 260ms ease-out backwards; }
+  .vg-anotacion { animation: vg-aparecer 220ms 90ms ease-out backwards; }
+  @keyframes vg-aparecer { from { opacity: 0; } to { opacity: 1; } }
+}

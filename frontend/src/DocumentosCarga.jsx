@@ -84,8 +84,10 @@ export default function DocumentosCarga() {
     evento.preventDefault()
 
     if (enviando || !archivo) return
-    if (!politica || (!politica.nuevos_permitidos &&
-        (!idReemplazado || !politica.ids_rechazados?.includes(idReemplazado)))) {
+    const autorizada = idReemplazado
+      ? politica?.ids_rechazados?.includes(idReemplazado)
+      : politica?.nuevos_permitidos
+    if (!autorizada) {
       setError('La carga está bloqueada. Solo puedes corregir un documento rechazado.')
       return
     }
@@ -204,34 +206,22 @@ export default function DocumentosCarga() {
   }
 
   
-  /**
-   * Selecciona una corrección autorizada o una carga nueva del mismo tipo según la política actual.
-   * @param {Object} documento Documento elegido con identificador, tipo y estado de revisión.
-   * @returns {void} Conserva el identificador a reemplazar solo si el documento rechazado es corregible.
-   */
   function prepararNuevaVersion(documento) {
-    const esRechazado = documento.estado_revision === 'RECHAZADA'
-    const corregible = esRechazado && politica?.ids_rechazados?.includes(documento.id_documento)
-    if (!corregible && !politica?.nuevos_permitidos) {
-      setError('Este documento no puede reemplazarse durante la validación inicial.')
-      return
-    }
-    const tipoDocumento = String(documento.tipo_documento || '')
-    setTipo(tipoDocumento)
-    setIdReemplazado(corregible ? documento.id_documento : null)
+    if (!accionCargaDocumento(documento, politica)) return
+    setTipo(String(documento.tipo_documento || ''))
+    setIdReemplazado(documento.id_documento)
     setArchivo(null)
     setError('')
     setExito('')
-    setAvisoNuevaVersion(
-      corregible
-        ? `Corrección del documento rechazado ${documento.nombre_archivo} (#${documento.id_documento}). La versión anterior permanece en el historial.`
-        : `Nuevo documento del tipo ${tipoDocumento}. No altera revisiones previas.`,
-    )
-    if (campoArchivo.current) {
-      campoArchivo.current.value = ''
-      campoArchivo.current.click()
-    }
+    setAvisoNuevaVersion(`Corrección de ${documento.nombre_archivo} (#${documento.id_documento}). La versión anterior permanece en el historial.`)
   }
+
+  useEffect(() => {
+    if (idReemplazado && campoArchivo.current) {
+      campoArchivo.current.value = ''
+      campoArchivo.current.focus()
+    }
+  }, [idReemplazado])
 
   const historial = [...documentos].sort((a, b) => {
     const fechaA = Date.parse(a.fecha_carga || '') || 0
@@ -239,6 +229,9 @@ export default function DocumentosCarga() {
     if (fechaA !== fechaB) return fechaB - fechaA
     return Number(b.id_documento || 0) - Number(a.id_documento || 0)
   })
+
+  const esperaDevolucion = politica?.estado_solicitud === 'EN_REVISION' &&
+    historial.some((documento) => documento.estado_revision === 'RECHAZADA')
 
   const agrupados = Object.groupBy
     ? Object.groupBy(historial, (item) => item.tipo_documento)
@@ -257,14 +250,20 @@ return (
         revisi&oacute;n de Skilly. Puedes agregar varios documentos.
       </p>
 
-      {politica && !politica.nuevos_permitidos && !idReemplazado && (
+      {politica && !politica.nuevos_permitidos && !politica.ids_rechazados?.includes(idReemplazado) && (
         <p className="dc-instruccion" role="status">
           Carga inicial cerrada. Durante la validación no puedes adjuntar nuevos documentos.
-          Solo podrás corregir aquellos que SKILLY rechace. Tras aprobar tu entrevista
-          y validar definitivamente tu perfil, podrás presentar nuevas capacitaciones.
+          {esperaDevolucion
+            ? ' SKILLY registró un rechazo. Podrás adjuntar la versión corregida cuando administración devuelva formalmente la solicitud.'
+            : ' Solo podrás corregir los archivos rechazados de una solicitud devuelta. Tras aprobar tu entrevista y validar definitivamente tu perfil, podrás presentar nuevas capacitaciones.'}
         </p>
       )}
-      {(!politica || politica.nuevos_permitidos || Boolean(idReemplazado)) && (
+      {politica?.puede_reenviar && (
+        <p className="dc-instruccion" role="status">
+          Las correcciones están listas. Abre «Solicitar validación» para reenviarlas a revisión.
+        </p>
+      )}
+      {(politica?.nuevos_permitidos || politica?.ids_rechazados?.includes(idReemplazado)) && (
       <form className="dc-formulario" onSubmit={subirDocumento}>
         {avisoNuevaVersion && (
           <p className="dc-exito" role="status">{avisoNuevaVersion}</p>
@@ -284,6 +283,9 @@ return (
             onChange={(evento) => { setTipo(evento.target.value); setIdReemplazado(null) }}
           >
             <option value="">Selecciona el tipo</option>
+            {idReemplazado && !['TITULO', 'CERTIFICADO', 'CURRICULUM', 'IDENTIDAD', 'EXPERIENCIA', 'OTRO'].includes(tipo) &&
+              <option value={tipo}>{tipo}</option>}
+            <option value="IDENTIDAD">Documento de identidad</option>
             <option value="TITULO">T&iacute;tulo profesional</option>
             <option value="CERTIFICADO">Certificado</option>
             <option value="CURRICULUM">Curr&iacute;culum</option>
@@ -316,8 +318,8 @@ return (
           {enviando
             ? 'Subiendo documento...'
             : idReemplazado
-              ? 'Enviar corrección del rechazado'
-              : 'Adjuntar nuevo documento'}
+              ? 'Guardar versión corregida'
+              : 'Agregar antecedente'}
         </button>
       </form>
       )}
@@ -345,7 +347,7 @@ return (
         <p>Todav&iacute;a no tienes documentos registrados.</p>
       )}
 
-            <div className="dc-listado">
+      <div className="dc-listado">
         {Object.entries(agrupados).map(([tipoDocumento, registros]) => (
           <section className="dc-grupo" key={tipoDocumento}>
             <div className="dc-grupo-cabecera">
@@ -359,7 +361,7 @@ return (
 
             {registros.map((documento, indice) => {
               // Calcula la acción permitida para cada documento antes de presentar sus controles.
-              const accionCarga = accionCargaDocumento(documento, politica, indice)
+              const accionCarga = accionCargaDocumento(documento, politica)
               const estadoVisible = documento.estado_revision || documento.estado
               const tono = {
                 APROBADA: 'sk-estado--exito',
@@ -367,19 +369,27 @@ return (
                 PENDIENTE: 'sk-estado--pendiente',
                 EN_REVISION: 'sk-estado--revision',
               }[estadoVisible] || ''
+              const anterior = indice > 0 && !accionCarga
+              const Ficha = anterior ? 'details' : 'article'
               return (
-              <article
-                className="dc-documento"
+              <Ficha
+                className={anterior ? 'ux-ficha ux-anterior' : 'dc-documento'}
                 key={documento.id_documento}
               >
+                {anterior && <summary>
+                  <span className="ux-meta">
+                    <span>{documento.nombre_archivo}</span>
+                    <strong className={`sk-estado ${tono}`}>{estadoVisible}</strong>
+                  </span>
+                </summary>}
                 <div>
-                  <h4>{documento.nombre_archivo}</h4>
+                  {!anterior && <h4>{documento.nombre_archivo}</h4>}
                   <p>
                     {indice === 0
                       ? 'Carga m\u00e1s reciente'
                       : 'Carga anterior conservada'}
                   </p>
-                  <p>Estado del archivo: <strong className={`sk-estado ${tono}`}>{estadoVisible}</strong></p>
+                  {!anterior && <p>Estado del archivo: <strong className={`sk-estado ${tono}`}>{estadoVisible}</strong></p>}
                   {documento.observacion_revision && (
                     <p>Observación de SKILLY: {documento.observacion_revision}</p>
                   )}
@@ -410,7 +420,7 @@ return (
                     Descargar
                   </button>
                 </div>
-              </article>
+              </Ficha>
               )
             })}
           </section>

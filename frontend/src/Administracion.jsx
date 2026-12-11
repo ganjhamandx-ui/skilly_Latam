@@ -1,6 +1,8 @@
+import ListaProgresiva from './ListaProgresiva.jsx'
 import { accionContrato } from './accionContrato.mjs'
 import { formatoMonetario as formatoMonto, mostrarPrecio } from './precios.mjs'
 import TarjetaSolicitud from './TarjetaSolicitud.jsx'
+import { nombreEstado } from './estadosSolicitud.mjs'
 import MarcaSkilly from './MarcaSkilly.jsx'
 import { mensajeApi as mensajeError, mensajeExcepcion, resultadoIncierto } from './mensajesApi.mjs'
 import { enfocarContenido } from './navegarContenido.mjs'
@@ -63,16 +65,21 @@ async function obtenerJson(ruta, opciones = {}, { incierto = false } = {}) {
 
 
 
+function TarjetaExpediente({ titulo, children, amplia = false, indicador }) {
+  return (
+    <section aria-label={titulo} className={'adm-ficha-tarjeta' + (amplia ? ' adm-ficha-ancha' : '')}>
+      <header className="adm-ficha-cabecera"><h3>{titulo}</h3>{indicador}</header>
+      {children}
+    </section>
+  )
+}
+
 /**
  * Integra sesión, responsabilidad de solicitudes, coordinación y gestión de pagos.
  * Cada escritura comprueba su respuesta antes de actualizar el panel; el servidor
  * conserva la validación de permisos, transiciones y condiciones económicas.
  * @returns {import('react').ReactElement} Acceso o panel administrativo de la sesión.
  */
-function GestionSolicitud({ directa, children }) {
-  return directa ? <details><summary>Consultar expediente y gestiones administrativas</summary>{children}</details> : children
-}
-
 function Administracion() {
   const [usuario, setUsuario] = useState(null)
   const [vistaGestion, setVistaGestion] = useState('solicitudes')
@@ -176,6 +183,7 @@ function Administracion() {
   const coordinacion = idSolicitudSeleccionada &&
     detalleCoordinacion?.solicitud?.id_solicitud === idSolicitudSeleccionada &&
     detalleCoordinacion.solicitud.estado === seleccion.estado ? detalleCoordinacion : null
+  const intermediadas = solicitudes.filter(solicitud => !solicitud.marketplace)
   const gestion = coordinacion?.gestion_precontractual
   const idResponsable = seleccion && responsable(seleccion)?.id_usuario
   const esResponsable = idResponsable != null && String(idResponsable) === String(usuario?.id_usuario)
@@ -979,9 +987,17 @@ function Administracion() {
         ) : (
           <>
             <section className="adm-resumen" aria-busy={!bandejaConsultada && cargando} aria-label="Resumen de solicitudes">
-              <div><span>Solicitudes de intermediación</span><strong>{bandejaConsultada ? solicitudes.filter(x => !x.marketplace).length : '—'}</strong></div>
-              <div><span>Intermediadas sin asignar</span><strong>{bandejaConsultada ? solicitudes.filter(x => !x.marketplace && sinResponsable(x)).length : '—'}</strong></div>
-              <div><span>Solicitudes del Marketplace</span><strong>{bandejaConsultada ? solicitudes.filter(x => x.marketplace).length : '—'}</strong></div>
+              {[
+                ['Solicitudes de intermediación', intermediadas.length, solicitudes.length, 'del total'],
+                ['Intermediadas sin asignar', intermediadas.filter(sinResponsable).length, intermediadas.length, 'de las intermediadas'],
+                ['Solicitudes del Marketplace', solicitudes.length - intermediadas.length, solicitudes.length, 'del total'],
+              ].map(([titulo, cantidad, total, base]) => <div key={titulo}>
+                <span>{titulo}</span><strong>{bandejaConsultada ? cantidad : '—'}</strong>
+                {bandejaConsultada && total > 0 && <>
+                  <span className="adm-medidor" aria-hidden="true"><i style={{ width: `${cantidad / total * 100}%` }} /></span>
+                  <small>{Math.round(cantidad / total * 100)}% {base}</small>
+                </>}
+              </div>)}
             </section>
 
 
@@ -1066,41 +1082,27 @@ function Administracion() {
               )}
 
               {!errorPagos && pagosVisibles.length > 0 && (
-                <div className="adm-lista">
-                  {pagosVisibles.map((pago) => (
+                <ListaProgresiva items={pagosVisibles} nombre="pagos" className="ux-lista">
+                  {(pago) => (
                     <article
                       key={pago.id_pago}
                       className="adm-item"
                       style={{ cursor: 'default' }}
                     >
-                      <span className="adm-item-cuerpo">
-                        <strong>
-                          Pago #{pago.id_pago} | Prestación #{pago.id_prestacion}
-                        </strong>
-
-                        <span>
-                          Total: {formatoMonto(pago.monto_total, pago.moneda)}
-                        </span>
-
-                        <span>
-                          Comisión: {formatoMonto(pago.monto_comision, pago.moneda)}
-                          {' | '}
-                          Neto profesional: {formatoMonto(
-                            pago.monto_neto_profesional,
-                            pago.moneda,
-                          )}
-                        </span>
-
-                        <span>
-                          Método: {pago.metodo_pago || 'No informado'}
-                          {' | '}
-                          Verificación: {pago.estado_verificacion || 'No informada'}
-                        </span>
-                      </span>
-
-                      <span className="adm-estado">
-                        {pago.estado_pago}
-                      </span>
+                      <div className="adm-item-cuerpo">
+                        <div className="ux-meta">
+                          <strong>Pago #{pago.id_pago}</strong>
+                          <span className="adm-estado">{pago.estado_pago}</span>
+                        </div>
+                        <span>Prestación #{pago.id_prestacion} · {pago.metodo_pago || 'No informado'}</span>
+                        <strong className="ux-importe">{formatoMonto(pago.monto_total, pago.moneda)}</strong>
+                        <span>Verificación: {pago.estado_verificacion || 'No informada'}</span>
+                        <details className="ux-ficha">
+                          <summary>Comisión y neto</summary>
+                          <p>Comisión: {formatoMonto(pago.monto_comision, pago.moneda)}</p>
+                          <p>Neto profesional: {formatoMonto(pago.monto_neto_profesional, pago.moneda)}</p>
+                        </details>
+                      </div>
 
                       <button
                         type="button"
@@ -1111,8 +1113,8 @@ function Administracion() {
                         Ver detalle
                       </button>
                     </article>
-                  ))}
-                </div>
+                  )}
+                </ListaProgresiva>
               )}
 
               {(cargandoDetallePago || errorDetallePago || detallePago) && (
@@ -1318,7 +1320,17 @@ function Administracion() {
                         )}
 
                       {detallePago.pago.estado_pago === 'RETENIDO' &&
-                        detallePago.pago.estado_verificacion === 'VERIFICADO' && (
+                        detallePago.pago.estado_verificacion === 'VERIFICADO' &&
+                        !detallePago.ultima_entrega_aceptada && (
+                          <p className="adm-nota">
+                            Pago retenido y verificado. Para solicitar la liberación,
+                            la organización debe aceptar la última entrega.
+                          </p>
+                        )}
+
+                      {detallePago.pago.estado_pago === 'RETENIDO' &&
+                        detallePago.pago.estado_verificacion === 'VERIFICADO' &&
+                        detallePago.ultima_entrega_aceptada && (
                           <section
                             aria-label="Liberación administrativa del pago"
                             style={{
@@ -1390,7 +1402,7 @@ function Administracion() {
                           {detallePago.pago.fecha_liberacion && (
                             <span style={{ display: 'block', marginTop: 6 }}>
                               Fecha de liberación:{' '}
-                              {new Date(detallePago.pago.fecha_liberacion).toLocaleString('es-CL')}
+                              {new Date(detallePago.pago.fecha_liberacion).toLocaleString('es-CL', { timeZone: 'America/Santiago' })}
                             </span>
                           )}
                         </div>
@@ -1418,8 +1430,8 @@ function Administracion() {
                           No existen cambios de estado registrados.
                         </p>
                       ) : (
-                        <div className="adm-lista">
-                          {detallePago.historial.map((evento) => (
+                        <ListaProgresiva items={detallePago.historial} nombre="movimientos" className="ux-lista ux-lista--lineal">
+                          {(evento) => (
                             <div
                               key={evento.id_historial_pago}
                               className="adm-item"
@@ -1434,7 +1446,7 @@ function Administracion() {
                                   {evento.fecha_cambio
                                     ? new Date(
                                       evento.fecha_cambio,
-                                    ).toLocaleString('es-CL')
+                                    ).toLocaleString('es-CL', { timeZone: 'America/Santiago' })
                                     : 'Sin fecha'}
                                 </span>
                                 <span>
@@ -1442,8 +1454,8 @@ function Administracion() {
                                 </span>
                               </span>
                             </div>
-                          ))}
-                        </div>
+                          )}
+                        </ListaProgresiva>
                       )}
                     </>
                   )}
@@ -1490,11 +1502,11 @@ function Administracion() {
               {visibles.length === 0 ? (
                 <p className="adm-vacio">No hay solicitudes en esta vista.</p>
               ) : (
-                <div className="sk-solicitudes-grid">
-                  {visibles.map(item => <TarjetaSolicitud key={item.id_solicitud} numero={item.id_solicitud}
+                <ListaProgresiva items={visibles} nombre="solicitudes" className="sk-solicitudes-grid" paso={12}>
+                  {item => <TarjetaSolicitud key={item.id_solicitud} numero={item.id_solicitud}
                     organizacion={item.empresa?.nombre_organizacion} servicio={item.servicio?.nombre}
-                    estado={item.estado} coordinacion={item.estado_coordinacion} onDetalle={() => setSeleccion(item)} />)}
-                </div>
+                  estado={item.estado} coordinacion={item.estado_coordinacion} onDetalle={() => setSeleccion(item)} />}
+                </ListaProgresiva>
               )}
             </section>
 
@@ -1502,275 +1514,244 @@ function Administracion() {
               <VentanaAdministracion abierta titulo={`Solicitud empresarial #${seleccion.id_solicitud}`}
                 bloqueado={asignando || proponiendo || confirmandoAsociacion || preparandoPrestacion || agendandoPrimeraReunion}
                 onCerrar={() => setSeleccion(null)}>
-              <section className="adm-panel adm-detalle">
-                <div className="adm-panel-header">
-                  <div>
-                    <span className="adm-eyebrow">DETALLE EMPRESARIAL</span>
-                    <h2>Solicitud #{seleccion.id_solicitud}</h2>
-                  </div>
-                  <button className="adm-secundario" type="button"
-                    onClick={() => setSeleccion(null)}>Cerrar detalle</button>
-                </div>
-                <div className="adm-datos">
-                  <div><small>Empresa</small><strong>{seleccion.empresa?.nombre_organizacion || 'No indicada'}</strong></div>
-                  <div><small>Servicio</small><strong>{seleccion.servicio?.nombre || 'No indicado'}</strong></div>
-                  <div><small>Precio de contratación</small><strong>{mostrarPrecio(seleccion.referencia_presupuesto)}</strong></div>
-                  <div><small>Contacto</small><strong>{seleccion.contacto?.nombre || 'No indicado'}</strong></div>
-                  <div><small>Correo</small><strong>{seleccion.contacto?.correo || 'No indicado'}</strong></div>
-                  <div><small>Estado de solicitud</small><strong>{seleccion.estado}</strong></div>
-                  {seleccion.estado_prestacion && <div><small>Prestación #{seleccion.id_prestacion}</small><strong>{seleccion.estado_prestacion}</strong></div>}
-                  {seleccion.fecha_cierre && <div><small>Fecha de cierre</small><strong>{new Date(seleccion.fecha_cierre).toLocaleString('es-CL')}</strong></div>}
-                  {coordinacion?.profesional_titular && <div><small>Profesional titular del servicio</small><strong>{coordinacion.profesional_titular}</strong></div>}
-                  <div><small>Responsable administrativo</small><strong>{responsable(seleccion)?.correo || 'Sin asignar'}</strong></div>
-                </div>
-                {seleccion.marketplace && <section aria-label="Historial del Marketplace">
-                  <h3>Historial del Marketplace</h3>
-                  {errorCoordinacion && <p role="alert">{errorCoordinacion}</p>}
-                  {!coordinacion && !errorCoordinacion && <p role="status">Consultando historial…</p>}
-                  <ol className="adm-historial-solicitud">{coordinacion?.historial_marketplace?.map((evento, indice) =>
-                    <li key={indice}><time dateTime={evento.fecha}>{new Date(evento.fecha).toLocaleString('es-CL')}</time>
-                      <strong>{evento.accion.replaceAll('_', ' ')}</strong>
-                      {evento.detalle && <span>{evento.detalle}</span>}
-                      <small>{evento.responsable || 'Sin responsable individual registrado'}</small>
-                    </li>)}</ol>
-                </section>}
-                <GestionSolicitud directa={seleccion.marketplace}>
-                <section className="adm-coordinacion">
-                  <h3>Coordinación y contratación</h3>
-                  <p>Consulta administrativa del avance de esta solicitud.</p>
+              <div className="adm-detalle adm-expediente">
+                <TarjetaExpediente titulo="Resumen de la solicitud" amplia
+                  indicador={<span className="sk-solicitud-estado" data-estado={seleccion.estado}>{nombreEstado(seleccion.estado)}</span>}>
+                  <dl className="adm-ficha-datos">
+                    <div><dt>Servicio</dt><dd>{seleccion.servicio?.nombre || 'No indicado'}</dd></div>
+                    <div><dt>Organización</dt><dd>{seleccion.empresa?.nombre_organizacion || 'No indicada'}</dd></div>
+                    {coordinacion && <div><dt>Profesional titular</dt><dd>{coordinacion.profesional_titular || 'Sin registrar'}</dd></div>}
+                    <div><dt>Responsable administrativo</dt><dd>{responsable(seleccion)?.correo || 'Sin asignar'}</dd>
+                      {gestion && !seleccion.asignacion_actual && (
+                        <dd><button type="button" className="adm-secundario" disabled={asignando}
+                          onClick={() => autoasignar(seleccion)}>
+                          {asignando ? 'Asignando...' : 'Asignarme esta solicitud'}
+                        </button></dd>
+                      )}
+                    </div>
+                    <div><dt>Precio de contratación</dt><dd>{mostrarPrecio(seleccion.referencia_presupuesto)}</dd></div>
+                    {seleccion.fecha_cierre && <div><dt>Fecha de cierre</dt><dd>{new Date(seleccion.fecha_cierre).toLocaleString('es-CL', { timeZone: 'America/Santiago' })}</dd></div>}
+                  </dl>
+                  <details className="adm-ficha-contacto">
+                    <summary>Contacto de la organización</summary>
+                    <p>{seleccion.contacto?.nombre || 'Sin nombre registrado'} · {seleccion.contacto?.correo || 'Sin correo registrado'}</p>
+                  </details>
+                  {coordinacion && <dl className="adm-ficha-cifras">
+                    <div><dt>Profesionales asociados</dt><dd>{coordinacion.asociaciones?.length ?? 0}</dd></div>
+                    <div><dt>Reservas registradas</dt><dd>{coordinacion.reservas?.length ?? 0}</dd></div>
+                    <div><dt>Reuniones registradas</dt><dd>{coordinacion.reuniones?.length ?? 0}</dd></div>
+                    <div><dt>Eventos de coordinación</dt><dd>{coordinacion.historial_coordinacion?.length ?? 0}</dd></div>
+                    <div><dt>Prestación {coordinacion.prestacion && '#' + coordinacion.prestacion.id_prestacion}</dt>
+                      <dd>{coordinacion.prestacion ? nombreEstado(coordinacion.prestacion.estado) : 'No preparada'}</dd></div>
+                  </dl>}
+                  {cargandoCoordinacion && <p role="status">Consultando coordinación…</p>}
+                  {errorCoordinacion && <p role="alert" className="adm-error">{errorCoordinacion}</p>}
+                </TarjetaExpediente>
 
-                  {cargandoCoordinacion && (
-                    <p>Consultando coordinación...</p>
-                  )}
+                {coordinacion && <TarjetaExpediente titulo={seleccion.marketplace ? 'Decisión del profesional titular' : 'Asociación profesional'}
+                  indicador={<span className="sk-solicitud-estado">{seleccion.marketplace ? 'Directa' : 'Histórica'}</span>}>
+                  {!coordinacion.asociaciones?.length && <p>Sin profesional asociado.</p>}
+                  {!seleccion.marketplace && ['PROPONER', 'CONFIRMAR'].includes(gestion) && <p>Este expediente conserva la asociación administrativa del flujo histórico.</p>}
+                  {!seleccion.marketplace && esResponsable && gestion === 'PROPONER' && (
+                      <button
+                        type="button"
+                        className="adm-accion"
+                        disabled={proponiendo}
+                        onClick={proponerAsociacion}
+                      >
+                        {proponiendo
+                          ? 'Registrando propuesta...'
+                          : 'Proponer asociación'}
+                      </button>
+                    )}
 
-                  {errorCoordinacion && (
-                    <p role="alert">
-                      No se pudo consultar la coordinación: {errorCoordinacion}
-                    </p>
-                  )}
-
-                  {coordinacion && (
-                    <>
-                      <div className="adm-datos">
-                        <div>
-                          <small>Profesionales asociados</small>
-                          <strong>{coordinacion.asociaciones?.length ?? 0}</strong>
-                        </div>
-                        <div>
-                          <small>Reservas registradas</small>
-                          <strong>{coordinacion.reservas?.length ?? 0}</strong>
-                        </div>
-                        <div>
-                          <small>Reuniones registradas</small>
-                          <strong>{coordinacion.reuniones?.length ?? 0}</strong>
-                        </div>
-                        <div>
-                          <small>Eventos de coordinación</small>
-                          <strong>{coordinacion.historial_coordinacion?.length ?? 0}</strong>
-                        </div>
-                        <div>
-                          <small>Prestación</small>
-                          <strong>
-                            {coordinacion.prestacion?.estado || 'No preparada'}
-                          </strong>
-                        </div>
+                  {seleccion.estado === 'PENDIENTE_PROFESIONAL' && <p>En espera de la decisión del profesional titular.</p>}
+                  {(coordinacion.asociaciones ?? []).map(
+                    (asociacion, indice) => (
+                      <div key={indice}>
+                        {asociacion.decision_directa?.RETIRAR_SOLICITUD ? <div>
+                          {asociacion.decision_directa.ACEPTAR_SOLICITUD && <p>El profesional titular aceptó la solicitud.</p>}
+                          <p>La organización retiró la solicitud antes de la contratación.</p>
+                        </div> : <p>
+                          {asociacion.tipo_asociacion === 'DIRECTA' ? 'Decisión del profesional titular:' : 'Asociación histórica:'}
+                          {' '}<strong>{nombreEstado(asociacion.estado)}</strong>
+                        </p>}
+                        {asociacion.decision_directa?.RECHAZAR_SOLICITUD && <div>
+                          <p>Motivo interno · {asociacion.decision_directa.RECHAZAR_SOLICITUD.motivo}</p>
+                          <p>{asociacion.decision_directa.RECHAZAR_SOLICITUD.observacion}</p>
+                          {esResponsable && gestion === 'COMUNICAR_RECHAZO' && <form onSubmit={async e => {
+                            e.preventDefault()
+                            const texto = new FormData(e.currentTarget).get('texto')
+                            if (!window.confirm('¿Publicar esta comunicación en el seguimiento privado de la organización?')) return
+                            try {
+                              await accionContrato(`/api/coordinacion/administracion/solicitudes/${seleccion.id_solicitud}/comunicar-rechazo/`, { texto })
+                              setAviso('Rechazo comunicado a la organización.')
+                              await cargar()
+                            } catch (error) { setErrorCoordinacion(error.message) }
+                          }}>
+                            <label>Comunicación oficial<textarea name="texto" required maxLength={2000} /></label>
+                            <button className="adm-accion">Comunicar rechazo a organización</button>
+                          </form>}
+                          {asociacion.decision_directa.COMUNICAR_RECHAZO && <p>Comunicación publicada · {asociacion.decision_directa.COMUNICAR_RECHAZO.texto}</p>}
+                        </div>}
+                        {!seleccion.marketplace && esResponsable && gestion === 'CONFIRMAR' && (
+                            <button
+                              type="button"
+                              className="adm-accion"
+                              disabled={confirmandoAsociacion}
+                              onClick={() => confirmarAsociacion(
+                                asociacion.profesional?.id_profesional,
+                              )}
+                            >
+                              {confirmandoAsociacion
+                                ? 'Confirmando...'
+                                : 'Confirmar asociación'}
+                            </button>
+                          )}
                       </div>
+                    ),
+                  )}
+                </TarjetaExpediente>}
 
+                <TarjetaExpediente titulo="Objetivo y necesidad empresarial">
+                  <dl className="adm-ficha-lectura">
+                    <div><dt>Objetivo</dt><dd>{seleccion.objetivo || 'Sin registrar'}</dd></div>
+                    <div><dt>Necesidad empresarial</dt><dd>{seleccion.descripcion_necesidad || 'Sin registrar'}</dd></div>
+                  </dl>
+                </TarjetaExpediente>
 
-                      {esResponsable && gestion === 'PROPONER' && (
-                          <button
-                            type="button"
-                            className="adm-accion"
-                            disabled={proponiendo}
-                            onClick={proponerAsociacion}
-                          >
-                            {proponiendo
-                              ? 'Registrando propuesta...'
-                              : 'Proponer asociación'}
-                          </button>
-                        )}
+                {coordinacion && <details className="adm-ficha-tarjeta adm-ficha-ancha adm-ficha-movimientos">
+                  <summary>Movimientos registrados</summary>
+                  {seleccion.marketplace ? (
+                    <ol className="adm-historial-solicitud">{coordinacion.historial_marketplace?.map((evento, indice) =>
+                      <li key={indice}><time dateTime={evento.fecha}>{new Date(evento.fecha).toLocaleString('es-CL', { timeZone: 'America/Santiago' })}</time>
+                        <strong>{evento.accion.replaceAll('_', ' ')}</strong>
+                        {evento.detalle && <span>{evento.detalle}</span>}
+                        <small>{evento.responsable || 'Sin responsable individual registrado'}</small>
+                      </li>)}</ol>
+                  ) : (
+                    <ol className="adm-historial-solicitud">{coordinacion.historial_coordinacion?.map(h =>
+                      <li key={h.id_coordinacion}><time dateTime={h.fecha_registro}>{new Date(h.fecha_registro).toLocaleString('es-CL', { timeZone: 'America/Santiago' })}</time>
+                        <strong>{nombreEstado(h.tipo)}</strong><span>{h.detalle}</span>
+                        {h.responsable?.correo && <small>{h.responsable.correo}</small>}
+                      </li>)}</ol>
+                  )}
+                  {!(seleccion.marketplace ? coordinacion.historial_marketplace : coordinacion.historial_coordinacion)?.length &&
+                    <p>Sin movimientos registrados.</p>}
+                </details>}
 
-                      {seleccion.estado === 'PENDIENTE_PROFESIONAL' && <p>En espera de la decisión del profesional titular.</p>}
-                      {(coordinacion.asociaciones ?? []).map(
-                        (asociacion, indice) => (
-                          <div key={indice}>
-                            {asociacion.decision_directa?.RETIRAR_SOLICITUD ? <div>
-                              {asociacion.decision_directa.ACEPTAR_SOLICITUD && <p>El profesional titular aceptó la solicitud.</p>}
-                              <p>La organización retiró la solicitud antes de la contratación.</p>
-                            </div> : <p>
-                              {asociacion.tipo_asociacion === 'DIRECTA' ? 'Decisión del profesional titular:' : 'Asociación histórica:'}
-                              {' '}{asociacion.estado}
-                            </p>}
-                            {asociacion.decision_directa?.RECHAZAR_SOLICITUD && <div>
-                              <p>Motivo interno · {asociacion.decision_directa.RECHAZAR_SOLICITUD.motivo}</p>
-                              <p>{asociacion.decision_directa.RECHAZAR_SOLICITUD.observacion}</p>
-                              {esResponsable && gestion === 'COMUNICAR_RECHAZO' && <form onSubmit={async e => {
-                                e.preventDefault()
-                                const texto = new FormData(e.currentTarget).get('texto')
-                                if (!window.confirm('¿Publicar esta comunicación en el seguimiento privado de la organización?')) return
-                                try {
-                                  await accionContrato(`/api/coordinacion/administracion/solicitudes/${seleccion.id_solicitud}/comunicar-rechazo/`, { texto })
-                                  setAviso('Rechazo comunicado a la organización.')
-                                  await cargar()
-                                } catch (error) { setErrorCoordinacion(error.message) }
-                              }}>
-                                <label>Comunicación oficial<textarea name="texto" required maxLength={2000} /></label>
-                                <button className="adm-accion">Comunicar rechazo a organización</button>
-                              </form>}
-                              {asociacion.decision_directa.COMUNICAR_RECHAZO && <p>Comunicación publicada · {asociacion.decision_directa.COMUNICAR_RECHAZO.texto}</p>}
-                            </div>}
-                            {esResponsable && gestion === 'PREPARAR' && (
-                                <button
-                                  type="button"
-                                  className="adm-accion"
-                                  disabled={preparandoPrestacion}
-                                  onClick={() => prepararPrestacion(
-                                    asociacion.profesional?.id_profesional,
-                                  )}
-                                >
-                                  {preparandoPrestacion
-                                    ? 'Preparando...'
-                                    : 'Preparar prestación'}
-                                </button>
-                              )}
-                            {esResponsable && gestion === 'CONFIRMAR' && (
-                                <button
-                                  type="button"
-                                  className="adm-accion"
-                                  disabled={confirmandoAsociacion}
-                                  onClick={() => confirmarAsociacion(
-                                    asociacion.profesional?.id_profesional,
-                                  )}
-                                >
-                                  {confirmandoAsociacion
-                                    ? 'Confirmando...'
-                                    : 'Confirmar asociación'}
-                                </button>
-                              )}
-                          </div>
-                        ),
-                      )}
+                {coordinacion && (coordinacion.prestacion || gestion === 'PREPARAR') && (
+                  <TarjetaExpediente titulo="Condiciones de la prestación">
+                    {esResponsable && gestion === 'PREPARAR' && coordinacion.asociaciones.map(asociacion => (
+                      <button key={asociacion.profesional?.id_profesional} type="button" className="adm-accion"
+                        disabled={preparandoPrestacion} onClick={() => prepararPrestacion(asociacion.profesional?.id_profesional)}>
+                        {preparandoPrestacion ? 'Preparando...' : 'Preparar prestación'}
+                      </button>
+                    ))}
+                    {!coordinacion.prestacion && <p>Prestación pendiente de preparación.</p>}
+                    {coordinacion.prestacion && !coordinacion.prestacion.condiciones_comunicadas &&
+                      (!esResponsable || coordinacion.prestacion.estado !== 'PENDIENTE_CONTRATACION') && <p>Sin condiciones publicadas.</p>}
+                    {coordinacion.prestacion && (esResponsable || coordinacion.prestacion.condiciones_comunicadas) && (
+                      <ComunicarCondicionesAdministracion
+                        key={coordinacion.prestacion.id_prestacion}
+                        idSolicitud={seleccion.id_solicitud}
+                        prestacion={coordinacion.prestacion}
+                        onRegistrado={(prestacionActualizada) => {
+                          // Aplica la prestación actualizada solo si el panel conserva ese expediente seleccionado.
+                          setCoordinacion((anterior) =>
+                            anterior?.prestacion?.id_prestacion ===
+                            prestacionActualizada.id_prestacion
+                              ? {
+                                  ...anterior,
+                                  prestacion: prestacionActualizada,
+                                }
+                              : anterior
+                          )
+                        }}
+                      />
+                    )}
+                  </TarjetaExpediente>
+                )}
 
+                {coordinacion && <TarjetaExpediente titulo="Estado del agendamiento inicial">
+                  {coordinacion.prestacion?.estado === 'PENDIENTE_CONTRATACION' && (
+                    (coordinacion.reservas ?? []).some(reserva =>
+                      reserva.estado === 'ACTIVA' && reserva.disponibilidad?.estado === 'RESERVADA'
+                    ) ? (
+                      <p>Existe una reserva activa. Antes de agendar la primera reunión debe confirmarse que
+                        el pago de esta prestación esté RETENIDO. El backend verificará también el horario
+                        y las demás condiciones.</p>
+                    ) : (
+                      <p>La primera reunión no puede agendarse todavía. Se requiere pago verificado y
+                        retenido, con reserva ACTIVA y horario RESERVADA.</p>
+                    )
+                  )}
 
-                      {!seleccion.marketplace && coordinacion.historial_coordinacion?.length > 0 && (
-                        <details>
-                          <summary>Movimientos registrados</summary>
-                          <ul>
-                            {(coordinacion.historial_coordinacion ?? []).map(h =>
-                              <li key={h.id_coordinacion}>{h.detalle} · {new Date(h.fecha_registro).toLocaleString('es-CL')}</li>)}
-                          </ul>
-                        </details>
-                      )}
-                      {coordinacion.prestacion && (esResponsable || coordinacion.prestacion.condiciones_comunicadas) && (
-                        <ComunicarCondicionesAdministracion
-                          key={coordinacion.prestacion.id_prestacion}
-                          idSolicitud={seleccion.id_solicitud}
-                          prestacion={coordinacion.prestacion}
-                          onRegistrado={(prestacionActualizada) => {
-                            // Aplica la prestación actualizada solo si el panel conserva ese expediente seleccionado.
-                            setCoordinacion((anterior) =>
-                              anterior?.prestacion?.id_prestacion ===
-                              prestacionActualizada.id_prestacion
-                                ? {
-                                    ...anterior,
-                                    prestacion: prestacionActualizada,
-                                  }
-                                : anterior
-                            )
-                          }}
-                        />
-                      )}
-
-                      {coordinacion.prestacion?.estado ===
-                        'PENDIENTE_CONTRATACION' && (
-                          <div className="adm-detalle-pago">
-                            <h4>Estado del agendamiento inicial</h4>
-
-                            {(coordinacion.reservas ?? []).some(
-                              (reserva) =>
-                                reserva.estado === 'ACTIVA' &&
-                                reserva.disponibilidad?.estado === 'RESERVADA'
-                            ) ? (
-                              <p>
-                                Existe una reserva activa. Antes de agendar
-                                la primera reunión debe confirmarse que
-                                el pago de esta prestación esté RETENIDO.
-                                El backend verificará también el horario
-                                y las demás condiciones.
-                              </p>
-                            ) : (
-                              <p>
-                                La primera reunión no puede agendarse
-                                todavía. Se requiere pago verificado y
-                                retenido, con reserva ACTIVA y horario
-                                RESERVADA.
-                              </p>
-                            )}
-                          </div>
-                        )}
-
-                      {coordinacion.prestacion?.estado === 'CONTRATADA' && (
-                        <div className="adm-detalle-pago">
-                          <h4>Contratación confirmada</h4>
-                          <p>
-                            La prestación figura CONTRATADA.
-                            Revisa las reuniones registradas para consultar
-                            su agendamiento.
-                          </p>
-                        </div>
-                      )}
-
-
-                      {coordinacion.prestacion?.estado ===
-                        'PENDIENTE_CONTRATACION' &&
-                        esResponsable && pagos.some((pago) =>
-                          Number(pago.id_prestacion) ===
-                            Number(coordinacion.prestacion.id_prestacion) &&
-                          pago.estado_pago === 'RETENIDO' &&
-                          pago.estado_verificacion === 'VERIFICADO'
-                        ) &&
-                        (coordinacion.reservas ?? []).some(
-                          (reserva) =>
-                            reserva.estado === 'ACTIVA' &&
-                            reserva.disponibilidad?.estado === 'RESERVADA'
-                        ) &&
-                        !(coordinacion.reuniones ?? []).some(
-                          (reunion) => reunion.estado === 'AGENDADA'
-                        ) && (
-                          <button
-                            type="button"
-                            className="adm-accion"
-                            disabled={agendandoPrimeraReunion}
-                            onClick={agendarPrimeraReunion}
-                          >
-                            {agendandoPrimeraReunion
-                              ? 'Agendando primera reunión...'
-                              : 'Agendar primera reunión'}
-                          </button>
-                        )}
-
-                      {(coordinacion.reservas ?? []).map((reserva) => (
-                        <p key={reserva.id_reserva}>
-                          Reserva #{reserva.id_reserva}:
-                          {' '}{reserva.estado}
-                          {reserva.disponibilidad && ` · ${reserva.disponibilidad.fecha} · ${reserva.disponibilidad.hora_inicio}–${reserva.disponibilidad.hora_fin}`}
-                        </p>
-                      ))}
-
-                      {!coordinacion.prestacion && (
-                        <p className="adm-nota">
-                          La solicitud todavía no posee una prestación
-                          preparada. No hay contratación confirmada.
-                        </p>
-                      )}
+                  {coordinacion.prestacion?.estado === 'CONTRATADA' && (
+                    <>
+                      <h4>Contratación confirmada</h4>
+                      <p>
+                        La prestación figura CONTRATADA.
+                        Revisa las reuniones registradas para consultar
+                        su agendamiento.
+                      </p>
                     </>
                   )}
-                </section>
 
-                <h3>Objetivo</h3>
-                <p>{seleccion.objetivo}</p>
-                <h3>Necesidad empresarial</h3>
-                <p>{seleccion.descripcion_necesidad}</p>
+
+                  {coordinacion.prestacion?.estado ===
+                    'PENDIENTE_CONTRATACION' &&
+                    esResponsable && pagos.some((pago) =>
+                      Number(pago.id_prestacion) ===
+                        Number(coordinacion.prestacion.id_prestacion) &&
+                      pago.estado_pago === 'RETENIDO' &&
+                      pago.estado_verificacion === 'VERIFICADO'
+                    ) &&
+                    (coordinacion.reservas ?? []).some(
+                      (reserva) =>
+                        reserva.estado === 'ACTIVA' &&
+                        reserva.disponibilidad?.estado === 'RESERVADA'
+                    ) &&
+                    !(coordinacion.reuniones ?? []).some(
+                      (reunion) => reunion.estado === 'AGENDADA'
+                    ) && (
+                      <button
+                        type="button"
+                        className="adm-accion"
+                        disabled={agendandoPrimeraReunion}
+                        onClick={agendarPrimeraReunion}
+                      >
+                        {agendandoPrimeraReunion
+                          ? 'Agendando primera reunión...'
+                          : 'Agendar primera reunión'}
+                      </button>
+                    )}
+
+                  {(coordinacion.reservas ?? []).map((reserva) => (
+                    <p key={reserva.id_reserva}>
+                      Reserva #{reserva.id_reserva}:
+                      {' '}{reserva.estado}
+                      {reserva.disponibilidad && ` · ${reserva.disponibilidad.fecha} · ${reserva.disponibilidad.hora_inicio}–${reserva.disponibilidad.hora_fin}`}
+                    </p>
+                  ))}
+                  {!coordinacion.reservas?.length && <p>Sin reservas registradas.</p>}
+                  {coordinacion.reuniones?.map(reunion => <p key={reunion.id_reunion}>Reunión #{reunion.id_reunion} · {nombreEstado(reunion.estado)}
+                    {reunion.fecha_hora && ' · ' + new Date(reunion.fecha_hora).toLocaleString('es-CL', { timeZone: 'America/Santiago' })}</p>)}
+                </TarjetaExpediente>}
+
+                {coordinacion?.prestacion?.id_prestacion != null && (
+                  <TarjetaExpediente titulo="Seguimiento del servicio" amplia>
+                    {coordinacion.prestacion.estado === 'PENDIENTE_CONTRATACION' ? (
+                      <p>El seguimiento de avances se habilita después de confirmar el pago y la primera reunión.</p>
+                    ) : (
+                      <SeguimientoPrestacionAdministracion
+                        key={coordinacion.prestacion.id_prestacion}
+                        idPrestacion={coordinacion.prestacion.id_prestacion}
+                        estadoPrestacion={coordinacion.prestacion.estado}
+                      />
+                    )}
+                  </TarjetaExpediente>
+                )}
                 {coordinacion?.prestacion?.id_prestacion != null &&
                   ['CONTRATADA', 'POSTERGADA'].includes(coordinacion.prestacion.estado) && (
                     <AgendaPrestacionAdministracionE3
@@ -1785,45 +1766,7 @@ function Administracion() {
                       }}
                     />
                 )}
-                {coordinacion?.prestacion?.id_prestacion != null && (
-                  <section
-                    aria-label="Seguimiento del servicio"
-                    style={{
-                      marginTop: 24,
-                      padding: '18px 20px',
-                      border: '1px solid var(--sk-borde)',
-                      borderRadius: 16,
-                      background: 'var(--sk-fondo-secundario)',
-                    }}
-                  >
-                    <h3 style={{ marginTop: 0 }}>Seguimiento del servicio</h3>
-                    {coordinacion.prestacion.estado === 'PENDIENTE_CONTRATACION' ? (
-                      <p style={{ marginBottom: 0, color: '#596e64' }}>
-                        La prestación está preparada, pero todavía no contratada.
-                        El seguimiento de avances se habilitará después de
-                        confirmar el pago y la primera reunión.
-                      </p>
-                    ) : (
-                      <SeguimientoPrestacionAdministracion
-                        key={coordinacion.prestacion.id_prestacion}
-                        idPrestacion={coordinacion.prestacion.id_prestacion}
-                        estadoPrestacion={coordinacion.prestacion.estado}
-                      />
-                    )}
-                  </section>
-                )}
-                {gestion && !seleccion.asignacion_actual && (
-                    <div className="adm-nota">
-                      <h4>Responsable de la solicitud</h4>
-                      <p>Asume la gestión de este expediente para continuar.</p>
-                      <button type="button" className="adm-accion" disabled={asignando}
-                        onClick={() => autoasignar(seleccion)}>
-                        {asignando ? 'Asignando...' : 'Asignarme esta solicitud'}
-                      </button>
-                    </div>
-                  )}
-                </GestionSolicitud>
-              </section>
+              </div>
               </VentanaAdministracion>
             )}
           </>

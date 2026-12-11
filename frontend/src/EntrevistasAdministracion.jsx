@@ -1,9 +1,23 @@
+import ListaProgresiva from './ListaProgresiva.jsx'
 import { mensajeApi as mensajeError, mensajeExcepcion } from './mensajesApi.mjs'
 // Gestiona bloques y contactos de entrevista; el backend conserva la autoridad sobre reservas.
-import { useEffect, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 
 const RUTA_AGENDA = '/api/profesionales/administracion/entrevistas/'
 const RUTA_BLOQUES = `${RUTA_AGENDA}bloques/`
+
+function mostrarEnAgenda(elemento) {
+  const panel = elemento?.closest('.sk-dialogo')
+  if (!panel) return
+  const cabecera = panel.querySelector('.sk-dialogo-cabecera')
+  const margen = cabecera && getComputedStyle(cabecera).position === 'sticky'
+    ? cabecera.offsetHeight : 0
+  panel.scrollTo({
+    top: panel.scrollTop + elemento.getBoundingClientRect().top -
+      panel.getBoundingClientRect().top - margen - 12,
+    behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth',
+  })
+}
 
 const FORMULARIO_INICIAL = {
   fecha: '',
@@ -18,9 +32,9 @@ const estiloCampos = {
   boxSizing: 'border-box',
   padding: '11px 12px',
   borderRadius: 10,
-  border: '1px solid #cfdcd4',
-  background: '#fff',
-  color: '#243a34',
+  border: '1px solid var(--sk-borde-control)',
+  background: 'var(--sk-superficie)',
+  color: 'var(--sk-texto)',
   font: 'inherit',
 }
 
@@ -94,6 +108,21 @@ export default function EntrevistasAdministracion({ onProcesandoChange }) {
   const [guardando, setGuardando] = useState(false)
   const [errorAccion, setErrorAccion] = useState('')
   const [aviso, setAviso] = useState('')
+  const formularioRef = useRef(null)
+  const avisoRef = useRef(null)
+  const origenRef = useRef(null)
+  const [apertura, setApertura] = useState(0)
+
+  useLayoutEffect(() => {
+    const form = formularioRef.current
+    if (!form || !apertura) return
+    form.querySelector('input:not(:disabled)')?.focus({ preventScroll: true })
+    mostrarEnAgenda(form)
+  }, [apertura])
+
+  useLayoutEffect(() => {
+    if (aviso) mostrarEnAgenda(avisoRef.current)
+  }, [aviso])
 
   useEffect(() => {
     // Cancela la lectura de agenda cuando cambia la pantalla.
@@ -152,8 +181,10 @@ export default function EntrevistasAdministracion({ onProcesandoChange }) {
    * Abre un borrador vacío cuando no hay una escritura en curso.
    * @returns {void}
    */
-  function iniciarCreacion() {
+  function iniciarCreacion(evento) {
     if (guardando) return
+    origenRef.current = evento.currentTarget
+    setApertura((valor) => valor + 1)
     setModo('crear')
     setIdEdicion(null)
     setFormulario({ ...FORMULARIO_INICIAL })
@@ -166,8 +197,10 @@ export default function EntrevistasAdministracion({ onProcesandoChange }) {
    * @param {Object} bloque Bloque de entrevista que se desea modificar.
    * @returns {void}
    */
-  function iniciarEdicion(bloque) {
+  function iniciarEdicion(bloque, boton) {
     if (guardando) return
+    origenRef.current = boton
+    setApertura((valor) => valor + 1)
     setModo('editar')
     setIdEdicion(bloque.id_bloque_entrevista)
     setFormulario(datosFormulario(bloque))
@@ -181,6 +214,8 @@ export default function EntrevistasAdministracion({ onProcesandoChange }) {
    */
   function cancelarFormulario() {
     if (guardando) return
+    origenRef.current?.focus({ preventScroll: true })
+    mostrarEnAgenda(origenRef.current)
     setModo(null)
     setIdEdicion(null)
     setErrorAccion('')
@@ -387,33 +422,34 @@ export default function EntrevistasAdministracion({ onProcesandoChange }) {
 
       {cargando && <p role="status">Consultando agenda administrativa...</p>}
       {error && <p className="va-error" role="alert">{error}</p>}
-      {aviso && <p role="status" style={{ color: '#315c50', fontWeight: 700 }}>{aviso}</p>}
+      {aviso && <p ref={avisoRef} role="status" style={{ color: '#315c50', fontWeight: 700 }}>{aviso}</p>}
       {!cargando && !error && bloques.length === 0 && (
         <p>No hay bloques de entrevistas registrados.</p>
       )}
 
       {!cargando && !error && bloques.length > 0 && (
-        <div className="va-lista" style={{ marginTop: 18 }}>
-          {bloques.map((bloque) => {
+        <ListaProgresiva items={bloques} nombre="bloques" className="va-lista ux-lista ux-agenda">
+          {(bloque) => {
             // Calcula la ocupación sin contar entrevistas canceladas.
             const reservas = reservasDe(bloque)
             const reservasVigentes = reservas.filter((item) => item.estado !== 'CANCELADA')
             const capacidad = Number(bloque.capacidad) || 0
             return (
               <article className="va-item" key={bloque.id_bloque_entrevista}>
-                <div style={{ flex: 1, minWidth: 200 }}>
-                  <h3>Bloque #{bloque.id_bloque_entrevista}</h3>
-                  <p><strong>Fecha:</strong> {mostrarFecha(bloque.fecha)}</p>
-                  <p><strong>Horario:</strong> {mostrarHora(bloque.hora_inicio)} – {mostrarHora(bloque.hora_fin)}</p>
-                  <p><strong>Disponibilidad:</strong> {bloque.disponibilidad || (bloque.estado === "DISPONIBLE" && reservasVigentes.length >= capacidad ? "COMPLETO" : bloque.estado)}</p>
-                  <p><strong>Gestor:</strong> #{bloque.id_usuario_gestor ?? 'No asignado'}</p>
-                  <p><strong>Reservas vigentes:</strong> {reservasVigentes.length} de {capacidad} · Cupos disponibles: {Math.max(0, capacidad - reservasVigentes.length)}</p>
+                <div>
+                  <div className="ux-meta">
+                    <h3>Bloque #{bloque.id_bloque_entrevista}</h3>
+                    <span className="ux-etiqueta">{bloque.disponibilidad || (bloque.estado === 'DISPONIBLE' && reservasVigentes.length >= capacidad ? 'COMPLETO' : bloque.estado)}</span>
+                  </div>
+                  <p><strong>{mostrarFecha(bloque.fecha)}</strong> · {mostrarHora(bloque.hora_inicio)} – {mostrarHora(bloque.hora_fin)}</p>
+                  <p>Reservas vigentes: {reservasVigentes.length} de {capacidad} · Cupos disponibles: {Math.max(0, capacidad - reservasVigentes.length)}</p>
+                  <small>Gestor: {bloque.id_usuario_gestor ? '#' + bloque.id_usuario_gestor : 'No asignado'}</small>
                   {reservas.length > 0 && (
-                    <div style={{ marginTop: 12 }}>
-                      <strong>Entrevistas registradas</strong>
-                      <div style={{ display: 'grid', gap: 7, marginTop: 8 }}>
+                    <details className="ux-ficha">
+                      <summary>Entrevistas registradas ({reservas.length})</summary>
+                      <div className="ux-reservas">
                         {reservas.map((reserva) => (
-                          <div key={reserva.id_entrevista} style={{ borderLeft: '3px solid #8ab29d', paddingLeft: 10 }}>
+                          <div key={reserva.id_entrevista}>
                             <span>Entrevista #{reserva.id_entrevista}</span>
                             {' · '}Validación #{reserva.id_validacion}
                             {' · '}{reserva.estado}
@@ -438,20 +474,20 @@ export default function EntrevistasAdministracion({ onProcesandoChange }) {
                           </div>
                         ))}
                       </div>
-                    </div>
+                    </details>
                   )}
                 </div>
-                <button type="button" disabled={guardando} onClick={() => iniciarEdicion(bloque)}>
+                <button type="button" disabled={guardando} onClick={(evento) => iniciarEdicion(bloque, evento.currentTarget)}>
                   Modificar bloque
                 </button>
               </article>
             )
-          })}
-        </div>
+          }}
+        </ListaProgresiva>
       )}
 
       {modo && (
-        <form onSubmit={guardar} className="va-panel" style={{ background: '#f8fbf9' }}>
+        <form ref={formularioRef} onSubmit={guardar} className="va-panel" data-ux-formulario>
           <h3>{modo === 'crear' ? 'Crear bloque de entrevista' : `Modificar bloque #${idEdicion}`}</h3>
           {tieneReservas && (
             <p className="va-nota">

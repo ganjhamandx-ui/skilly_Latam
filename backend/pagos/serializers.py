@@ -148,6 +148,9 @@ class IniciarPagoTransferenciaSerializer(
             dict: Mismo diccionario con extension_comprobante, o ``None`` en esa
             clave si no se ejecutó previamente el validador de archivo.
         """
+        if any(campo in self.initial_data for campo in ("moneda", "importe", "monto_total")):
+            raise serializers.ValidationError("El importe y la moneda proceden de la contratación.")
+
         attrs["extension_comprobante"] = getattr(self, "_extension_comprobante", None)
         return attrs
 

@@ -1,12 +1,15 @@
+import { enfocarContenido } from './navegarContenido.mjs'
+import './ListaProgresiva.css'
 import MarcaSkilly from './MarcaSkilly.jsx'
 import { mensajeExcepcion, mensajeApi as textoError } from './mensajesApi.mjs'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import VentanaAdministracion from './VentanaAdministracion.jsx'
 import AdminNavegacion from './AdminNavegacion.jsx'
 import './Administracion.css'
 
 const RUTA = '/api/backoffice/trazabilidad/'
+const POR_PAGINA = 18
 
 const NOMBRES_ENTIDAD = {
   servicio: 'Servicio profesional',
@@ -126,6 +129,12 @@ export default function TrazabilidadAdministracion() {
   const [catalogo, setCatalogo] = useState([])
 
   const [eventos, setEventos] = useState([])
+  const [pagina, setPagina] = useState(1)
+  const inicio = useRef(null)
+  const resultados = useRef(null)
+  const paginas = Math.ceil(eventos.length / POR_PAGINA)
+  const desde = (pagina - 1) * POR_PAGINA
+  const hasta = Math.min(desde + POR_PAGINA, eventos.length)
   const [cargando, setCargando] = useState(true)
   const [error, setError] = useState('')
 
@@ -207,6 +216,7 @@ export default function TrazabilidadAdministracion() {
 
         if (activo) {
           setCatalogo(todos)
+          setPagina(1)
           setEventos(resultado)
         }
       } catch (fallo) {
@@ -236,25 +246,6 @@ export default function TrazabilidadAdministracion() {
     }
 
     let activo = true
-
-    const anterior = document.body.style.overflow
-    document.body.style.overflow = 'hidden'
-
-    /**
-     * Cierra el detalle seleccionado al pulsar Escape.
-     * @param {KeyboardEvent} evento Evento del documento mientras el diálogo está abierto.
-     * @returns {void}
-     */
-    function alEscapar(evento) {
-      if (evento.key === 'Escape') {
-        setIdDetalle(null)
-      }
-    }
-
-    document.addEventListener(
-      'keydown',
-      alEscapar,
-    )
 
     /**
      * Consulta el evento seleccionado y descarta su resultado al cerrar o cambiar de selección.
@@ -303,16 +294,8 @@ export default function TrazabilidadAdministracion() {
     void consultarDetalle()
 
     return () => {
-      // Desactiva la actualización pendiente y restaura el desplazamiento al cerrar.
+      // VentanaAdministracion gestiona Escape, el bloqueo del fondo y la devolución del foco.
       activo = false
-
-      document.body.style.overflow =
-        anterior
-
-      document.removeEventListener(
-        'keydown',
-        alEscapar,
-      )
     }
   }, [idDetalle])
 
@@ -432,9 +415,19 @@ export default function TrazabilidadAdministracion() {
     setIdDetalle(id)
   }
 
+  function cambiarPagina(numero) {
+    setPagina(numero)
+    requestAnimationFrame(() => enfocarContenido(resultados.current))
+  }
+
+  function volverAlInicio() {
+    inicio.current?.focus({ preventScroll: true })
+    window.scrollTo({ top: 0 })
+  }
+
   return (
     <div className="adm-pagina">
-      <header className="adm-header">
+      <header ref={inicio} tabIndex={-1} className="adm-header">
         <MarcaSkilly href="/administracion" etiqueta="Skilly, ir a administración" />
 
         <nav aria-label="Enlaces principales">
@@ -598,6 +591,9 @@ export default function TrazabilidadAdministracion() {
         <section
           className="adm-panel"
           aria-label="Eventos registrados"
+          ref={resultados}
+          tabIndex={-1}
+          data-destino-navegacion
         >
           <div className="adm-panel-header">
             <h2>
@@ -644,35 +640,48 @@ export default function TrazabilidadAdministracion() {
               </p>
             )}
 
-          {eventos.length > 0 && (
-            <div className="sk-tabla-scroll" role="region" aria-label="Tabla de eventos" tabIndex={0}>
-              <table className="sk-tabla" aria-label="Eventos registrados">
-                <thead>
-                  <tr>
-                    <th scope="col">Evento</th>
-                    <th scope="col">Entidad</th>
-                    <th scope="col">Descripción</th>
-                    <th scope="col">Fecha</th>
-                    <th scope="col">Detalle</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {eventos.map((evento) => (
-                    <tr key={evento.id_evento}>
-                      <th scope="row">{etiquetaAccion(evento.accion)}</th>
-                      <td>{etiquetaEntidad(evento.entidad_tipo)} · Registro #{evento.entidad_id ?? '—'}</td>
-                      <td>{evento.detalle_resumido || 'Sin descripción'}</td>
-                      <td className="sk-tabla__fecha">{fechaLegible(evento.fecha_evento)}</td>
-                      <td>
-                        <button className="sk-boton sk-boton--secundario" type="button" onClick={() => abrirDetalle(evento.id_evento)}>
-                          Ver evento #{evento.id_evento} <span aria-hidden="true">↗</span>
-                        </button>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+          {paginas > 1 && (
+            <div className="adm-paginas-eventos">
+              <span role="status">Eventos {desde + 1}–{hasta} de {eventos.length}</span>
+              <select aria-label="Página de eventos" className="adm-secundario" value={pagina}
+                onChange={e => cambiarPagina(Number(e.target.value))}>
+                {Array.from({ length: paginas }, (_, i) =>
+                  <option key={i + 1} value={i + 1}>Página {i + 1} de {paginas}</option>
+                )}
+              </select>
             </div>
+          )}
+          {eventos.length > 0 && (
+            <div className="ux-lista">
+              {eventos.slice(desde, hasta).map(evento => (
+                <article className="ux-evento" key={evento.id_evento}>
+                  <header className="ux-meta">
+                    <span className="ux-etiqueta">{etiquetaEntidad(evento.entidad_tipo)} · #{evento.entidad_id ?? '—'}</span>
+                    <time dateTime={evento.fecha_evento || undefined}>{fechaLegible(evento.fecha_evento)}</time>
+                  </header>
+                  <h3>{etiquetaAccion(evento.accion)}</h3>
+                  <p>{evento.detalle_resumido || 'Sin descripción'}</p>
+                  <button className="sk-boton sk-boton--secundario" type="button" onClick={() => abrirDetalle(evento.id_evento)}>
+                    Ver evento #{evento.id_evento} <span aria-hidden="true">↗</span>
+                  </button>
+                </article>
+              ))}
+            </div>
+          )}
+          {eventos.length > 0 && (
+            <nav className="ux-pie adm-paginas-eventos" aria-label="Navegación de eventos">
+              {paginas > 1 && (
+                <>
+                  <button type="button" className="adm-secundario" disabled={pagina === 1}
+                    onClick={() => cambiarPagina(pagina - 1)}>Anterior</button>
+                  <span>Página {pagina} de {paginas}</span>
+                  <button type="button" className="adm-secundario" disabled={pagina === paginas}
+                    onClick={() => cambiarPagina(pagina + 1)}>Siguiente</button>
+                </>
+              )}
+              <button type="button" className="adm-secundario"
+                onClick={volverAlInicio}>Volver al inicio ↑</button>
+            </nav>
           )}
 
           <p className="adm-nota">

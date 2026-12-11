@@ -1,3 +1,4 @@
+import { formatearFechaChile } from './fechaProfesional.mjs'
 // Presenta el estado y horario de entrevista sin inferir decisiones no devueltas por la API.
 import './ResumenEntrevista.css'
 
@@ -79,8 +80,9 @@ export default function ResumenEntrevista({ datos }) {
     return <p>La informaci&oacute;n de la entrevista no est&aacute; disponible.</p>
   }
 
+  const estadoPrincipal = datos.estado ? 'estado' : 'estado_entrevista'
   const valores = Object.entries(datos).filter(
-    ([clave]) => !campoOculto(clave),
+    ([clave, valor]) => !campoOculto(clave) && !(clave === estadoPrincipal && valor),
   )
 
   return (
@@ -89,7 +91,7 @@ export default function ResumenEntrevista({ datos }) {
         <h3>Detalle de la entrevista</h3>
         {(datos.estado || datos.estado_entrevista) && (
           <span className="re-estado">
-            {texto(datos.estado ?? datos.estado_entrevista)}
+            {texto(datos[estadoPrincipal])}
           </span>
         )}
       </div>
@@ -98,7 +100,7 @@ export default function ResumenEntrevista({ datos }) {
         {valores.map(([clave, valor]) => (
           <div className="re-campo" key={clave}>
             <dt>{titulo(clave)}</dt>
-            <dd>{texto(valor)}</dd>
+            <dd>{clave.startsWith('fecha') && valor ? formatearFechaChile(valor, true) : texto(valor)}</dd>
           </div>
         ))}
       </dl>

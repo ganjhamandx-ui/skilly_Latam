@@ -110,16 +110,15 @@ export default function ComunicarCondicionesAdministracion({
   }
 
   return (
-    <div className="adm-detalle-pago" style={{ marginTop: 18 }}>
-      <h4>Condiciones de la prestación</h4>
+    <div className="adm-ficha-condiciones">
 
       {condicionesRegistradas ? (
-        <div style={{ display: 'grid', gap: 12 }}>
-          <p className="adm-aviso" role="status" style={{ margin: 0 }}>
+        <div className="adm-ficha-publicada">
+          <p className="adm-aviso" role="status">
             ✓ Condiciones publicadas. La organización puede consultarlas con su referencia de seguimiento.
           </p>
           <CondicionesPrestacionE3 texto={condicionesRegistradas} />
-          <p style={{ margin: 0, color: '#667970', fontSize: 13 }}>
+          <p className="adm-ficha-aclaracion">
             Publicarlas no confirma el pago ni la contratación.
           </p>
         </div>
@@ -128,7 +127,7 @@ export default function ComunicarCondicionesAdministracion({
           <p>
             Escribe las condiciones que la organización podrá consultar dentro de SKILLY usando su referencia de seguimiento. Esta acción registra las condiciones sin enviar correos ni crear pagos.
           </p>
-          <form onSubmit={registrar} style={{ display: 'grid', gap: 10 }}>
+          <form onSubmit={registrar}>
             <label htmlFor="adm-condiciones-prestacion">Condiciones que verá la organización</label>
             <textarea
               id="adm-condiciones-prestacion"
@@ -139,14 +138,13 @@ export default function ComunicarCondicionesAdministracion({
               onChange={(evento) => setCondiciones(evento.target.value)}
               disabled={guardando}
               placeholder="Escribe el alcance, precio y demás condiciones acordadas."
-              style={{ marginBottom: 0, resize: 'vertical' }}
             />
             {hitos.map((hito, i) => <fieldset key={i}><legend>Hito {i + 1}</legend>
               {Object.entries({ nombre: 'Nombre', entregable: 'Entregable esperado', criterio: 'Criterio de aceptación', porcentaje: 'Porcentaje del precio' }).map(([campo, etiqueta]) =>
                 <label key={campo}>{etiqueta}<input required type={campo === 'porcentaje' ? 'number' : 'text'} min="0.01" max="100" step="0.01"
                   value={hito[campo]} onChange={e => setHitos(hitos.map((h, n) => i === n ? { ...h, [campo]: e.target.value } : h))} /></label>)}
-              <button type="button" onClick={() => setHitos(hitos.filter((_, n) => n !== i))}>Quitar hito</button></fieldset>)}
-            <button type="button" disabled={guardando || hitos.length >= 30} onClick={() => setHitos([...hitos, { nombre: '', entregable: '', criterio: '', porcentaje: '' }])}>Añadir hito contractual</button>
+              <button className="adm-secundario" type="button" onClick={() => setHitos(hitos.filter((_, n) => n !== i))}>Quitar hito</button></fieldset>)}
+            <button className="adm-secundario" type="button" disabled={guardando || hitos.length >= 30} onClick={() => setHitos([...hitos, { nombre: '', entregable: '', criterio: '', porcentaje: '' }])}>Añadir hito contractual</button>
             <button className="adm-accion" type="submit" disabled={guardando || !condiciones.trim()}>
               {guardando ? 'Registrando condiciones…' : 'Publicar condiciones en SKILLY'}
             </button>

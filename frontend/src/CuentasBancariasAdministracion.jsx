@@ -1,3 +1,4 @@
+import ListaProgresiva from './ListaProgresiva.jsx'
 import { mensajeApi, mensajeExcepcion } from './mensajesApi.mjs'
 // Administra cuentas receptoras y su vigencia mediante operaciones autenticadas con CSRF.
 import { useCallback, useState } from 'react'
@@ -127,7 +128,7 @@ export default function CuentasBancariasAdministracion() {
       </form>
     </section>
     <section className="bancos-panel"><div className="bancos-titulo"><h2>Cuentas registradas</h2><button onClick={cargar}>Actualizar</button></div>
-      {cargando?<p>Cargando cuentas…</p>:cuentas.length===0?<p>Sin cuentas registradas.</p>:cuentas.map(c=><article className="bancos-cuenta" key={c.id_cuenta}>
+      {cargando?<p>Cargando cuentas…</p>:cuentas.length===0?<p>Sin cuentas registradas.</p>:<ListaProgresiva items={cuentas} nombre="cuentas">{c=><article className="bancos-cuenta" key={c.id_cuenta}>
         <h3>{c.banco} · {c.tipo_cuenta} {c.principal?'· PRINCIPAL':''}</h3>
         <p>{c.titular} · RUT {c.rut_titular} · Cuenta terminada en {c.numero_cuenta.slice(-4)}</p>
         <p>{c.activa?'Activa':'Inactiva'} · {c.correo}</p>
@@ -137,10 +138,16 @@ export default function CuentasBancariasAdministracion() {
           {c.activa&&!c.principal&&<button disabled={trabajando} onClick={()=>accion(c,'PRINCIPAL')}>Establecer principal</button>}
           {c.activa&&!c.principal&&<button disabled={trabajando} onClick={()=>accion(c,'DESACTIVAR')}>Desactivar</button>}
         </div>
-      </article>)}
+      </article>}</ListaProgresiva>}
     </section>
     <section className="bancos-panel"><div className="bancos-titulo"><h2>Historial de cambios</h2><button onClick={historialCuentas}>Consultar historial</button></div>
-      {verHistorial&&historial.map(h=><p key={h.id_cambio}>Cuenta #{h.id_cuenta} · {h.accion} · Administrador #{h.usuario_id} · {new Date(h.fecha).toLocaleString('es-CL')}</p>)}
+      {verHistorial && <ListaProgresiva items={historial} nombre="cambios">
+        {h => <article key={h.id_cambio} className="ux-evento">
+          <div className="ux-meta"><strong>Cuenta #{h.id_cuenta}</strong><span className="ux-etiqueta">{h.accion}</span></div>
+          <span>Administrador #{h.usuario_id}</span>
+          <time dateTime={h.fecha}>{new Date(h.fecha).toLocaleString('es-CL')}</time>
+        </article>}
+      </ListaProgresiva>}
     </section>
     </main>
     <VentanaSkilly abierta={Boolean(confirmacion)} titulo="Confirmar cambio de cuenta"

@@ -15,7 +15,32 @@
 
 .ace3-porcentaje span { font-weight: 650; }
 .ace3-porcentaje strong { font-size: 1.75rem; }
-.ace3-texto-breve { margin: 0; line-height: 1.65; color: var(--sk-texto-secundario); }
+.ace3-dialogo { --sk-ancho-dialogo: 800px; }
+.ace3-resumen {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--sk-espacio-4) var(--sk-espacio-6);
+}
+.ace3-resumen section { border-top: 1px solid var(--sk-borde); padding-top: var(--sk-espacio-3); }
+.ace3-resumen h3 { margin: 0; font-size: 1rem; color: var(--sk-noche); }
+.ace3-resumen p, .ace3-condiciones p {
+  margin: .4rem 0 0;
+  line-height: 1.55;
+  color: var(--sk-texto-secundario);
+}
+.ace3-condiciones {
+  margin-top: var(--sk-espacio-4);
+  padding-inline: var(--sk-espacio-4);
+  border: 1px solid var(--sk-borde);
+  border-radius: var(--sk-radio-control);
+  background: var(--sk-fondo);
+}
+.ace3-condiciones summary { padding-block: .8rem; color: var(--sk-primario); font-weight: 700; cursor: pointer; }
+.ace3-condiciones summary:focus-visible { outline: 2px solid var(--sk-foco); outline-offset: 2px; }
+.ace3-condiciones p { margin: 0 0 1rem; white-space: pre-wrap; overflow-wrap: anywhere; }
+@media (max-width: 640px) {
+  .ace3-resumen { grid-template-columns: 1fr; }
+}
 .ace3-aceptacion {
   display: flex;
   align-items: start;

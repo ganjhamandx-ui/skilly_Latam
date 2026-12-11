@@ -1,3 +1,4 @@
+import { formatoMonetario } from './precios.mjs'
 import { mensajeApi, mensajeExcepcion } from './mensajesApi.mjs'
 // Consulta y actualiza la cuenta de cobro del profesional sin exponer datos de otros titulares.
 import { useCallback, useState } from 'react'
@@ -161,7 +162,7 @@ export default function CuentaCobroProfesional() {
           <div className="ccp-abono-cabecera">
             <div>
               <span className="ccp-abono-subtitulo">Abono #{a.id_abono} · Pago #{a.id_pago}</span>
-              <strong className="ccp-abono-monto">{new Intl.NumberFormat('es-CL',{maximumFractionDigits:2}).format(Number(a.monto_neto))} {a.moneda}</strong>
+              <strong className="ccp-abono-monto">{formatoMonetario(a.monto_neto, a.moneda)}</strong>
             </div>
             <span className="ccp-abono-estado">Registrado</span>
           </div>

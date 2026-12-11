@@ -1,3 +1,4 @@
+import { mostrarPrecio } from './precios.mjs'
 
 import { useEffect, useState } from 'react'
 import './DetalleRevision.css'
@@ -302,6 +303,7 @@ export default function DetalleRevision({ revision }) {
   }
 
   const propuesta = extraerVersion(revision)
+  const precioAnterior = interpretar(revision.contenido_revisado)?.precio_anterior ?? revision.servicio?.referencia_precio
 
   const campos = propuesta
     ? Object.entries(propuesta)
@@ -329,6 +331,7 @@ export default function DetalleRevision({ revision }) {
    * @returns {string} Texto para la ficha de revisión.
    */
   function presentarCampo(clave, valor) {
+    if (clave.includes('precio')) return mostrarPrecio(valor)
     if (clave === 'id_categoria') {
       return obtenerNombreCatalogo(
         categorias,
@@ -374,6 +377,11 @@ export default function DetalleRevision({ revision }) {
         </p>
       )}
 
+      {precioAnterior && propuesta?.referencia_precio &&
+        mostrarPrecio(precioAnterior) !== mostrarPrecio(propuesta.referencia_precio) && (
+          <p>Precio anterior: <strong>{mostrarPrecio(precioAnterior)}</strong>.
+            Precio revisado por SKILLY: <strong>{mostrarPrecio(propuesta.referencia_precio)}</strong>.</p>
+        )}
       {campos.length > 0 ? (
         <dl className="dr-datos">
           {campos.map(([clave, valor]) => (

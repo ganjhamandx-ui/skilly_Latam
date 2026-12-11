@@ -21,6 +21,7 @@ from .models import (
     SolicitudValidacion,
     ValidacionDocumento,
 )
+from .revision_documental import permite_correcciones, puede_reenviar_correcciones
 from .serializers import (
     ActualizarObservacionValidacionSerializer,
     BloqueEntrevistaAdministracionSerializer,
@@ -194,12 +195,13 @@ class DocumentosProfesionalesPropiosView(APIView):
         # Es una indicación visual; la restricción real se aplica en POST.
         carga_nueva_permitida = solicitud is None or validado
         ids_rechazados = []
-        if solicitud is not None and not validado and solicitud.estado != "APROBADA":
+        if permite_correcciones(profesional, solicitud):
             ids_rechazados = list(
                 ValidacionDocumento.objects.filter(
                     id_validacion=solicitud,
+                    id_documento__id_profesional=profesional,
                     estado_revision="RECHAZADA",
-                ).values_list("id_documento_id", flat=True)
+                ).exclude(observacion__isnull=True).exclude(observacion="").values_list("id_documento_id", flat=True)
             )
 
         return Response(
@@ -208,6 +210,8 @@ class DocumentosProfesionalesPropiosView(APIView):
                 "politica_carga": {
                     "nuevos_permitidos": carga_nueva_permitida,
                     "ids_rechazados": ids_rechazados,
+                    "estado_solicitud": solicitud.estado if solicitud else None,
+                    "puede_reenviar": puede_reenviar_correcciones(profesional, solicitud),
                     "etapa": (
                         "VALIDADO" if validado else
                         "INICIAL" if solicitud is None else

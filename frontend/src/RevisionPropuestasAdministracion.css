@@ -179,10 +179,6 @@
   outline-offset: 2px;
 }
 
-.rp-lista {
-  display: grid;
-  gap: 12px;
-}
 
 .rp-tarjeta {
   background: var(--sk-fondo-secundario);

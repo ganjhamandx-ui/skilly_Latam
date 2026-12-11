@@ -30,8 +30,10 @@ class PanelIndicadoresTest(SimpleTestCase):
             modelo.objects.values.return_value.annotate.return_value.order_by.return_value = []
         pagos = reemplazos["Pago"].objects
         pagos.values.return_value.annotate.return_value.order_by.return_value = [
-            {"estado_pago": "RETENIDO", "cantidad": 1, "suma_total": Decimal("75000.50"),
+            {"estado_pago": "RETENIDO", "moneda": "CLP", "cantidad": 1, "suma_total": Decimal("75000.50"),
              "suma_comision": Decimal("1000"), "suma_neto": Decimal("74000.50")},
+            {"estado_pago": "RETENIDO", "moneda": "USD", "cantidad": 1, "suma_total": Decimal("1500.50"),
+             "suma_comision": Decimal("150.05"), "suma_neto": Decimal("1350.45")},
         ]
         with patch.multiple("backoffice.views", **reemplazos):
             compacto = self.consultar("?resumen=1", "ADMIN_SKILLY")
@@ -42,7 +44,7 @@ class PanelIndicadoresTest(SimpleTestCase):
         self.assertEqual(compacto["Cache-Control"], "no-store")
         self.assertNotIn("detalle_retenciones", compacto.data)
         self.assertIn("detalle_retenciones", completo.data)
-        self.assertEqual(compacto.data["indicadores"]["pagos"], 1)
+        self.assertEqual(compacto.data["indicadores"]["pagos"], 2)
         self.assertEqual(compacto.data["resumen_financiero"]["monto_retenido_clp"], "75000.50")
         self.assertEqual(compacto.data["carga_operativa"], {
             "validaciones_abiertas": 1, "propuestas_en_revision": 1, "cancelaciones_abiertas": 1,

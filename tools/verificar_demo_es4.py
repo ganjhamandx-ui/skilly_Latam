@@ -103,9 +103,9 @@ def crear_actores():
     return admin, profesional, cliente()
 
 
-def subir(profesional, nombre, esperado=201, reemplaza=None):
+def subir(profesional, nombre, esperado=201, reemplaza=None, tipo="CERTIFICADO"):
     datos = {
-        "tipo_documento": "CERTIFICADO",
+        "tipo_documento": tipo,
         "archivo": SimpleUploadedFile(f"{nombre}.png", PNG, content_type="image/png"),
     }
     if reemplaza is not None:
@@ -114,7 +114,10 @@ def subir(profesional, nombre, esperado=201, reemplaza=None):
 
 
 def entrevista(admin, profesional):
-    subir(profesional, "certificado-sintetico")
+    from profesionales.models import ValidacionDocumento
+
+    original = subir(profesional, "certificado-sintetico")["documento"]["id_documento"]
+    titulo = subir(profesional, "titulo-sintetico", tipo="TITULO")["documento"]["id_documento"]
     expediente = operacion(profesional, "Profesional", "solicitar-mi-validacion", 201)["solicitud"]["id_validacion"]
     operacion(profesional, "Profesional", "solicitar-mi-validacion", 409)
     subir(profesional, "carga-tardia", esperado=409)
@@ -124,18 +127,35 @@ def entrevista(admin, profesional):
     operacion(admin, "Administración", "resolver-validacion-documental-admin", 409,
               {"accion": "FINALIZAR_REVISION"}, args=args)
     operacion(admin, "Administración", "detalle_validacion_administracion", 200, args=args, metodo="get")
-    original = Profesional.objects.get(id_usuario__correo=f"{ETIQUETA}-prof@example.test").documentoprofesional_set.get()
     operacion(admin, "Administración", "resolver-validacion-documental-admin", 200, {
-        "accion": "REVISAR_DOCUMENTO", "id_documento": original.pk,
+        "accion": "REVISAR_DOCUMENTO", "id_documento": titulo, "decision": "APROBADA",
+    }, args=args)
+    operacion(admin, "Administración", "resolver-validacion-documental-admin", 200, {
+        "accion": "REVISAR_DOCUMENTO", "id_documento": original,
         "decision": "RECHAZADA", "observacion": "Corrección de antecedentes sintéticos de prueba.",
     }, args=args)
-    correccion = subir(profesional, "certificado-corregido", reemplaza=original.pk)["documento"]["id_documento"]
-    subir(profesional, "segundo-reemplazo", esperado=409, reemplaza=original.pk)
+    operacion(admin, "Administración", "resolver-validacion-documental-admin", 200, {
+        "accion": "RECHAZAR", "observacion": "Devuelve el certificado observado al profesional.",
+    }, args=args)
+    subir(profesional, "titulo-bloqueado", esperado=409, reemplaza=titulo, tipo="TITULO")
+    correccion = subir(profesional, "certificado-corregido", reemplaza=original)["documento"]["id_documento"]
+    subir(profesional, "segundo-reemplazo", esperado=409, reemplaza=original)
+    operacion(profesional, "Profesional", "solicitar-mi-validacion", 200,
+              {"accion": "REENVIAR_CORRECCIONES"})
     operacion(admin, "Administración", "resolver-validacion-documental-admin", 200, {
         "accion": "REVISAR_DOCUMENTO", "id_documento": correccion, "decision": "APROBADA",
     }, args=args)
     operacion(admin, "Administración", "resolver-validacion-documental-admin", 200,
               {"accion": "FINALIZAR_REVISION"}, args=args)
+    revisiones = dict(ValidacionDocumento.objects.filter(id_validacion_id=expediente)
+                      .values_list("id_documento_id", "estado_revision"))
+    assert revisiones[titulo] == "APROBADA" and revisiones[correccion] == "APROBADA"
+    assert revisiones[original] == "REEMPLAZADA"
+    assert ValidacionDocumento.objects.get(
+        id_validacion_id=expediente, id_documento_id=original
+    ).observacion == "Corrección de antecedentes sintéticos de prueba."
+    tarjeta("PostgreSQL", "documentos original, título y corrección",
+            ["REEMPLAZADA", "APROBADA", "APROBADA"], [revisiones[original], revisiones[titulo], revisiones[correccion]])
     horario = {"fecha": str(DIA), "hora_inicio": "09:10", "hora_fin": "09:40", "capacidad": 1}
     candidato = operacion(admin, "Administración", "crear_bloque_entrevista_administracion", 201, horario)
     operacion(admin, "Administración", "crear_bloque_entrevista_administracion", 409, horario)
@@ -161,11 +181,11 @@ def entrevista(admin, profesional):
     return perfil
 
 
-def publicar_servicio(admin, profesional, perfil):
+def publicar_servicio(admin, profesional, perfil, nombre=None):
     categoria = CategoriaServicio.objects.exclude(estado__in=["INACTIVA", "INACTIVO"]).first()
     assert categoria is not None, "El catálogo debe tener una categoría activa."
     contenido = {
-        "nombre": f"Servicio sintético {ETIQUETA}",
+        "nombre": nombre or f"Servicio sintético {ETIQUETA}",
         "descripcion": "Servicio sintético de contraste de agenda y seguimiento ES4.",
         "alcance": "Reunión remota y respaldo documental ficticio.",
         "id_categoria": categoria.pk,
@@ -219,7 +239,7 @@ def contratar(admin, profesional, organizacion, perfil, servicio, bloque, rama):
         "nombre_organizacion": f"Organización ficticia {ETIQUETA} {rama}",
         "nombre_contacto": "Contacto de prueba",
         "correo_contacto": f"{ETIQUETA}-{rama}@example.test", "rut": "99000000-X",
-        "objetivo": "Comprobar contratación y primera reunión en el reloj ES4.",
+        "objetivo": "Comprobar contratación y primera reunión en SKILLY.",
         "descripcion_necesidad": "Solicitud sintética separada para una prueba funcional y reversible.",
     }
     operacion(organizacion, "Organización", "enviar_solicitud_servicio_publica", 400, datos)
@@ -249,6 +269,9 @@ def contratar(admin, profesional, organizacion, perfil, servicio, bloque, rama):
     decidir = f"/api/coordinacion/mis-oportunidades/{sid}/decision/"
     operacion(profesional, "Profesional", decidir, 200, {"accion":"ACEPTAR"})
     operacion(profesional, "Profesional", decidir, 409, {"accion":"ACEPTAR"})
+    assert not PrestacionServicio.objects.filter(id_solicitud_id=sid).exists()
+    assert not Pago.objects.filter(id_prestacion__id_solicitud_id=sid).exists()
+    tarjeta("PostgreSQL", "aceptación profesional sin prestación ni pago", [0, 0], [0, 0])
     operacion(admin, "Administración", "preparar_prestacion_servicio_administracion", 409, args=(sid, perfil.pk))
     operacion(admin, "Administración", "asignacion_solicitud_administracion", 201, {"modo": "AUTOASIGNAR"}, args=(sid,))
     operacion(admin, "Administración", "asignacion_solicitud_administracion", 409, {"modo": "AUTOASIGNAR"}, args=(sid,))
@@ -284,12 +307,17 @@ def contratar(admin, profesional, organizacion, perfil, servicio, bloque, rama):
     operacion(admin, "Administración", "detalle_pago_administracion", 200, {
         "accion": "VERIFICAR_TRANSFERENCIA", "observacion": "Validación de comprobante ficticio sin depósito bancario.",
     }, args=(pago.pk,))
+    pago.refresh_from_db()
+    assert pago.estado_pago == "RETENIDO"
+    tarjeta("PostgreSQL", "verificación de transferencia académica", "RETENIDO", pago.estado_pago)
     operacion(admin, "Administración", "gestion_agenda_prestacion_administracion", 201, {
         "accion": "AGENDAR_PRIMERA_REUNION", "modalidad": "REMOTA",
         "enlace_reunion": "https://example.test/reunion-es4",
     }, args=(prestacion,))
     assert PrestacionServicio.objects.get(pk=prestacion).estado == "CONTRATADA"
     assert ReservaDisponibilidad.objects.get(id_solicitud_id=sid, estado="ACTIVA").id_disponibilidad_id == bloque
+    reunion = ReunionSolicitud.objects.get(id_solicitud_id=sid, estado="AGENDADA")
+    assert reunion.id_profesional_id == perfil.pk
     return prestacion, pago.pk, referencia, sid
 
 
@@ -340,7 +368,7 @@ def ejecutar_prestacion(admin, profesional, organizacion, caso, bloque):
     operacion(organizacion, "Organización", "estado_pago_empresa", 200, args=(referencia,), metodo="get")
     operacion(profesional, "Profesional", "pago_prestacion_profesional", 200, args=args, metodo="get")
     operacion(profesional, "Profesional", "seguimiento_prestacion_profesional", 201,
-                      {"estado": "INICIADO", "detalle": "Primera reunión sintética ya transcurrida."}, args=args)
+                      {"estado": "INICIADO", "detalle": "Inicio de trabajo académico con entregables de prueba."}, args=args)
     operacion(profesional, "Profesional", "aviso_incidencia_profesional", 201, {
         "motivo": "OTRO", "descripcion": "Se registra una incidencia informativa sintética sin cancelar la prestación.",
     }, args=args)

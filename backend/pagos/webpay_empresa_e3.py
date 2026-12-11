@@ -1,7 +1,9 @@
 """Webpay Plus exclusivo sandbox (E3 SKILLY).
 La transferencia existente permanece intacta. No se realizan cargos reales.
 """
-from datetime import datetime
+from datetime import datetime, timedelta
+from hashlib import sha256
+import re
 from decimal import Decimal, ROUND_HALF_UP, InvalidOperation
 from urllib.parse import urlencode
 
@@ -9,6 +11,7 @@ from django.conf import settings
 from django.db import transaction
 from django.http import HttpResponseRedirect
 from django.utils import timezone
+from django.utils.dateparse import parse_datetime
 
 from config.reloj_demo import ahora_funcional, restricciones_temporales_activas
 from django.utils.decorators import method_decorator
@@ -22,13 +25,13 @@ from backoffice.models import ParametroSistema
 from backoffice.services import registrar_evento_trazabilidad
 from config.origenes import normalizar_origen_frontend
 from coordinacion.models import PrestacionServicio
-from marketplace.serializers import normalizar_precio_clp
+from marketplace.serializers import normalizar_precio
 from solicitudes.models import ReservaDisponibilidad, Disponibilidad
 from solicitudes.referencias import leer_referencia_seguimiento, crear_referencia_seguimiento
 from .models import Pago, HistorialEstadoPago
 from seguimiento.aceptacion_politica_e3 import bloquear_pago_sin_aceptacion
 from .serializers import PagoEstadoComunicableSerializer
-from .webpay_cliente_e3 import iniciar, confirmar, autorizacion_valida, ErrorWebpay, RUTA_RETORNO_WEBPAY
+from .webpay_cliente_e3 import url_pago_valida, iniciar, confirmar, consultar_estado, autorizacion_valida, ErrorWebpay, RUTA_RETORNO_WEBPAY
 
 PENDIENTE='PENDIENTE_WEBPAY'
 RECHAZADO='WEBPAY_RECHAZADO'
@@ -69,6 +72,60 @@ def orden_pago(id_pago):
     return f'SKWE3{id_pago}'
 
 
+ABANDONADO = 'WEBPAY_ABANDONADO'
+VIGENCIA_INTEGRACION = timedelta(minutes=10)
+
+
+def huella(token):
+    return sha256(token.encode()).hexdigest()
+
+
+def bloquear_pago(consulta):
+    """Usa el mismo orden de bloqueo que el inicio y revalida el token tras la espera."""
+    prestacion_id = consulta.values_list('id_prestacion_id', flat=True).first()
+    if prestacion_id is None:
+        return None
+    PrestacionServicio.objects.select_for_update().only('id_prestacion').get(pk=prestacion_id)
+    return consulta.select_for_update(of=('self',)).first()
+
+
+def inicio_actual(pago):
+    return HistorialEstadoPago.objects.filter(id_pago_id=pago.pk, estado_nuevo=PENDIENTE).order_by('-pk').first()
+
+
+def datos_intento(pago):
+    """Las filas anteriores a los intentos versionados conservan orden y sesión históricas."""
+    fila = inicio_actual(pago)
+    if fila and (fila.observacion or '').startswith('Inicio Webpay · '):
+        _, digest, destino, *_ = fila.observacion.split(' · ')
+        if not pago.referencia_transaccion or digest != huella(pago.referencia_transaccion):
+            raise ErrorWebpay('El intento requiere conciliación de su identificador.')
+        return f'WPI{fila.pk}', f'SPI{fila.pk}', destino
+    return orden_pago(pago.pk), sesion_pago(pago.pk), ''
+
+
+def recuperacion_inicializada(pago, respuesta, identidad):
+    """Sin datos concluyentes del proveedor no se habilitan descartes ni redirecciones."""
+    if (not identidad or pago.estado_pago not in (PENDIENTE, ABANDONADO)
+            or pago.fecha_pago or pago.fecha_retencion or pago.fecha_liberacion
+            or respuesta.get('authorization_code') or respuesta.get('card_detail')):
+        return 'revision'
+    instante = respuesta.get('transaction_date')
+    try:
+        inicio = parse_datetime(instante) if isinstance(instante, str) else None
+    except ValueError:
+        inicio = None
+    if inicio is None or timezone.is_naive(inicio):
+        return 'pendiente'
+    edad = timezone.now() - inicio
+    codigo = respuesta.get('response_code')
+    if edad >= VIGENCIA_INTEGRACION and type(codigo) is int and codigo == -2:
+        return 'caducado'
+    if timedelta(0) <= edad < VIGENCIA_INTEGRACION and codigo is None:
+        return 'continuar'
+    return 'pendiente'
+
+
 def contexto_pago(prestacion):
     """Calcula importes desde la oferta y la comisión configurada en el servidor.
 
@@ -89,7 +146,7 @@ def contexto_pago(prestacion):
     if not servicio or servicio.id_profesional_id != prestacion.id_profesional_id:
         raise ValueError('La oferta no corresponde al profesional asignado.')
     try:
-        precio=normalizar_precio_clp(servicio.referencia_precio,permitir_vacio=False)
+        precio=normalizar_precio(prestacion.id_solicitud.referencia_presupuesto or servicio.referencia_precio,permitir_vacio=False)
         cantidad, moneda=precio.split()
         monto=Decimal(cantidad)
     except (ValidationError, InvalidOperation, ValueError, AttributeError):
@@ -142,6 +199,24 @@ def horario_pendiente(prestacion, bloquear=False):
     return reserva,bloque
 
 
+def retener_y_confirmar_reserva(pago, prestacion, ahora, motivo):
+    reserva,bloque=horario_pendiente(prestacion,bloquear=True) if prestacion else (None,None)
+    agenda_ok=bool(prestacion and prestacion.estado=='PENDIENTE_CONTRATACION' and reserva and bloque)
+    pago.estado_pago='RETENIDO' if agenda_ok else RETENIDO_REVISION
+    pago.estado_verificacion='VERIFICADO'
+    pago.fecha_pago=ahora
+    pago.fecha_retencion=ahora
+    pago.save(update_fields=['estado_pago','estado_verificacion','fecha_pago','fecha_retencion'])
+    if agenda_ok:
+        reserva.estado='ACTIVA'
+        reserva.fecha_cambio=ahora
+        reserva.motivo_cambio=motivo
+        reserva.save(update_fields=['estado','fecha_cambio','motivo_cambio'])
+        bloque.estado='RESERVADA'
+        bloque.save(update_fields=['estado'])
+    return agenda_ok
+
+
 def redireccion(pago, resultado):
     """Construye el regreso al seguimiento con una referencia firmada nueva.
 
@@ -163,9 +238,10 @@ def redireccion(pago, resultado):
 
 def ambiente_disponible():
     """Habilita la integración sandbox en desarrollo ordinario."""
-    return settings.DEBUG and restricciones_temporales_activas()
+    return settings.DEBUG
 
 
+@method_decorator(csrf_protect, name="dispatch")
 class IniciarWebpayPlusEmpresaView(APIView):
     """Inicia pagos de integración por referencia privada, con protección CSRF."""
     authentication_classes=[]
@@ -208,16 +284,19 @@ class IniciarWebpayPlusEmpresaView(APIView):
                 if reserva is None:
                     return Response({'mensaje':'Debes seleccionar un horario futuro disponible antes de pagar.'},status=409)
                 pago=(Pago.objects.select_for_update().filter(id_prestacion=prestacion).first())
+                estado_anterior = pago.estado_pago if pago else None
+                huella_anterior = huella(pago.referencia_transaccion) if pago and pago.referencia_transaccion else None
                 if pago:
-                    if pago.metodo_pago!='WEBPAY_PLUS' or pago.estado_pago not in (RECHAZADO,ANULADO):
+                    if pago.proveedor_pago!='TRANSBANK_INTEGRACION' or pago.metodo_pago!='WEBPAY_PLUS' or pago.estado_pago not in (RECHAZADO,ANULADO,ABANDONADO):
                         return Response({'mensaje':'Esta prestación ya tiene una operación de pago. Consulta su estado.'},status=409)
-                    for campo,valor in importes.items():setattr(pago,campo,valor)
+                    if pago.moneda != importes['moneda'] or pago.monto_total != importes['monto_total']:
+                        return Response({'mensaje': 'El precio de la contratación difiere del pago registrado.'}, status=409)
                     pago.estado_pago=PENDIENTE
                     pago.estado_verificacion='PENDIENTE'
                     pago.referencia_transaccion=None
                     pago.fecha_pago=None
                     pago.fecha_retencion=None
-                    pago.save(update_fields=[*importes,'estado_pago','estado_verificacion','referencia_transaccion','fecha_pago','fecha_retencion'])
+                    pago.save(update_fields=['estado_pago','estado_verificacion','referencia_transaccion','fecha_pago','fecha_retencion'])
                 else:
                     pago=Pago.objects.create(id_prestacion=prestacion,**importes,
                         estado_pago=PENDIENTE,metodo_pago='WEBPAY_PLUS',
@@ -225,20 +304,127 @@ class IniciarWebpayPlusEmpresaView(APIView):
                         comprobante_transferencia=None,fecha_pago=None,fecha_retencion=None,
                         fecha_liberacion=None,referencia_transaccion=None)
                 # Bloqueo de prestación y pago hasta obtener token para impedir inicios concurrentes.
-                resultado=iniciar(orden_pago(pago.id_pago),sesion_pago(pago.id_pago),
-                                  pago.monto_total,retorno_webpay())
-                pago.referencia_transaccion=resultado['token']
+                intento = HistorialEstadoPago.objects.create(id_pago=pago, estado_anterior=estado_anterior,
+                    estado_nuevo=PENDIENTE, fecha_cambio=ahora_funcional())
+                resultado = iniciar(f'WPI{intento.pk}', f'SPI{intento.pk}', pago.monto_total, retorno_webpay())
+                pago.referencia_transaccion = resultado['token']
                 pago.save(update_fields=['referencia_transaccion'])
-                HistorialEstadoPago.objects.create(id_pago=pago,id_usuario_skilly=None,
-                    estado_anterior=None,estado_nuevo=PENDIENTE,fecha_cambio=ahora_funcional(),
-                    observacion='Webpay Plus: inicio de transacción en ambiente de integración; sin dinero real.')
+                # No incluir credenciales ni consultas del proveedor en el historial visible.
+                destino = resultado['url'] if '?' not in resultado['url'] and resultado['token'] not in resultado['url'] else ''
+                intento.observacion = f'Inicio Webpay · {huella(pago.referencia_transaccion)} · {destino}'
+                if huella_anterior:
+                    intento.observacion += f' · sustituye huella {huella_anterior}'
+                preparar = request.data.get('preparar') is True
+                if not preparar:
+                    intento.observacion += ' · entregado'
+                intento.save(update_fields=['observacion'])
                 registrar_evento_trazabilidad(usuario=None,entidad_tipo='pago',entidad_id=pago.id_pago,
                     accion='INICIAR_WEBPAY_E3',detalle_resumido=f'Iniciado pago Webpay sandbox #{pago.id_pago}.')
+            if preparar:
+                return Response({'id_intento': intento.pk}, status=201, headers={'Cache-Control':'no-store'})
             return Response({'mensaje':'Continúa en el ambiente de pruebas de Webpay Plus.',
                              'url':resultado['url'],'token':resultado['token'],
-                             'ambiente':'TRANSBANK_INTEGRACION'},status=201)
+                             'ambiente':'TRANSBANK_INTEGRACION'},status=201,headers={'Cache-Control':'no-store'})
         except (ErrorWebpay,ValueError) as e:
             return Response({'mensaje':str(e)},status=502 if isinstance(e,ErrorWebpay) else 409)
+
+
+def aplicar_respuesta(pago, respuesta):
+    """Aplica la respuesta oficial al pago bloqueado por la transacción llamante."""
+    orden, sesion, _ = datos_intento(pago)
+    try:
+        importe = Decimal(str(respuesta.get('amount')))
+        coincide = importe.is_finite() and importe == pago.monto_total
+    except (InvalidOperation, ValueError):
+        coincide = False
+    identidad = (coincide and pago.moneda == 'CLP' and respuesta.get('buy_order') == orden
+                 and respuesta.get('session_id') == sesion)
+    estado = respuesta.get('status')
+    anterior = pago.estado_pago
+    ahora = ahora_funcional()
+    recuperacion = None
+    if estado == 'INITIALIZED':
+        recuperacion = recuperacion_inicializada(pago, respuesta, identidad)
+        if recuperacion in ('continuar', 'pendiente'):
+            return recuperacion
+        if recuperacion == 'caducado' and anterior == ABANDONADO:
+            return recuperacion
+    if identidad and autorizacion_valida(respuesta, monto=pago.monto_total, buy_order=orden, session_id=sesion):
+        prestacion = PrestacionServicio.objects.select_for_update().get(pk=pago.id_prestacion_id)
+        agenda = retener_y_confirmar_reserva(pago, prestacion, ahora, 'Reserva confirmada tras Webpay sandbox autorizado.')
+        resultado = 'aprobado' if agenda else 'agenda_pendiente'
+    else:
+        codigo = respuesta.get('response_code')
+        if recuperacion == 'caducado':
+            nuevo, resultado = ABANDONADO, 'caducado'
+        elif identidad and estado == 'FAILED' and (codigo is None or type(codigo) is int and codigo < 0):
+            nuevo, resultado = RECHAZADO, 'no_aprobado'
+        else:
+            nuevo, resultado = REVISION, 'revision'
+        pago.estado_pago = nuevo
+        pago.estado_verificacion = {RECHAZADO: 'RECHAZADO', ABANDONADO: 'SIN_AUTORIZACION'}.get(nuevo, 'PENDIENTE')
+        pago.save(update_fields=['estado_pago', 'estado_verificacion'])
+    if anterior != pago.estado_pago:
+        detalle = f'Transbank integración: {estado} · identidad económica {"verificada" if identidad else "discordante"} · {pago.estado_pago}.'
+        if resultado == 'caducado':
+            detalle = (f'Abandono local · {orden} · {sesion} · inicializado desde {respuesta["transaction_date"]} · '
+                       f'código -2 · sin autorización · huella {huella(pago.referencia_transaccion)}')
+        HistorialEstadoPago.objects.create(id_pago=pago, estado_anterior=anterior, estado_nuevo=pago.estado_pago,
+                                          fecha_cambio=ahora, observacion=detalle)
+        registrar_evento_trazabilidad(usuario=None, entidad_tipo='pago', entidad_id=pago.pk,
+                                     accion='ABANDONAR_WEBPAY_E3' if resultado == 'caducado' else 'CONFIRMAR_WEBPAY_E3',
+                                     detalle_resumido=detalle)
+    return resultado
+
+
+@method_decorator(csrf_protect, name='dispatch')
+class ConsultarWebpayEmpresaView(APIView):
+    authentication_classes = []
+    permission_classes = [AllowAny]
+
+    @transaction.atomic
+    def post(self, request, referencia):
+        if not ambiente_disponible():
+            return Response(status=503)
+        datos = leer_referencia_seguimiento(referencia)
+        if not datos:
+            return Response(status=404)
+        pago = bloquear_pago(Pago.objects.select_related('id_prestacion__id_solicitud').filter(
+            id_prestacion__id_solicitud_id=datos['id_solicitud'],
+            id_prestacion__id_solicitud__id_contacto_id=datos['id_contacto'],
+            proveedor_pago='TRANSBANK_INTEGRACION', metodo_pago='WEBPAY_PLUS', moneda='CLP'))
+        if not pago:
+            return Response(status=404)
+        if pago.estado_pago not in (PENDIENTE, REVISION):
+            return Response({'estado_pago': pago.estado_pago, 'mensaje': 'El pago ya tiene un resultado registrado.'})
+        try:
+            respuesta = consultar_estado(pago.referencia_transaccion)
+        except ErrorWebpay:
+            return Response({'mensaje': 'Transbank no pudo confirmar el estado. Conservamos el intento para una nueva consulta.'}, status=503)
+        resultado = aplicar_respuesta(pago, respuesta)
+        fila = inicio_actual(pago) if resultado == 'continuar' else None
+        entregado = bool(fila and (fila.observacion or '').endswith(' · entregado'))
+        destino = datos_intento(pago)[2] if fila else ''
+        disponible = bool(destino and url_pago_valida(destino))
+        if disponible and request.data.get('accion') == 'CONTINUAR' and not entregado:
+            if request.data.get('id_intento') != fila.pk:
+                return Response({'mensaje':'El intento cambió. Actualiza el estado antes de continuar.'}, status=409)
+            fila.observacion += ' · entregado'
+            fila.save(update_fields=['observacion'])
+            return Response({'url': destino, 'token': pago.referencia_transaccion, 'id_intento': fila.pk},
+                            headers={'Cache-Control':'no-store'})
+        mensajes = {
+            'continuar': ('El formulario ya fue entregado a Webpay. Si cerraste la pestaña, vuelve a consultar al vencer el intento.'
+                          if entregado or not disponible else 'El intento sigue vigente. Puedes abrir el formulario oficial.'),
+            'caducado': 'El intento anterior caducó sin autorización. Ya puedes iniciar un nuevo intento en Webpay.',
+            'pendiente': 'Transbank mantiene el intento inicializado, sin autorización confirmada. Puedes volver a consultar su estado.',
+            'revision': 'La respuesta requiere conciliación. El reintento permanece bloqueado.',
+            'aprobado': 'Transbank confirmó la autorización. El pago está retenido.',
+            'agenda_pendiente': 'Transbank confirmó la autorización. Administración debe revisar la reserva.',
+            'no_aprobado': 'Transbank confirmó que el intento falló. Puedes iniciar otro intento.',
+        }
+        return Response({'estado_pago': pago.estado_pago, 'mensaje': mensajes[resultado], 'puede_continuar': disponible and not entregado,
+                         'id_intento': fila.pk if fila and disponible else None})
 
 
 @method_decorator(csrf_exempt,name='dispatch')
@@ -282,20 +468,50 @@ class RetornoWebpayPlusEmpresaView(APIView):
         token=request.data.get('token_ws') if request.method=='POST' else request.query_params.get('token_ws')
         cancelado=request.data.get('TBK_TOKEN') if request.method=='POST' else request.query_params.get('TBK_TOKEN')
         if not token and not cancelado:
-            return Response({'mensaje':'Webpay no entregó token de retorno.'},status=400)
+            parametros = request.data if request.method == 'POST' else request.query_params
+            orden = parametros.get('TBK_ORDEN_COMPRA', '')
+            sesion = parametros.get('TBK_ID_SESION', '')
+            match = re.fullmatch(r'(WPI|SKWE3)([1-9][0-9]{0,18})', orden) if isinstance(orden, str) else None
+            if not match or int(match[2]) > 2**63-1:
+                return Response({'mensaje':'El retorno no identifica el intento. Vuelve al seguimiento con tu referencia privada.'}, status=400)
+            # Los identificadores de un retorno sin token no acreditan acceso privado.
+            with transaction.atomic():
+                pagos = Pago.objects.filter(estado_pago=PENDIENTE, moneda='CLP',
+                    metodo_pago='WEBPAY_PLUS', proveedor_pago='TRANSBANK_INTEGRACION')
+                if match[1] == 'WPI':
+                    pagos = pagos.filter(pk__in=HistorialEstadoPago.objects.filter(pk=int(match[2])).values('id_pago_id'))
+                else:
+                    pagos = pagos.filter(pk=int(match[2]))
+                pago = bloquear_pago(pagos)
+                try:
+                    if pago and datos_intento(pago)[:2] == (orden, sesion):
+                        aplicar_respuesta(pago, consultar_estado(pago.referencia_transaccion))
+                except ErrorWebpay:
+                    pass  # El seguimiento permite repetir la consulta con la referencia privada.
+            return HttpResponseRedirect(origen_frontend()+'/seguimiento')
+        if token and cancelado and token != cancelado:
+            return Response({'mensaje':'Los identificadores del retorno no coinciden.'}, status=409)
         token=token or cancelado
         if not isinstance(token,str) or not 5<=len(token)<=200:
             return Response({'mensaje':'Token inválido.'},status=400)
         try:
             with transaction.atomic():
-                pago=(Pago.objects.select_for_update().select_related('id_prestacion__id_solicitud')
-                      .filter(metodo_pago='WEBPAY_PLUS',referencia_transaccion=token).first())
+                pago=bloquear_pago(Pago.objects.select_related('id_prestacion__id_solicitud')
+                      .filter(proveedor_pago='TRANSBANK_INTEGRACION',metodo_pago='WEBPAY_PLUS',referencia_transaccion=token))
                 if pago is None:return Response({'mensaje':'Transacción desconocida.'},status=404)
-                if pago.estado_pago in ('RETENIDO',RETENIDO_REVISION):return redireccion(pago,'aprobado')
+                if pago.moneda != 'CLP':return Response({'mensaje':'Moneda incompatible con Webpay.'},status=409)
+                if pago.estado_pago == RETENIDO_REVISION:return redireccion(pago,'agenda_pendiente')
+                if pago.estado_pago == 'RETENIDO':return redireccion(pago,'aprobado')
                 if pago.estado_pago in (RECHAZADO,ANULADO):return redireccion(pago,'no_aprobado')
                 if pago.estado_pago!=PENDIENTE:
                     return Response({'mensaje':'Transacción con estado incompatible.'},status=409)
                 if cancelado and not (request.data.get('token_ws') if request.method=='POST' else request.query_params.get('token_ws')):
+                    parametros=request.data if request.method=='POST' else request.query_params
+                    if (parametros.get('TBK_ORDEN_COMPRA'), parametros.get('TBK_ID_SESION')) != datos_intento(pago)[:2]:
+                        return Response({'mensaje':'Identificadores de anulación incompatibles.'},status=409)
+                    verificado = aplicar_respuesta(pago, consultar_estado(token))
+                    if verificado not in ('pendiente', 'continuar'):
+                        return redireccion(pago, verificado)
                     pago.estado_pago=ANULADO
                     pago.estado_verificacion='RECHAZADO'
                     pago.save(update_fields=['estado_pago','estado_verificacion'])
@@ -303,49 +519,12 @@ class RetornoWebpayPlusEmpresaView(APIView):
                         estado_nuevo=ANULADO,fecha_cambio=ahora_funcional(),
                         observacion='El usuario abandonó o anuló la operación en el sandbox Webpay.')
                     return redireccion(pago,'cancelado')
+                if cancelado:
+                    resultado = aplicar_respuesta(pago, consultar_estado(token))
+                    return redireccion(pago, resultado)
                 respuesta=confirmar(token)  # SIEMPRE consultado con proveedor, nunca con datos del navegador.
-                autorizado=autorizacion_valida(respuesta,monto=pago.monto_total,
-                                               buy_order=orden_pago(pago.id_pago),
-                                               session_id=sesion_pago(pago.id_pago))
-                previo=pago.estado_pago
-                ahora=ahora_funcional()
-                if not autorizado:
-                    # Una autorización con identidad o importe discordantes NO es
-                    # un rechazo: debe quedar inmovilizada para conciliación.
-                    riesgo=(respuesta.get('status') == 'AUTHORIZED' and
-                            respuesta.get('response_code') == 0)
-                    pago.estado_pago=REVISION if riesgo else RECHAZADO
-                    pago.estado_verificacion='PENDIENTE' if riesgo else 'RECHAZADO'
-                    pago.save(update_fields=['estado_pago','estado_verificacion'])
-                    HistorialEstadoPago.objects.create(id_pago=pago,estado_anterior=previo,
-                        estado_nuevo=pago.estado_pago,fecha_cambio=ahora,
-                        observacion=('Transbank informó autorización con monto/orden/sesión discordante. '
-                                     'REVISAR ANTES DE COBRAR O DEVOLVER.' if riesgo else
-                                     'Webpay no autorizó la operación.'))
-                    return redireccion(pago,'revision' if riesgo else 'no_aprobado')
-                prestacion=(PrestacionServicio.objects.select_for_update()
-                            .filter(id_prestacion=pago.id_prestacion_id).first())
-                reserva,bloque=horario_pendiente(prestacion,bloquear=True) if prestacion else (None,None)
-                agenda_ok=bool(prestacion and prestacion.estado=='PENDIENTE_CONTRATACION' and reserva and bloque)
-                pago.estado_pago='RETENIDO' if agenda_ok else RETENIDO_REVISION
-                pago.estado_verificacion='VERIFICADO'
-                pago.fecha_pago=ahora
-                pago.fecha_retencion=ahora
-                pago.save(update_fields=['estado_pago','estado_verificacion','fecha_pago','fecha_retencion'])
-                if agenda_ok:
-                    reserva.estado='ACTIVA'
-                    reserva.fecha_cambio=ahora
-                    reserva.motivo_cambio='Reserva confirmada tras Webpay sandbox autorizado.'
-                    reserva.save(update_fields=['estado','fecha_cambio','motivo_cambio'])
-                    bloque.estado='RESERVADA'
-                    bloque.save(update_fields=['estado'])
-                HistorialEstadoPago.objects.create(id_pago=pago,estado_anterior=previo,
-                    estado_nuevo=pago.estado_pago,fecha_cambio=ahora,
-                    observacion=('Transbank integración confirmó AUTHORIZED y response_code=0. '
-                                 +('Horario confirmado.' if agenda_ok else 'Requiere resolución administrativa de agenda.')))
-                registrar_evento_trazabilidad(usuario=None,entidad_tipo='pago',entidad_id=pago.id_pago,
-                    accion='CONFIRMAR_WEBPAY_E3',detalle_resumido=f'Pago sandbox #{pago.id_pago}: {pago.estado_pago}.')
-                return redireccion(pago,'aprobado' if agenda_ok else 'agenda_pendiente')
+                resultado = aplicar_respuesta(pago, respuesta)
+                return redireccion(pago, resultado)
         except ErrorWebpay:
             # NO declarar rechazo ni éxito ante caída de comunicación.
             return Response({'mensaje':'No fue posible consultar Transbank. Pago pendiente de conciliación; no intentes un segundo cobro.'},status=503)

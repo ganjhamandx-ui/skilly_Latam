@@ -1,5 +1,7 @@
 """Implementa catálogo, propuestas y administración del marketplace."""
 
+import json
+
 from django.db import transaction
 from django.db.models import Exists, Max, OuterRef, Q
 from config.reloj_demo import ahora_funcional, fecha_local_funcional, hora_local_funcional, restricciones_temporales_activas
@@ -20,7 +22,6 @@ from profesionales.models import (
     Competencia,
     Profesional,
 )
-from solicitudes.models import Disponibilidad
 from .models import (
     CategoriaServicio,
     RevisionServicio,
@@ -385,17 +386,7 @@ class MarketplaceServiciosPublicosView(
             )
         )
         if filtrar_disponibilidad:
-            from solicitudes.models import ReservaDisponibilidad
-            bloques = Disponibilidad.objects.filter(estado="DISPONIBLE")
-            if restricciones_temporales_activas():
-                bloques = bloques.filter(fecha__gte=fecha_local_funcional())
-            bloques = bloques.exclude(
-                id_disponibilidad__in=(
-                    ReservaDisponibilidad.objects
-                    .filter(estado__in=["PENDIENTE_PAGO", "ACTIVA"])
-                    .values_list("id_disponibilidad_id", flat=True)
-                )
-            )
+            bloques = ServicioMarketplaceSerializer.bloques_visibles()
             if fecha is not None:
                 bloques = bloques.filter(
                     fecha=fecha
@@ -429,6 +420,21 @@ class MarketplaceServiciosPublicosView(
         servicios = servicios.annotate(
             disponibilidad_publica=Exists(bloques_visibles)
         )
+        similar = request.query_params.get("relacionado")
+        if similar:
+            if not similar.isascii() or not similar.isdigit() or len(similar) > 18:
+                return Response({"mensaje": "Servicio de referencia inválido."}, status=400)
+            origen = Servicio.objects.filter(pk=int(similar), estado_publicacion="PUBLICADO").first()
+            if origen is None:
+                servicios = servicios.none()
+            else:
+                from django.db.models import Case, IntegerField, Value, When
+                competencias = ServicioCompetencia.objects.filter(id_servicio=origen).values("id_competencia_id")
+                afin = ServicioCompetencia.objects.filter(id_servicio_id=OuterRef("pk"), id_competencia_id__in=competencias)
+                servicios = servicios.exclude(pk=origen.pk).filter(disponibilidad_publica=True).annotate(
+                    afinidad=Exists(afin), categoria_afin=Case(When(id_categoria_id=origen.id_categoria_id, then=Value(1)), default=Value(0), output_field=IntegerField()),
+                    modalidad_afin=Case(When(modalidad=origen.modalidad, then=Value(1)), default=Value(0), output_field=IntegerField()),
+                ).filter(Q(categoria_afin=1) | Q(afinidad=True) | Q(modalidad_afin=1)).order_by("-categoria_afin", "-afinidad", "-modalidad_afin", "pk")
         serializer = (
             ServicioMarketplaceSerializer(
                 servicios,
@@ -2143,6 +2149,10 @@ class RevisarServicioAdministracionView(
                     "observacion"
                 )
             )
+            if decision == RevisarPropuestaServicioSerializer.DECISION_APROBAR:
+                historial = json.loads(contenido_revisado)
+                historial["precio_anterior"] = tarifa_anterior
+                contenido_revisado = json.dumps(historial, ensure_ascii=False, separators=(",", ":"))
             if observacion == "":
                 observacion = None
             if (

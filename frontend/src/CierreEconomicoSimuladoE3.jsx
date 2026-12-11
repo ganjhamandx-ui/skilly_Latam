@@ -1,3 +1,4 @@
+import { formatoMonetario } from './precios.mjs'
 import { mensajeApi, mensajeExcepcion, resultadoIncierto } from './mensajesApi.mjs'
 import { useEffect, useState } from 'react'
 
@@ -6,7 +7,6 @@ import { useEffect, useState } from 'react'
  * @param {string|number|null|undefined} n Importe decimal recibido de la API.
  * @returns {string} Texto monetario; los valores falsos se presentan como cero.
  */
-const CLP = (n) => Number(n || 0).toLocaleString('es-CL', { style: 'currency', currency: 'CLP', maximumFractionDigits: 0 })
 const API = '/api/seguimiento/administracion/cancelaciones/'
 
 /**
@@ -110,12 +110,12 @@ export default function CierreEconomicoSimuladoE3({ idExpediente, habilitado, on
       {error && <p role="alert" className="adm-error">{error}</p>}
       {cierre && <>
         <div className="adm-nota" style={{ padding: 14 }}>
-          <p><strong>Devolución a la organización:</strong> {CLP(cierre.organizacion)}</p>
-          <p><strong>Neto para el profesional:</strong> {CLP(cierre.profesional_neto)}</p>
-          <p><strong>Comisión SKILLY por el trabajo:</strong> {CLP(cierre.skilly_comision_trabajo)}</p>
-          <p><strong>Cargo SKILLY por cancelación:</strong> {CLP(cierre.skilly_cargo_cancelacion)}</p>
-          <p><strong>Total de SKILLY:</strong> {CLP(cierre.skilly_total)}</p>
-          <p><strong>Total conciliado:</strong> {CLP(cierre.total)}</p>
+          <p><strong>Devolución a la organización:</strong> {formatoMonetario(cierre.organizacion, cierre.moneda)}</p>
+          <p><strong>Neto para el profesional:</strong> {formatoMonetario(cierre.profesional_neto, cierre.moneda)}</p>
+          <p><strong>Comisión SKILLY por el trabajo:</strong> {formatoMonetario(cierre.skilly_comision_trabajo, cierre.moneda)}</p>
+          <p><strong>Cargo SKILLY por cancelación:</strong> {formatoMonetario(cierre.skilly_cargo_cancelacion, cierre.moneda)}</p>
+          <p><strong>Total de SKILLY:</strong> {formatoMonetario(cierre.skilly_total, cierre.moneda)}</p>
+          <p><strong>Total conciliado:</strong> {formatoMonetario(cierre.total, cierre.moneda)}</p>
         </div>
         {terminado ? <p role="status"><strong>Distribución registrada correctamente.</strong> El caso quedó cerrado en el prototipo.</p> : <>
           <label style={{ display: 'flex', alignItems: 'start', gap: 8, marginBottom: 10 }}>

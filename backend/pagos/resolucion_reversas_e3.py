@@ -2,7 +2,7 @@
 No genera ni declara reembolsos reales.
 """
 from django.db import transaction
-from django.utils import timezone
+from config.reloj_demo import ahora_funcional
 from django.utils.decorators import method_decorator
 from django.views.decorators.csrf import csrf_protect
 from rest_framework import serializers, status
@@ -82,7 +82,7 @@ class ResolverReversaE3AdministracionView(APIView):
                 )
             except ReversaInvalida as error:
                 return Response({"mensaje": str(error)}, status=409)
-            ahora = timezone.now()
+            ahora = ahora_funcional()
             original = (reversa.motivo or "").strip()
             etiqueta = ("SIMULACIÓN ACADÉMICA: SIN DEVOLUCIÓN DE DINERO" if
                         estado_reversa == "SIMULADA" else "SOLICITUD DE REVERSA RECHAZADA")
