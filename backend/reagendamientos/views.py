@@ -26,7 +26,7 @@ from acceso.authentication import SesionSkillyAuthentication
 from acceso.permissions import EsAdministracionSkilly, EsProfesional
 from coordinacion.agenda_segura import GestionAgendaPrestacionSeguraAdministracionView
 from coordinacion.control_responsable import _verificar_responsable
-from coordinacion.models import PrestacionServicio
+from coordinacion.models import PrestacionServicio, ReunionSolicitud
 from profesionales.models import Profesional
 from solicitudes.models import Disponibilidad, ReservaDisponibilidad, SolicitudServicio
 from solicitudes.referencias import leer_referencia_seguimiento
@@ -271,6 +271,11 @@ def acceso_solicitud(prestacion):
     reserva = reserva_vigente(prestacion)
     if reserva is None:
         return "No existe una única reserva activa de primera reunión."
+    if ReunionSolicitud.objects.filter(
+        id_solicitud_id=prestacion.id_solicitud_id, id_profesional_id=prestacion.id_profesional_id,
+        estado="REALIZADA",
+    ).exists():
+        return "La primera reunión ya se realizó."
     if inicio_vencido(prestacion, reserva):
         return "La primera reunión ya comenzó o su horario pasó."
     if SolicitudReagendamiento.objects.filter(

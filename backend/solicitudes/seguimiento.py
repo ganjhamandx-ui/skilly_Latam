@@ -91,7 +91,12 @@ class SeguimientoSolicitudServicioPublicaView(
             )
         )
 
+        from coordinacion.models import ReunionSolicitud
+
         resultado = dict(serializer.data)
+        resultado["reunion_realizada"] = ReunionSolicitud.objects.filter(
+            id_solicitud=solicitud, estado="REALIZADA"
+        ).exists()
         if solicitud.estado in ("PENDIENTE_PROFESIONAL", "RECHAZO_POR_COMUNICAR"):
             resultado["estado"] = "EN_REVISION"
             if solicitud.estado == "PENDIENTE_PROFESIONAL":

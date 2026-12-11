@@ -579,6 +579,7 @@ class ServicioCoordinadoProfesionalSerializer(
     empresa = serializers.SerializerMethodField()
     servicio = serializers.SerializerMethodField()
     solicitud = serializers.SerializerMethodField()
+    reunion_realizada = serializers.BooleanField(read_only=True)
 
     class Meta:
         """Define la representación de PrestacionServicio y protege sus campos de solo lectura."""
@@ -591,6 +592,7 @@ class ServicioCoordinadoProfesionalSerializer(
             "empresa",
             "servicio",
             "solicitud",
+            "reunion_realizada",
             "condiciones_comunicadas",
             "estado",
             "fecha_confirmacion",

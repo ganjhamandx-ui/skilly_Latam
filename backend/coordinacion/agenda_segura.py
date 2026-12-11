@@ -17,6 +17,7 @@ from pagos.models import Pago
 from solicitudes.models import Disponibilidad, ReservaDisponibilidad, SolicitudServicio
 
 from .models import CoordinacionSolicitud, PrestacionServicio, ReunionSolicitud
+from .realizacion import ACCION, confirmar_realizacion
 from .serializers import ReservaDisponibilidadAdministracionSerializer
 from .views import (
     GestionAgendaPrestacionAdministracionView,
@@ -88,6 +89,7 @@ class GestionAgendaPrestacionSeguraAdministracionView(
     def post(self, request, id_prestacion):
         """Revalida reservas y sincroniza reunión y prestación al cambiar la agenda.
 
+        CONFIRMAR_REALIZACION acredita la primera reunión al término del bloque.
         CANCELAR delega la cancelación y cancela la reunión conservando su fecha.
         POSTERGAR sin fecha exige contratación y pago retenido, libera el bloque
         y suspende prestación, reserva y reunión. REAGENDAR permite reanudar una
@@ -115,6 +117,8 @@ class GestionAgendaPrestacionSeguraAdministracionView(
             Un resultado fallido de la vista base revierte la transacción exterior.
         """
         accion = str(request.data.get("accion", "")).strip().upper()
+        if accion == ACCION:
+            return confirmar_realizacion(request, id_prestacion)
         if accion not in {"REAGENDAR", "POSTERGAR", "CANCELAR"}:
             return super().post(request, id_prestacion)
 
@@ -182,16 +186,21 @@ class GestionAgendaPrestacionSeguraAdministracionView(
                 .filter(
                     id_solicitud_id=prestacion.id_solicitud_id,
                     id_profesional_id=prestacion.id_profesional_id,
-                    estado="AGENDADA",
+                    estado__in=["AGENDADA", "REALIZADA"],
                 )
                 .order_by("id_reunion")[:2]
             )
             if len(reuniones) > 1:
                 return conflicto(
-                    "Existen varias reuniones AGENDADAS. "
+                    "Existen varias reuniones vigentes o realizadas. "
                     "Requiere revisión administrativa."
                 )
             reunion = reuniones[0] if reuniones else None
+            if reunion is not None and reunion.estado == "REALIZADA":
+                if accion != "CANCELAR":
+                    return conflicto("La primera reunión ya se realizó y no se puede reprogramar.")
+                # Cancelar el resto del servicio no invalida una reunión celebrada.
+                reunion = None
 
             # La cancelación es definitiva; la reversa económica corresponde a CU040.
             if accion == "CANCELAR":

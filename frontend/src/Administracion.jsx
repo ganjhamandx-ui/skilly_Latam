@@ -1,3 +1,4 @@
+import RealizacionReunion from './RealizacionReunion.jsx'
 import ListaProgresiva from './ListaProgresiva.jsx'
 import { accionContrato } from './accionContrato.mjs'
 import { formatoMonetario as formatoMonto, mostrarPrecio } from './precios.mjs'
@@ -1687,7 +1688,7 @@ function Administracion() {
                     )
                   )}
 
-                  {coordinacion.prestacion?.estado === 'CONTRATADA' && (
+                  {coordinacion.prestacion?.estado === 'CONTRATADA' && !coordinacion.realizacion?.id_evento && (
                     <>
                       <h4>Contratación confirmada</h4>
                       <p>
@@ -1737,6 +1738,16 @@ function Administracion() {
                   {!coordinacion.reservas?.length && <p>Sin reservas registradas.</p>}
                   {coordinacion.reuniones?.map(reunion => <p key={reunion.id_reunion}>Reunión #{reunion.id_reunion} · {nombreEstado(reunion.estado)}
                     {reunion.fecha_hora && ' · ' + new Date(reunion.fecha_hora).toLocaleString('es-CL', { timeZone: 'America/Santiago' })}</p>)}
+                  {coordinacion.realizacion && <RealizacionReunion
+                    key={`${coordinacion.realizacion.id_reunion}-${coordinacion.realizacion.id_reserva}`}
+                    coordinacion={coordinacion}
+                    esResponsable={esResponsable}
+                    ocupado={agendandoPrimeraReunion}
+                    marcarOcupado={setAgendandoPrimeraReunion}
+                    recargar={async () => setCoordinacion(await obtenerJson(
+                      `/coordinacion/administracion/solicitudes/${seleccion.id_solicitud}/coordinacion/`,
+                    ))}
+                  />}
                 </TarjetaExpediente>}
 
                 {coordinacion?.prestacion?.id_prestacion != null && (
@@ -1755,7 +1766,7 @@ function Administracion() {
                 {coordinacion?.prestacion?.id_prestacion != null &&
                   ['CONTRATADA', 'POSTERGADA'].includes(coordinacion.prestacion.estado) && (
                     <AgendaPrestacionAdministracionE3
-                      key={coordinacion.prestacion.id_prestacion}
+                      key={`${coordinacion.prestacion.id_prestacion}-${coordinacion.realizacion?.id_evento ?? 'agenda'}`}
                       idPrestacion={coordinacion.prestacion.id_prestacion}
                       estadoPrestacion={coordinacion.prestacion.estado}
                       onActualizado={async () => {

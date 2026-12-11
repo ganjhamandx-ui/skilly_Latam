@@ -1,0 +1,1481 @@
+{
+  "escenario": "reagendas",
+  "termino_santiago": "2026-12-11T07:20:11-03:00",
+  "demo": false,
+  "motor": "PostgreSQL aislado",
+  "resultado": "VERIFICADO reagendas",
+  "filas": 220,
+  "http_individuales": 194,
+  "comprobaciones": [
+    {
+      "actor": "Administración",
+      "prueba": "iniciar_sesion",
+      "esperado": 200,
+      "observado": 200
+    },
+    {
+      "actor": "Preparación",
+      "prueba": "registro_profesional",
+      "esperado": 201,
+      "observado": 201
+    },
+    {
+      "actor": "Profesional",
+      "prueba": "iniciar_sesion",
+      "esperado": 200,
+      "observado": 200
+    },
+    {
+      "actor": "Fixture",
+      "prueba": "cuentas_bancarias_skilly",
+      "esperado": 201,
+      "observado": 201
+    },
+    {
+      "actor": "Fixture",
+      "prueba": "cuenta_bancaria_detalle",
+      "esperado": 200,
+      "observado": 200
+    },
+    {
+      "actor": "Fixture",
+      "prueba": "cuenta_bancaria_detalle",
+      "esperado": 200,
+      "observado": 200
+    },
+    {
+      "actor": "Profesional",
+      "prueba": "subir-documento-profesional",
+      "esperado": 201,
+      "observado": 201
+    },
+    {
+      "actor": "Profesional",
+      "prueba": "subir-documento-profesional",
+      "esperado": 201,
+      "observado": 201
+    },
+    {
+      "actor": "Profesional",
+      "prueba": "solicitar-mi-validacion",
+      "esperado": 201,
+      "observado": 201
+    },
+    {
+      "actor": "Profesional",
+      "prueba": "solicitar-mi-validacion",
+      "esperado": 409,
+      "observado": 409
+    },
+    {
+      "actor": "Profesional",
+      "prueba": "subir-documento-profesional",
+      "esperado": 409,
+      "observado": 409
+    },
+    {
+      "actor": "Administración",
+      "prueba": "resolver-validacion-documental-admin",
+      "esperado": 200,
+      "observado": 200
+    },
+    {
+      "actor": "Administración",
+      "prueba": "resolver-validacion-documental-admin",
+      "esperado": 409,
+      "observado": 409
+    },
+    {
+      "actor": "Administración",
+      "prueba": "detalle_validacion_administracion",
+      "esperado": 200,
+      "observado": 200
+    },
+    {
+      "actor": "Administración",
+      "prueba": "resolver-validacion-documental-admin",
+      "esperado": 200,
+      "observado": 200
+    },
+    {
+      "actor": "Administración",
+      "prueba": "resolver-validacion-documental-admin",
+      "esperado": 200,
+      "observado": 200
+    },
+    {
+      "actor": "Administración",
+      "prueba": "resolver-validacion-documental-admin",
+      "esperado": 200,
+      "observado": 200
+    },
+    {
+      "actor": "Profesional",
+      "prueba": "subir-documento-profesional",
+      "esperado": 409,
+      "observado": 409
+    },
+    {
+      "actor": "Profesional",
+      "prueba": "subir-documento-profesional",
+      "esperado": 201,
+      "observado": 201
+    },
+    {
+      "actor": "Profesional",
+      "prueba": "subir-documento-profesional",
+      "esperado": 409,
+      "observado": 409
+    },
+    {
+      "actor": "Profesional",
+      "prueba": "solicitar-mi-validacion",
+      "esperado": 200,
+      "observado": 200
+    },
+    {
+      "actor": "Administración",
+      "prueba": "resolver-validacion-documental-admin",
+      "esperado": 200,
+      "observado": 200
+    },
+    {
+      "actor": "Administración",
+      "prueba": "resolver-validacion-documental-admin",
+      "esperado": 200,
+      "observado": 200
+    },
+    {
+      "actor": "PostgreSQL",
+      "prueba": "documentos original, título y corrección",
+      "esperado": [
+        "REEMPLAZADA",
+        "APROBADA",
+        "APROBADA"
+      ],
+      "observado": [
+        "REEMPLAZADA",
+        "APROBADA",
+        "APROBADA"
+      ]
+    },
+    {
+      "actor": "Administración",
+      "prueba": "crear_bloque_entrevista_administracion",
+      "esperado": 201,
+      "observado": 201
+    },
+    {
+      "actor": "Administración",
+      "prueba": "crear_bloque_entrevista_administracion",
+      "esperado": 409,
+      "observado": 409
+    },
+    {
+      "actor": "Profesional",
+      "prueba": "reserva_entrevista_profesional",
+      "esperado": 201,
+      "observado": 201
+    },
+    {
+      "actor": "Profesional",
+      "prueba": "reserva_entrevista_profesional",
+      "esperado": 409,
+      "observado": 409
+    },
+    {
+      "actor": "Profesional",
+      "prueba": "cancelar_entrevista_profesional",
+      "esperado": 200,
+      "observado": 200
+    },
+    {
+      "actor": "Profesional",
+      "prueba": "reserva_entrevista_profesional",
+      "esperado": 201,
+      "observado": 201
+    },
+    {
+      "actor": "Administración en modo normal",
+      "prueba": "resolver-entrevista-validacion-admin",
+      "esperado": 409,
+      "observado": 409
+    },
+    {
+      "actor": "Administración",
+      "prueba": "resolver-entrevista-validacion-admin",
+      "esperado": 200,
+      "observado": 200
+    },
+    {
+      "actor": "PostgreSQL",
+      "prueba": "perfil y entrevista después de resolver",
+      "esperado": "APROBADO / REALIZADA",
+      "observado": "APROBADO / REALIZADA"
+    },
+    {
+      "actor": "Profesional",
+      "prueba": "mis_servicios_profesionales",
+      "esperado": 201,
+      "observado": 201
+    },
+    {
+      "actor": "Profesional",
+      "prueba": "publicar_servicio_profesional",
+      "esperado": 409,
+      "observado": 409
+    },
+    {
+      "actor": "Profesional",
+      "prueba": "enviar_servicio_revision_profesional",
+      "esperado": 200,
+      "observado": 200
+    },
+    {
+      "actor": "Administración",
+      "prueba": "revisar_servicio_administracion",
+      "esperado": 201,
+      "observado": 201
+    },
+    {
+      "actor": "Profesional",
+      "prueba": "detalle_servicio_profesional_propio",
+      "esperado": 200,
+      "observado": 200
+    },
+    {
+      "actor": "Profesional",
+      "prueba": "enviar_servicio_revision_profesional",
+      "esperado": 200,
+      "observado": 200
+    },
+    {
+      "actor": "Administración",
+      "prueba": "revisar_servicio_administracion",
+      "esperado": 201,
+      "observado": 201
+    },
+    {
+      "actor": "Profesional",
+      "prueba": "version_revisada_profesional",
+      "esperado": 200,
+      "observado": 200
+    },
+    {
+      "actor": "Profesional",
+      "prueba": "version_revisada_profesional",
+      "esperado": 200,
+      "observado": 200
+    },
+    {
+      "actor": "Profesional",
+      "prueba": "publicar_servicio_profesional",
+      "esperado": 200,
+      "observado": 200
+    },
+    {
+      "actor": "Profesional",
+      "prueba": "detalle_servicio_marketplace",
+      "esperado": 200,
+      "observado": 200
+    },
+    {
+      "actor": "Profesional",
+      "prueba": "mi_disponibilidad_profesional",
+      "esperado": 201,
+      "observado": 201
+    },
+    {
+      "actor": "Organización",
+      "prueba": "enviar_solicitud_servicio_publica",
+      "esperado": 400,
+      "observado": 400
+    },
+    {
+      "actor": "Organización",
+      "prueba": "enviar_solicitud_servicio_publica",
+      "esperado": 201,
+      "observado": 201
+    },
+    {
+      "actor": "Organización",
+      "prueba": "seguimiento_solicitud_servicio_publica",
+      "esperado": 200,
+      "observado": 200
+    },
+    {
+      "actor": "Administración",
+      "prueba": "/api/coordinacion/administracion/solicitudes/",
+      "esperado": 200,
+      "observado": 200
+    },
+    {
+      "actor": "Administración",
+      "prueba": "/api/coordinacion/administracion/solicitudes/?canal=marketplace",
+      "esperado": 200,
+      "observado": 200
+    },
+    {
+      "actor": "Administración",
+      "prueba": "coordinacion_solicitud_administracion",
+      "esperado": 200,
+      "observado": 200
+    },
+    {
+      "actor": "Administración",
+      "prueba": "detalle_solicitud_empresarial_administracion",
+      "esperado": 200,
+      "observado": 200
+    },
+    {
+      "actor": "Administración",
+      "prueba": "asignacion_solicitud_administracion",
+      "esperado": 409,
+      "observado": 409
+    },
+    {
+      "actor": "Administración",
+      "prueba": "confirmar_asociacion_solicitud_profesional",
+      "esperado": 409,
+      "observado": 409
+    },
+    {
+      "actor": "Administración",
+      "prueba": "preparar_prestacion_servicio_administracion",
+      "esperado": 409,
+      "observado": 409
+    },
+    {
+      "actor": "Profesional",
+      "prueba": "mis_oportunidades_profesional",
+      "esperado": 200,
+      "observado": 200
+    },
+    {
+      "actor": "Profesional",
+      "prueba": "/api/coordinacion/mis-oportunidades/2/decision/",
+      "esperado": 200,
+      "observado": 200
+    },
+    {
+      "actor": "Profesional",
+      "prueba": "/api/coordinacion/mis-oportunidades/2/decision/",
+      "esperado": 409,
+      "observado": 409
+    },
+    {
+      "actor": "PostgreSQL",
+      "prueba": "aceptación profesional sin prestación ni pago",
+      "esperado": [
+        0,
+        0
+      ],
+      "observado": [
+        0,
+        0
+      ]
+    },
+    {
+      "actor": "Administración",
+      "prueba": "preparar_prestacion_servicio_administracion",
+      "esperado": 409,
+      "observado": 409
+    },
+    {
+      "actor": "Administración",
+      "prueba": "asignacion_solicitud_administracion",
+      "esperado": 201,
+      "observado": 201
+    },
+    {
+      "actor": "Administración",
+      "prueba": "asignacion_solicitud_administracion",
+      "esperado": 409,
+      "observado": 409
+    },
+    {
+      "actor": "Administración",
+      "prueba": "confirmar_asociacion_solicitud_profesional",
+      "esperado": 409,
+      "observado": 409
+    },
+    {
+      "actor": "Administración",
+      "prueba": "proponer_asociacion_solicitud_profesional",
+      "esperado": 409,
+      "observado": 409
+    },
+    {
+      "actor": "Administración",
+      "prueba": "preparar_prestacion_servicio_administracion",
+      "esperado": 201,
+      "observado": 201
+    },
+    {
+      "actor": "Administración",
+      "prueba": "coordinacion_solicitud_administracion",
+      "esperado": 200,
+      "observado": 200
+    },
+    {
+      "actor": "Organización",
+      "prueba": "politica_cancelacion_empresa_e3",
+      "esperado": 200,
+      "observado": 200
+    },
+    {
+      "actor": "Organización",
+      "prueba": "politica_cancelacion_empresa_e3",
+      "esperado": 201,
+      "observado": 201
+    },
+    {
+      "actor": "Organización",
+      "prueba": "disponibilidad_transferencia_empresa",
+      "esperado": 200,
+      "observado": 200
+    },
+    {
+      "actor": "Organización",
+      "prueba": "iniciar_pago_transferencia_empresa",
+      "esperado": 201,
+      "observado": 201
+    },
+    {
+      "actor": "Administración",
+      "prueba": "detalle_pago_administracion",
+      "esperado": 200,
+      "observado": 200
+    },
+    {
+      "actor": "PostgreSQL",
+      "prueba": "verificación de transferencia académica",
+      "esperado": "RETENIDO",
+      "observado": "RETENIDO"
+    },
+    {
+      "actor": "Administración",
+      "prueba": "gestion_agenda_prestacion_administracion",
+      "esperado": 201,
+      "observado": 201
+    },
+    {
+      "actor": "PostgreSQL",
+      "prueba": "Reunión programada y hora local",
+      "esperado": [
+        "AGENDADA",
+        8
+      ],
+      "observado": [
+        "AGENDADA",
+        8
+      ]
+    },
+    {
+      "actor": "PostgreSQL",
+      "prueba": "CLP, total, comisión, neto, verificación",
+      "esperado": [
+        "CLP",
+        10000,
+        800,
+        9200,
+        "VERIFICADO"
+      ],
+      "observado": [
+        "CLP",
+        10000,
+        800,
+        9200,
+        "VERIFICADO"
+      ]
+    },
+    {
+      "actor": "Profesional",
+      "prueba": "mi_disponibilidad_profesional",
+      "esperado": 201,
+      "observado": 201
+    },
+    {
+      "actor": "Organización",
+      "prueba": "reagenda_organizacion",
+      "esperado": 200,
+      "observado": 200
+    },
+    {
+      "actor": "Organización",
+      "prueba": "reagenda_organizacion",
+      "esperado": 201,
+      "observado": 201
+    },
+    {
+      "actor": "Administración",
+      "prueba": "reagenda_administracion",
+      "esperado": 200,
+      "observado": 200
+    },
+    {
+      "actor": "Administración",
+      "prueba": "reagenda_administracion",
+      "esperado": 409,
+      "observado": 409
+    },
+    {
+      "actor": "Profesional",
+      "prueba": "reagenda_profesional",
+      "esperado": 200,
+      "observado": 200
+    },
+    {
+      "actor": "Administración",
+      "prueba": "reagenda_administracion",
+      "esperado": 200,
+      "observado": 200
+    },
+    {
+      "actor": "PostgreSQL",
+      "prueba": "historial y reserva tras reagendamiento",
+      "esperado": "CONFIRMADO / ACTIVA",
+      "observado": "CONFIRMADO / ACTIVA"
+    },
+    {
+      "actor": "Administración",
+      "prueba": "reagenda_administracion",
+      "esperado": 409,
+      "observado": 409
+    },
+    {
+      "actor": "PostgreSQL",
+      "prueba": "Reagendamiento ORGANIZACION",
+      "esperado": [
+        3,
+        9,
+        "RETENIDO"
+      ],
+      "observado": [
+        3,
+        9,
+        "RETENIDO"
+      ]
+    },
+    {
+      "actor": "Versión anterior del reagendamiento",
+      "prueba": "gestion_agenda_prestacion_administracion",
+      "esperado": 409,
+      "observado": 409
+    },
+    {
+      "actor": "Nueva cita vigente",
+      "prueba": "gestion_agenda_prestacion_administracion",
+      "esperado": 200,
+      "observado": 200
+    },
+    {
+      "actor": "PostgreSQL",
+      "prueba": "Única acreditación, autor y hora del evento",
+      "esperado": [
+        "REALIZADA",
+        4,
+        4,
+        true,
+        true
+      ],
+      "observado": [
+        "REALIZADA",
+        4,
+        4,
+        true,
+        true
+      ]
+    },
+    {
+      "actor": "Profesional",
+      "prueba": "mi_disponibilidad_profesional",
+      "esperado": 201,
+      "observado": 201
+    },
+    {
+      "actor": "Organización",
+      "prueba": "enviar_solicitud_servicio_publica",
+      "esperado": 400,
+      "observado": 400
+    },
+    {
+      "actor": "Organización",
+      "prueba": "enviar_solicitud_servicio_publica",
+      "esperado": 201,
+      "observado": 201
+    },
+    {
+      "actor": "Organización",
+      "prueba": "seguimiento_solicitud_servicio_publica",
+      "esperado": 200,
+      "observado": 200
+    },
+    {
+      "actor": "Administración",
+      "prueba": "/api/coordinacion/administracion/solicitudes/",
+      "esperado": 200,
+      "observado": 200
+    },
+    {
+      "actor": "Administración",
+      "prueba": "/api/coordinacion/administracion/solicitudes/?canal=marketplace",
+      "esperado": 200,
+      "observado": 200
+    },
+    {
+      "actor": "Administración",
+      "prueba": "coordinacion_solicitud_administracion",
+      "esperado": 200,
+      "observado": 200
+    },
+    {
+      "actor": "Administración",
+      "prueba": "detalle_solicitud_empresarial_administracion",
+      "esperado": 200,
+      "observado": 200
+    },
+    {
+      "actor": "Administración",
+      "prueba": "asignacion_solicitud_administracion",
+      "esperado": 409,
+      "observado": 409
+    },
+    {
+      "actor": "Administración",
+      "prueba": "confirmar_asociacion_solicitud_profesional",
+      "esperado": 409,
+      "observado": 409
+    },
+    {
+      "actor": "Administración",
+      "prueba": "preparar_prestacion_servicio_administracion",
+      "esperado": 409,
+      "observado": 409
+    },
+    {
+      "actor": "Profesional",
+      "prueba": "mis_oportunidades_profesional",
+      "esperado": 200,
+      "observado": 200
+    },
+    {
+      "actor": "Profesional",
+      "prueba": "/api/coordinacion/mis-oportunidades/3/decision/",
+      "esperado": 200,
+      "observado": 200
+    },
+    {
+      "actor": "Profesional",
+      "prueba": "/api/coordinacion/mis-oportunidades/3/decision/",
+      "esperado": 409,
+      "observado": 409
+    },
+    {
+      "actor": "PostgreSQL",
+      "prueba": "aceptación profesional sin prestación ni pago",
+      "esperado": [
+        0,
+        0
+      ],
+      "observado": [
+        0,
+        0
+      ]
+    },
+    {
+      "actor": "Administración",
+      "prueba": "preparar_prestacion_servicio_administracion",
+      "esperado": 409,
+      "observado": 409
+    },
+    {
+      "actor": "Administración",
+      "prueba": "asignacion_solicitud_administracion",
+      "esperado": 201,
+      "observado": 201
+    },
+    {
+      "actor": "Administración",
+      "prueba": "asignacion_solicitud_administracion",
+      "esperado": 409,
+      "observado": 409
+    },
+    {
+      "actor": "Administración",
+      "prueba": "confirmar_asociacion_solicitud_profesional",
+      "esperado": 409,
+      "observado": 409
+    },
+    {
+      "actor": "Administración",
+      "prueba": "proponer_asociacion_solicitud_profesional",
+      "esperado": 409,
+      "observado": 409
+    },
+    {
+      "actor": "Administración",
+      "prueba": "preparar_prestacion_servicio_administracion",
+      "esperado": 201,
+      "observado": 201
+    },
+    {
+      "actor": "Administración",
+      "prueba": "coordinacion_solicitud_administracion",
+      "esperado": 200,
+      "observado": 200
+    },
+    {
+      "actor": "Organización",
+      "prueba": "politica_cancelacion_empresa_e3",
+      "esperado": 200,
+      "observado": 200
+    },
+    {
+      "actor": "Organización",
+      "prueba": "politica_cancelacion_empresa_e3",
+      "esperado": 201,
+      "observado": 201
+    },
+    {
+      "actor": "Organización",
+      "prueba": "disponibilidad_transferencia_empresa",
+      "esperado": 200,
+      "observado": 200
+    },
+    {
+      "actor": "Organización",
+      "prueba": "iniciar_pago_transferencia_empresa",
+      "esperado": 201,
+      "observado": 201
+    },
+    {
+      "actor": "Administración",
+      "prueba": "detalle_pago_administracion",
+      "esperado": 200,
+      "observado": 200
+    },
+    {
+      "actor": "PostgreSQL",
+      "prueba": "verificación de transferencia académica",
+      "esperado": "RETENIDO",
+      "observado": "RETENIDO"
+    },
+    {
+      "actor": "Administración",
+      "prueba": "gestion_agenda_prestacion_administracion",
+      "esperado": 201,
+      "observado": 201
+    },
+    {
+      "actor": "PostgreSQL",
+      "prueba": "Reunión programada y hora local",
+      "esperado": [
+        "AGENDADA",
+        10
+      ],
+      "observado": [
+        "AGENDADA",
+        10
+      ]
+    },
+    {
+      "actor": "PostgreSQL",
+      "prueba": "CLP, total, comisión, neto, verificación",
+      "esperado": [
+        "CLP",
+        10000,
+        800,
+        9200,
+        "VERIFICADO"
+      ],
+      "observado": [
+        "CLP",
+        10000,
+        800,
+        9200,
+        "VERIFICADO"
+      ]
+    },
+    {
+      "actor": "Profesional",
+      "prueba": "mi_disponibilidad_profesional",
+      "esperado": 201,
+      "observado": 201
+    },
+    {
+      "actor": "Organización",
+      "prueba": "reagenda_organizacion",
+      "esperado": 200,
+      "observado": 200
+    },
+    {
+      "actor": "Profesional",
+      "prueba": "reagenda_profesional",
+      "esperado": 201,
+      "observado": 201
+    },
+    {
+      "actor": "Administración",
+      "prueba": "reagenda_administracion",
+      "esperado": 200,
+      "observado": 200
+    },
+    {
+      "actor": "Administración",
+      "prueba": "reagenda_administracion",
+      "esperado": 409,
+      "observado": 409
+    },
+    {
+      "actor": "Organización",
+      "prueba": "reagenda_organizacion",
+      "esperado": 200,
+      "observado": 200
+    },
+    {
+      "actor": "Administración",
+      "prueba": "reagenda_administracion",
+      "esperado": 200,
+      "observado": 200
+    },
+    {
+      "actor": "PostgreSQL",
+      "prueba": "historial y reserva tras reagendamiento",
+      "esperado": "CONFIRMADO / ACTIVA",
+      "observado": "CONFIRMADO / ACTIVA"
+    },
+    {
+      "actor": "Administración",
+      "prueba": "reagenda_administracion",
+      "esperado": 409,
+      "observado": 409
+    },
+    {
+      "actor": "PostgreSQL",
+      "prueba": "Reagendamiento PROFESIONAL",
+      "esperado": [
+        5,
+        11,
+        "RETENIDO"
+      ],
+      "observado": [
+        5,
+        11,
+        "RETENIDO"
+      ]
+    },
+    {
+      "actor": "Versión anterior del reagendamiento",
+      "prueba": "gestion_agenda_prestacion_administracion",
+      "esperado": 409,
+      "observado": 409
+    },
+    {
+      "actor": "Nueva cita vigente",
+      "prueba": "gestion_agenda_prestacion_administracion",
+      "esperado": 200,
+      "observado": 200
+    },
+    {
+      "actor": "PostgreSQL",
+      "prueba": "Única acreditación, autor y hora del evento",
+      "esperado": [
+        "REALIZADA",
+        4,
+        4,
+        true,
+        true
+      ],
+      "observado": [
+        "REALIZADA",
+        4,
+        4,
+        true,
+        true
+      ]
+    },
+    {
+      "actor": "Profesional",
+      "prueba": "mi_disponibilidad_profesional",
+      "esperado": 201,
+      "observado": 201
+    },
+    {
+      "actor": "Organización",
+      "prueba": "enviar_solicitud_servicio_publica",
+      "esperado": 400,
+      "observado": 400
+    },
+    {
+      "actor": "Organización",
+      "prueba": "enviar_solicitud_servicio_publica",
+      "esperado": 201,
+      "observado": 201
+    },
+    {
+      "actor": "Organización",
+      "prueba": "seguimiento_solicitud_servicio_publica",
+      "esperado": 200,
+      "observado": 200
+    },
+    {
+      "actor": "Administración",
+      "prueba": "/api/coordinacion/administracion/solicitudes/",
+      "esperado": 200,
+      "observado": 200
+    },
+    {
+      "actor": "Administración",
+      "prueba": "/api/coordinacion/administracion/solicitudes/?canal=marketplace",
+      "esperado": 200,
+      "observado": 200
+    },
+    {
+      "actor": "Administración",
+      "prueba": "coordinacion_solicitud_administracion",
+      "esperado": 200,
+      "observado": 200
+    },
+    {
+      "actor": "Administración",
+      "prueba": "detalle_solicitud_empresarial_administracion",
+      "esperado": 200,
+      "observado": 200
+    },
+    {
+      "actor": "Administración",
+      "prueba": "asignacion_solicitud_administracion",
+      "esperado": 409,
+      "observado": 409
+    },
+    {
+      "actor": "Administración",
+      "prueba": "confirmar_asociacion_solicitud_profesional",
+      "esperado": 409,
+      "observado": 409
+    },
+    {
+      "actor": "Administración",
+      "prueba": "preparar_prestacion_servicio_administracion",
+      "esperado": 409,
+      "observado": 409
+    },
+    {
+      "actor": "Profesional",
+      "prueba": "mis_oportunidades_profesional",
+      "esperado": 200,
+      "observado": 200
+    },
+    {
+      "actor": "Profesional",
+      "prueba": "/api/coordinacion/mis-oportunidades/4/decision/",
+      "esperado": 200,
+      "observado": 200
+    },
+    {
+      "actor": "Profesional",
+      "prueba": "/api/coordinacion/mis-oportunidades/4/decision/",
+      "esperado": 409,
+      "observado": 409
+    },
+    {
+      "actor": "PostgreSQL",
+      "prueba": "aceptación profesional sin prestación ni pago",
+      "esperado": [
+        0,
+        0
+      ],
+      "observado": [
+        0,
+        0
+      ]
+    },
+    {
+      "actor": "Administración",
+      "prueba": "preparar_prestacion_servicio_administracion",
+      "esperado": 409,
+      "observado": 409
+    },
+    {
+      "actor": "Administración",
+      "prueba": "asignacion_solicitud_administracion",
+      "esperado": 201,
+      "observado": 201
+    },
+    {
+      "actor": "Administración",
+      "prueba": "asignacion_solicitud_administracion",
+      "esperado": 409,
+      "observado": 409
+    },
+    {
+      "actor": "Administración",
+      "prueba": "confirmar_asociacion_solicitud_profesional",
+      "esperado": 409,
+      "observado": 409
+    },
+    {
+      "actor": "Administración",
+      "prueba": "proponer_asociacion_solicitud_profesional",
+      "esperado": 409,
+      "observado": 409
+    },
+    {
+      "actor": "Administración",
+      "prueba": "preparar_prestacion_servicio_administracion",
+      "esperado": 201,
+      "observado": 201
+    },
+    {
+      "actor": "Administración",
+      "prueba": "coordinacion_solicitud_administracion",
+      "esperado": 200,
+      "observado": 200
+    },
+    {
+      "actor": "Organización",
+      "prueba": "politica_cancelacion_empresa_e3",
+      "esperado": 200,
+      "observado": 200
+    },
+    {
+      "actor": "Organización",
+      "prueba": "politica_cancelacion_empresa_e3",
+      "esperado": 201,
+      "observado": 201
+    },
+    {
+      "actor": "Organización",
+      "prueba": "disponibilidad_transferencia_empresa",
+      "esperado": 200,
+      "observado": 200
+    },
+    {
+      "actor": "Organización",
+      "prueba": "iniciar_pago_transferencia_empresa",
+      "esperado": 201,
+      "observado": 201
+    },
+    {
+      "actor": "Administración",
+      "prueba": "detalle_pago_administracion",
+      "esperado": 200,
+      "observado": 200
+    },
+    {
+      "actor": "PostgreSQL",
+      "prueba": "verificación de transferencia académica",
+      "esperado": "RETENIDO",
+      "observado": "RETENIDO"
+    },
+    {
+      "actor": "Administración",
+      "prueba": "gestion_agenda_prestacion_administracion",
+      "esperado": 201,
+      "observado": 201
+    },
+    {
+      "actor": "PostgreSQL",
+      "prueba": "Reunión programada y hora local",
+      "esperado": [
+        "AGENDADA",
+        12
+      ],
+      "observado": [
+        "AGENDADA",
+        12
+      ]
+    },
+    {
+      "actor": "PostgreSQL",
+      "prueba": "CLP, total, comisión, neto, verificación",
+      "esperado": [
+        "CLP",
+        10000,
+        800,
+        9200,
+        "VERIFICADO"
+      ],
+      "observado": [
+        "CLP",
+        10000,
+        800,
+        9200,
+        "VERIFICADO"
+      ]
+    },
+    {
+      "actor": "Organización",
+      "prueba": "reagenda_organizacion",
+      "esperado": 200,
+      "observado": 200
+    },
+    {
+      "actor": "Profesional",
+      "prueba": "mi_disponibilidad_profesional",
+      "esperado": 201,
+      "observado": 201
+    },
+    {
+      "actor": "Profesional",
+      "prueba": "reagenda_profesional",
+      "esperado": 400,
+      "observado": 400
+    },
+    {
+      "actor": "Profesional",
+      "prueba": "reagenda_profesional",
+      "esperado": 201,
+      "observado": 201
+    },
+    {
+      "actor": "Reagendamiento en curso",
+      "prueba": "gestion_agenda_prestacion_administracion",
+      "esperado": 409,
+      "observado": 409
+    },
+    {
+      "actor": "Organización",
+      "prueba": "reagenda_organizacion",
+      "esperado": 409,
+      "observado": 409
+    },
+    {
+      "actor": "Administración",
+      "prueba": "reagenda_administracion",
+      "esperado": 200,
+      "observado": 200
+    },
+    {
+      "actor": "Organización",
+      "prueba": "reagenda_organizacion",
+      "esperado": 200,
+      "observado": 200
+    },
+    {
+      "actor": "Administración",
+      "prueba": "reagenda_administracion",
+      "esperado": 409,
+      "observado": 409
+    },
+    {
+      "actor": "Administración",
+      "prueba": "reagenda_administracion",
+      "esperado": 200,
+      "observado": 200
+    },
+    {
+      "actor": "PostgreSQL",
+      "prueba": "No aceptación de alternativa",
+      "esperado": [
+        6,
+        "SIN_ACUERDO"
+      ],
+      "observado": [
+        6,
+        "SIN_ACUERDO"
+      ]
+    },
+    {
+      "actor": "Organización",
+      "prueba": "reagenda_organizacion",
+      "esperado": 409,
+      "observado": 409
+    },
+    {
+      "actor": "Profesional",
+      "prueba": "mi_disponibilidad_profesional",
+      "esperado": 201,
+      "observado": 201
+    },
+    {
+      "actor": "Organización",
+      "prueba": "enviar_solicitud_servicio_publica",
+      "esperado": 400,
+      "observado": 400
+    },
+    {
+      "actor": "Organización",
+      "prueba": "enviar_solicitud_servicio_publica",
+      "esperado": 201,
+      "observado": 201
+    },
+    {
+      "actor": "Organización",
+      "prueba": "seguimiento_solicitud_servicio_publica",
+      "esperado": 200,
+      "observado": 200
+    },
+    {
+      "actor": "Administración",
+      "prueba": "/api/coordinacion/administracion/solicitudes/",
+      "esperado": 200,
+      "observado": 200
+    },
+    {
+      "actor": "Administración",
+      "prueba": "/api/coordinacion/administracion/solicitudes/?canal=marketplace",
+      "esperado": 200,
+      "observado": 200
+    },
+    {
+      "actor": "Administración",
+      "prueba": "coordinacion_solicitud_administracion",
+      "esperado": 200,
+      "observado": 200
+    },
+    {
+      "actor": "Administración",
+      "prueba": "detalle_solicitud_empresarial_administracion",
+      "esperado": 200,
+      "observado": 200
+    },
+    {
+      "actor": "Administración",
+      "prueba": "asignacion_solicitud_administracion",
+      "esperado": 409,
+      "observado": 409
+    },
+    {
+      "actor": "Administración",
+      "prueba": "confirmar_asociacion_solicitud_profesional",
+      "esperado": 409,
+      "observado": 409
+    },
+    {
+      "actor": "Administración",
+      "prueba": "preparar_prestacion_servicio_administracion",
+      "esperado": 409,
+      "observado": 409
+    },
+    {
+      "actor": "Profesional",
+      "prueba": "mis_oportunidades_profesional",
+      "esperado": 200,
+      "observado": 200
+    },
+    {
+      "actor": "Profesional",
+      "prueba": "/api/coordinacion/mis-oportunidades/5/decision/",
+      "esperado": 200,
+      "observado": 200
+    },
+    {
+      "actor": "Profesional",
+      "prueba": "/api/coordinacion/mis-oportunidades/5/decision/",
+      "esperado": 409,
+      "observado": 409
+    },
+    {
+      "actor": "PostgreSQL",
+      "prueba": "aceptación profesional sin prestación ni pago",
+      "esperado": [
+        0,
+        0
+      ],
+      "observado": [
+        0,
+        0
+      ]
+    },
+    {
+      "actor": "Administración",
+      "prueba": "preparar_prestacion_servicio_administracion",
+      "esperado": 409,
+      "observado": 409
+    },
+    {
+      "actor": "Administración",
+      "prueba": "asignacion_solicitud_administracion",
+      "esperado": 201,
+      "observado": 201
+    },
+    {
+      "actor": "Administración",
+      "prueba": "asignacion_solicitud_administracion",
+      "esperado": 409,
+      "observado": 409
+    },
+    {
+      "actor": "Administración",
+      "prueba": "confirmar_asociacion_solicitud_profesional",
+      "esperado": 409,
+      "observado": 409
+    },
+    {
+      "actor": "Administración",
+      "prueba": "proponer_asociacion_solicitud_profesional",
+      "esperado": 409,
+      "observado": 409
+    },
+    {
+      "actor": "Administración",
+      "prueba": "preparar_prestacion_servicio_administracion",
+      "esperado": 201,
+      "observado": 201
+    },
+    {
+      "actor": "Administración",
+      "prueba": "coordinacion_solicitud_administracion",
+      "esperado": 200,
+      "observado": 200
+    },
+    {
+      "actor": "Organización",
+      "prueba": "politica_cancelacion_empresa_e3",
+      "esperado": 200,
+      "observado": 200
+    },
+    {
+      "actor": "Organización",
+      "prueba": "politica_cancelacion_empresa_e3",
+      "esperado": 201,
+      "observado": 201
+    },
+    {
+      "actor": "Organización",
+      "prueba": "disponibilidad_transferencia_empresa",
+      "esperado": 200,
+      "observado": 200
+    },
+    {
+      "actor": "Organización",
+      "prueba": "iniciar_pago_transferencia_empresa",
+      "esperado": 201,
+      "observado": 201
+    },
+    {
+      "actor": "Administración",
+      "prueba": "detalle_pago_administracion",
+      "esperado": 200,
+      "observado": 200
+    },
+    {
+      "actor": "PostgreSQL",
+      "prueba": "verificación de transferencia académica",
+      "esperado": "RETENIDO",
+      "observado": "RETENIDO"
+    },
+    {
+      "actor": "Administración",
+      "prueba": "gestion_agenda_prestacion_administracion",
+      "esperado": 201,
+      "observado": 201
+    },
+    {
+      "actor": "PostgreSQL",
+      "prueba": "Reunión programada y hora local",
+      "esperado": [
+        "AGENDADA",
+        14
+      ],
+      "observado": [
+        "AGENDADA",
+        14
+      ]
+    },
+    {
+      "actor": "PostgreSQL",
+      "prueba": "CLP, total, comisión, neto, verificación",
+      "esperado": [
+        "CLP",
+        10000,
+        800,
+        9200,
+        "VERIFICADO"
+      ],
+      "observado": [
+        "CLP",
+        10000,
+        800,
+        9200,
+        "VERIFICADO"
+      ]
+    },
+    {
+      "actor": "Organización",
+      "prueba": "reagenda_organizacion",
+      "esperado": 201,
+      "observado": 201
+    },
+    {
+      "actor": "Profesional",
+      "prueba": "mi_disponibilidad_profesional",
+      "esperado": 201,
+      "observado": 201
+    },
+    {
+      "actor": "Organización",
+      "prueba": "enviar_solicitud_servicio_publica",
+      "esperado": 201,
+      "observado": 201
+    },
+    {
+      "actor": "Administración",
+      "prueba": "reagenda_administracion",
+      "esperado": 409,
+      "observado": 409
+    },
+    {
+      "actor": "Administración",
+      "prueba": "reagenda_administracion",
+      "esperado": 409,
+      "observado": 409
+    },
+    {
+      "actor": "Administración",
+      "prueba": "reagenda_administracion",
+      "esperado": 409,
+      "observado": 409
+    },
+    {
+      "actor": "Profesional",
+      "prueba": "mi_disponibilidad_profesional",
+      "esperado": 201,
+      "observado": 201
+    },
+    {
+      "actor": "Administración",
+      "prueba": "reagenda_administracion",
+      "esperado": 200,
+      "observado": 200
+    },
+    {
+      "actor": "Profesional",
+      "prueba": "mi_disponibilidad_profesional",
+      "esperado": 201,
+      "observado": 201
+    },
+    {
+      "actor": "Profesional",
+      "prueba": "reagenda_profesional",
+      "esperado": 200,
+      "observado": 200
+    },
+    {
+      "actor": "PostgreSQL",
+      "prueba": "Rechazo profesional preserva reserva",
+      "esperado": 7,
+      "observado": 7
+    },
+    {
+      "actor": "Administración",
+      "prueba": "reagenda_administracion",
+      "esperado": 409,
+      "observado": 409
+    },
+    {
+      "actor": "Profesional",
+      "prueba": "mi_disponibilidad_profesional",
+      "esperado": 409,
+      "observado": 409
+    },
+    {
+      "actor": "Profesional",
+      "prueba": "mi_disponibilidad_profesional",
+      "esperado": 400,
+      "observado": 400
+    }
+  ]
+}

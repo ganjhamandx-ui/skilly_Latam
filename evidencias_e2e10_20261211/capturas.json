@@ -1,0 +1,171 @@
+{
+  "escenario": "E2E-10",
+  "procedencia": "Playwright sobre React y Django locales. Base sintética independiente. Los datos de respaldo y los pagos son ficticios.",
+  "capturas": [
+    {
+      "archivo": "01_servicio_y_horario.png",
+      "fecha_santiago": "2026-12-11T07:20:53-03:00",
+      "navegador": "Chrome",
+      "contenido": "Horario y precio del servicio solicitado",
+      "pixeles": [
+        286,
+        456
+      ],
+      "sha256": "fe45e29e3066a959dfec617474ecb93c9bea1c8a8949f37a8799ef6fbfc38b96"
+    },
+    {
+      "archivo": "03_detalle_aceptar.png",
+      "fecha_santiago": "2026-12-11T07:21:00-03:00",
+      "navegador": "Edge",
+      "contenido": "Solicitud pendiente recibida por el titular",
+      "pixeles": [
+        1000,
+        556
+      ],
+      "sha256": "9cff58d9ebf56a7e610f8eb39be527b8e79225b6bd7a937a97fc1470d856f7e6"
+    },
+    {
+      "archivo": "04_respuesta_aceptar.png",
+      "fecha_santiago": "2026-12-11T07:21:00-03:00",
+      "navegador": "Edge",
+      "contenido": "Decisión profesional de aceptación",
+      "pixeles": [
+        1000,
+        467
+      ],
+      "sha256": "7aefd3161c8adf9294ffe3481dbc4bee4eb84f79a12bc3c7ad15455b29302f8f"
+    },
+    {
+      "archivo": "07_condiciones.png",
+      "fecha_santiago": "2026-12-11T07:21:05-03:00",
+      "navegador": "Chrome",
+      "contenido": "Confirmación de publicación de condiciones",
+      "pixeles": [
+        446,
+        204
+      ],
+      "sha256": "3c097e87140682950040640fdaee311f3a97e14ab75e0e75adba50b52d70c988"
+    },
+    {
+      "archivo": "13_pago_pendiente.png",
+      "fecha_santiago": "2026-12-11T07:21:12-03:00",
+      "navegador": "Chrome",
+      "contenido": "Comprobante pendiente de verificación",
+      "pixeles": [
+        1187,
+        634
+      ],
+      "sha256": "457aa82beb765da96f619d7fa7df850707ba1ad11dc53cf13b273aaba994c89b"
+    },
+    {
+      "archivo": "14_verificacion_y_retencion.png",
+      "fecha_santiago": "2026-12-11T07:21:16-03:00",
+      "navegador": "Chrome",
+      "contenido": "Pago académico retenido y verificado",
+      "pixeles": [
+        1000,
+        1166
+      ],
+      "sha256": "be5dca9bca77464dc91af6e633c0deb4a80f7c4569446f70141a8345b85c0ce0"
+    },
+    {
+      "archivo": "15_reserva_original.png",
+      "fecha_santiago": "2026-12-11T07:21:19-03:00",
+      "navegador": "Chrome",
+      "contenido": "Reserva activa antes de agendar",
+      "pixeles": [
+        492,
+        293
+      ],
+      "sha256": "2e208f4b716c78b9d28e5b436035bfa6c35bad59abfa47552e1b6bbda73ad40e"
+    },
+    {
+      "archivo": "17_bloque_futuro.png",
+      "fecha_santiago": "2026-12-11T07:21:23-03:00",
+      "navegador": "Chrome",
+      "contenido": "Reunión agendada. El formulario permanece bloqueado al actualizar",
+      "pixeles": [
+        492,
+        407
+      ],
+      "sha256": "980cdd45809d9a76d367c8a34f94c0e2fbff47b6192f1ca79b2972641c1ab209"
+    },
+    {
+      "archivo": "18_declaracion_sintetica.png",
+      "fecha_santiago": "2026-12-11T07:21:43-03:00",
+      "navegador": "Chrome",
+      "contenido": "Declaración y folio sintético antes de confirmar",
+      "pixeles": [
+        492,
+        643
+      ],
+      "sha256": "a71fbd4edb3f40c455c5402a3cafbd18e4a1d3448ab2a2a37259cd905da1a8aa"
+    },
+    {
+      "archivo": "18b_declaracion_movil.png",
+      "fecha_santiago": "2026-12-11T07:21:43-03:00",
+      "navegador": "Chrome",
+      "contenido": "Misma declaración en vista de 390 píxeles",
+      "pixeles": [
+        308,
+        716
+      ],
+      "sha256": "ad2117801fc6a8238264fa7a1a940e4af388f7028338bc2a6bf3b5a2f5a5228c"
+    },
+    {
+      "archivo": "19_confirmacion.png",
+      "fecha_santiago": "2026-12-11T07:21:44-03:00",
+      "navegador": "Chrome",
+      "contenido": "Recibo del evento #29. Coincide por SHA-256 tras recargar y volver a abrir",
+      "pixeles": [
+        492,
+        256
+      ],
+      "sha256": "6f65194dbf64d9af3da6fc89a08f8840bd8340be7e7b99ea29287cbdc9f032a4"
+    },
+    {
+      "archivo": "21_movimiento.png",
+      "fecha_santiago": "2026-12-11T07:21:48-03:00",
+      "navegador": "Chrome",
+      "contenido": "Movimiento de la primera reunión tras recargar",
+      "pixeles": [
+        930,
+        102
+      ],
+      "sha256": "746514c78f519aad2570f0928298a8336e8f9d0f7f424d482f7555c286f229a2"
+    },
+    {
+      "archivo": "22_seguimiento_organizacion.png",
+      "fecha_santiago": "2026-12-11T07:21:50-03:00",
+      "navegador": "Chrome",
+      "contenido": "Consulta privada de la organización",
+      "pixeles": [
+        1124,
+        176
+      ],
+      "sha256": "da0f67948ec80b6642e919b93289edbbd9a41483d7b3377ab125ba5dbe1b448d"
+    },
+    {
+      "archivo": "23_servicios_profesional.png",
+      "fecha_santiago": "2026-12-11T07:21:54-03:00",
+      "navegador": "Edge",
+      "contenido": "Prestación contratada con reunión realizada",
+      "pixeles": [
+        1000,
+        209
+      ],
+      "sha256": "7694dd7c5281bf69d7f043dceb7299b3ce1011e3fb3c6f1a3f433dfff5127fd8"
+    },
+    {
+      "archivo": "24_despues_del_cierre.png",
+      "fecha_santiago": "2026-12-11T07:22:28-03:00",
+      "navegador": "Edge",
+      "contenido": "Prestación finalizada con reunión realizada",
+      "pixeles": [
+        1000,
+        209
+      ],
+      "sha256": "d5dc96525930a883875b00d8ea68ab16947597d8f9f09607210313238b987f2e"
+    }
+  ]
+}

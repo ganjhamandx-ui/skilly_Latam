@@ -1,0 +1,120 @@
+{
+  "ejecuciones": [
+    {
+      "prueba": "market",
+      "fin_santiago": "2026-12-11T07:20:54-03:00",
+      "registro": [
+        "POST /solicitudes/ 201",
+        "enviada aceptar 1",
+        "VERIFICADO market"
+      ]
+    },
+    {
+      "prueba": "prof",
+      "fin_santiago": "2026-12-11T07:21:01-03:00",
+      "registro": [
+        "acceso prof",
+        "ancho 1440 desbordamiento 0",
+        "POST /decision/ 200",
+        "VERIFICADO prof"
+      ]
+    },
+    {
+      "prueba": "admin_aceptar",
+      "fin_santiago": "2026-12-11T07:21:05-03:00",
+      "registro": [
+        "acceso admin",
+        "POST /asignacion/ 201",
+        "POST prestacion 201",
+        "POST /coordinacion/ 200",
+        "VERIFICADO admin aceptar"
+      ]
+    },
+    {
+      "prueba": "politica",
+      "fin_santiago": "2026-12-11T07:21:09-03:00",
+      "registro": [
+        "POST politica 201",
+        "Cerrar 0 aceptaciones. Consentimiento explícito 1.",
+        "VERIFICADO politica"
+      ]
+    },
+    {
+      "prueba": "comprobante",
+      "fin_santiago": "2026-12-11T07:21:12-03:00",
+      "registro": [
+        "POST /transferencia/ 201",
+        "VERIFICADO comprobante"
+      ]
+    },
+    {
+      "prueba": "verificacion",
+      "fin_santiago": "2026-12-11T07:21:16-03:00",
+      "registro": [
+        "acceso admin",
+        "POST /pagos/administracion/ 200",
+        "VERIFICADO verificacion"
+      ]
+    },
+    {
+      "prueba": "agenda",
+      "fin_santiago": "2026-12-11T07:21:20-03:00",
+      "registro": [
+        "acceso admin",
+        "POST /agenda/ 201",
+        "VERIFICADO agenda"
+      ]
+    },
+    {
+      "prueba": "futura",
+      "fin_santiago": "2026-12-11T07:21:24-03:00",
+      "registro": [
+        "acceso admin",
+        "VERIFICADO futura"
+      ]
+    },
+    {
+      "prueba": "acreditar",
+      "fin_santiago": "2026-12-11T07:21:44-03:00",
+      "registro": [
+        "acceso admin",
+        "POST /agenda/ 200",
+        "reunion 1 evento 29",
+        "VERIFICADO acreditar"
+      ]
+    },
+    {
+      "prueba": "recarga",
+      "fin_santiago": "2026-12-11T07:21:48-03:00",
+      "registro": [
+        "acceso admin",
+        "VERIFICADO recarga"
+      ]
+    },
+    {
+      "prueba": "reunion-org",
+      "fin_santiago": "2026-12-11T07:21:50-03:00",
+      "registro": [
+        "VERIFICADO reunion-org"
+      ]
+    },
+    {
+      "prueba": "reunion-prof",
+      "fin_santiago": "2026-12-11T07:21:54-03:00",
+      "registro": [
+        "acceso prof",
+        "VERIFICADO reunion-prof"
+      ]
+    },
+    {
+      "prueba": "cierre-prof",
+      "fin_santiago": "2026-12-11T07:22:28-03:00",
+      "registro": [
+        "acceso prof",
+        "VERIFICADO cierre-prof"
+      ]
+    }
+  ],
+  "fecha_recarga": "2026-12-11T07:21:48-03:00",
+  "sha256_recibo_recargado": "6f65194dbf64d9af3da6fc89a08f8840bd8340be7e7b99ea29287cbdc9f032a4"
+}

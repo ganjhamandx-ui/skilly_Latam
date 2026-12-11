@@ -1,0 +1,65 @@
+
+> frontend@0.0.0 build
+> vite build
+
+vite v8.3.4 building client environment for production...
+transforming...
+✓ 141 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                                                    0.78 kB │ gzip:  0.46 kB
+dist/assets/colaboracion-skilly-DOcjZFi8.jpg                     126.69 kB
+dist/assets/VentanaAdministracion-DfJ9FeUd.css                     0.10 kB │ gzip:  0.10 kB
+dist/assets/TarjetaSolicitud-DgYwpvJl.css                          1.42 kB │ gzip:  0.59 kB
+dist/assets/CuentasBancariasAdministracion-CI0uXS6e.css            2.25 kB │ gzip:  0.77 kB
+dist/assets/EntregablesPorServicioAdministracionE3-XPzA0Ck2.css    2.30 kB │ gzip:  0.82 kB
+dist/assets/AdminNavegacion-B5igFGdO.css                           2.71 kB │ gzip:  0.88 kB
+dist/assets/AnilloDistribucion-CAKOSFmF.css                        3.26 kB │ gzip:  1.16 kB
+dist/assets/Administracion-D2mi1GFu.css                            3.86 kB │ gzip:  1.05 kB
+dist/assets/Disponibilidad-NMrzngNT.css                            4.09 kB │ gzip:  1.23 kB
+dist/assets/ValidacionesAdministracion-AMUq_pmO.css                5.37 kB │ gzip:  1.51 kB
+dist/assets/ListaProgresiva-BVw9ddzZ.css                           6.46 kB │ gzip:  1.97 kB
+dist/assets/AccesoProfesional-CIZKyELL.css                         6.55 kB │ gzip:  1.70 kB
+dist/assets/RevisionPropuestasAdministracion-DCm4qY4U.css          6.74 kB │ gzip:  1.76 kB
+dist/assets/CondicionesPrestacionE3-DAd0fTSm.css                   8.91 kB │ gzip:  2.14 kB
+dist/assets/index-CVcBfBzI.css                                    10.58 kB │ gzip:  3.25 kB
+dist/assets/Administracion-D1Hg0Ql3.css                           13.48 kB │ gzip:  2.92 kB
+dist/assets/Seguimiento-CLFYGRTO.css                              13.66 kB │ gzip:  3.24 kB
+dist/assets/App-BWCdr7Zk.css                                      19.84 kB │ gzip:  4.46 kB
+dist/assets/IndicadoresAdministracion-B0GR4sY3.css                20.15 kB │ gzip:  4.92 kB
+dist/assets/PortalProfesional-uPp7H0Xe.css                        30.33 kB │ gzip:  4.93 kB
+dist/assets/VentanaAdministracion-Dcn-iUZ6.js                      0.22 kB │ gzip:  0.20 kB
+dist/assets/estadosSolicitud-f4uOTPQ2.js                           0.40 kB │ gzip:  0.28 kB
+dist/assets/navegarContenido-CLO3g4aA.js                           0.45 kB │ gzip:  0.32 kB
+dist/assets/accionContrato-DyLt_DI3.js                             0.50 kB │ gzip:  0.36 kB
+dist/assets/useCargaAsincrona-kg8vuJE4.js                          0.57 kB │ gzip:  0.33 kB
+dist/assets/fechaProfesional-CRQRLpMQ.js                           0.73 kB │ gzip:  0.42 kB
+dist/assets/TarjetaSolicitud-CYN5BPvq.js                           0.73 kB │ gzip:  0.41 kB
+dist/assets/precios-B49HByMo.js                                    0.96 kB │ gzip:  0.59 kB
+dist/assets/CampoPrecio-CkIU6_2M.js                                1.09 kB │ gzip:  0.65 kB
+dist/assets/ListaProgresiva-8T-quVjk.js                            1.17 kB │ gzip:  0.68 kB
+dist/assets/useDialogoAccesible-D0Qj5gk1.js                        1.56 kB │ gzip:  0.78 kB
+dist/assets/VentanaSkilly-DynzwH0e.js                              1.74 kB │ gzip:  0.91 kB
+dist/assets/AdminNavegacion-B4z9seiJ.js                            1.99 kB │ gzip:  0.87 kB
+dist/assets/MarcaSkilly-Ckkr7sm6.js                                2.74 kB │ gzip:  1.42 kB
+dist/assets/AnilloDistribucion-DAgna824.js                         3.09 kB │ gzip:  1.52 kB
+dist/assets/CargoCancelacionAdministracionE3-CnjPBpzG.js           6.59 kB │ gzip:  2.54 kB
+dist/assets/CuentasBancariasAdministracion-DViZFGhf.js             6.95 kB │ gzip:  2.56 kB
+dist/assets/ComisionAdministracion-DFMq3iiI.js                     7.91 kB │ gzip:  2.76 kB
+dist/assets/Disponibilidad-DLf2NwAp.js                             8.18 kB │ gzip:  3.07 kB
+dist/assets/TrazabilidadAdministracion-BAo_LNMd.js                10.39 kB │ gzip:  3.51 kB
+dist/assets/RetroalimentacionAdministracion-CIUtmk8c.js           11.33 kB │ gzip:  3.53 kB
+dist/assets/ReclamosAdministracion-BoSb7IHu.js                    11.53 kB │ gzip:  3.74 kB
+dist/assets/RevisionPropuestasAdministracion-CZfkva7h.js          12.60 kB │ gzip:  4.03 kB
+dist/assets/AccesoProfesional-B96M7MsI.js                         14.83 kB │ gzip:  4.00 kB
+dist/assets/ExpedientesCancelacionAdministracionE3-C710s9Fw.js    18.45 kB │ gzip:  5.60 kB
+dist/assets/CondicionesPrestacionE3-fY5UxTKS.js                   25.54 kB │ gzip:  7.75 kB
+dist/assets/IndicadoresAdministracion-BC8LErls.js                 26.07 kB │ gzip:  8.54 kB
+dist/assets/App-DBdl3QOZ.js                                       27.15 kB │ gzip:  7.67 kB
+dist/assets/ValidacionesAdministracion-Zl5G7ngs.js                28.61 kB │ gzip:  8.32 kB
+dist/assets/Seguimiento-CfxEqozb.js                               50.75 kB │ gzip: 13.82 kB
+dist/assets/Administracion-BdjSqTSx.js                            74.11 kB │ gzip: 19.15 kB
+dist/assets/PortalProfesional-ivQsO3O5.js                        129.52 kB │ gzip: 30.32 kB
+dist/assets/index-B-BmpWfw.js                                    227.44 kB │ gzip: 71.67 kB
+
+✓ built in 567ms

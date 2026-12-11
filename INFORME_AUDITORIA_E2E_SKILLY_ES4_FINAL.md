@@ -6,9 +6,31 @@
 
 SKILLY quedó operativo en [el servidor local](http://127.0.0.2:57744/), con las restricciones temporales activas. La contratación directa, el rechazo comunicado y el reagendamiento bilateral se observaron en el navegador y en PostgreSQL. Los recorridos de cancelación, controversia y entrega se completaron contra Django y PostgreSQL aislado.
 
-**Se ejecutaron 28 escenarios.** La [matriz](MATRIZ_PRUEBAS_E2E_SKILLY_ES4.md) clasifica 27 como aprobados dentro de sus comprobaciones y deja E2E-10 parcial. El contrato conserva el horario inicial y la reserva, pero la aplicación no certifica la asistencia a la primera reunión. La defensa puede demostrar la coordinación, los cambios de horario y el ciclo académico de pagos. No existe respaldo para afirmar que se celebró la reunión de servicio ni que hubo movimientos bancarios.
+**28 de 28 escenarios aprobados en el alcance de la [matriz](MATRIZ_PRUEBAS_E2E_SKILLY_ES4.md).** La auditoría inicial dejó E2E-10 parcial porque agendar una cita era el último estado comprobable. La corrección incorporó un acto explícito del responsable y se probó desde la contratación hasta el cierre. Se mantienen los otros 27 resultados con sus evidencias originales y se añadieron pruebas de regresión. Los ensayos acreditan el funcionamiento de SKILLY con datos sintéticos. No demuestran asistencia real ni transferencias bancarias.
 
-## Punto de partida y recuperación
+## E2E-10 · Confirmación de la primera reunión
+
+**Causa y decisión.** El agendamiento registraba al coordinador y el horario. La resolución de entrevistas profesionales pertenece a la validación del perfil y no resolvía la reunión del servicio. Al no encontrar una regla expresa de acreditación para esta cita, se eligió al administrador responsable de la solicitud por su facultad vigente de gestionar la agenda. La decisión es técnica y no se atribuye a la docente.
+
+El responsable selecciona acta, registro de asistencia o constancia de ambas partes, consigna un folio y declara haber revisado el respaldo. Django valida la sesión, el rol, la asignación, CSRF, la prestación contratada, el pago verificado y retenido, el profesional, la reserva y el horario. Exige el término del bloque en Santiago y vuelve a comprobar los datos bajo bloqueo transaccional. La acción `CONFIRMAR_REALIZACION` utiliza el POST de agenda. La transición, el evento y el movimiento se guardan juntos. La identidad del autor y el instante de registro proceden del servidor. Se conserva quién agendó inicialmente.
+
+| Comprobación | Resultado y soporte |
+|---|---|
+| Contratación | En el nuevo banco aislado la organización solicitó el bloque del 14/12/2026 de 09:00 a 09:30. El profesional [aceptó](evidencias_e2e10_20261211/04_respuesta_aceptar.png). Administración [publicó condiciones](evidencias_e2e10_20261211/07_condiciones.png), verificó el [pago académico de 10.000 CLP](evidencias_e2e10_20261211/14_verificacion_y_retencion.png) y contrató al agendar sin sustituir la [reserva #1](evidencias_e2e10_20261211/15_reserva_original.png). |
+| Antes del término | Chrome mostró el [bloqueo](evidencias_e2e10_20261211/17_bloque_futuro.png). El [POST anticipado](evidencias_e2e10_20261211/antes.txt) devolvió 409. La reunión seguía AGENDADA, con cero eventos y cero movimientos de realización. |
+| Instante de ensayo | Solo se sustituyó la lectura de hora del validador de reunión en el proceso aislado. Se ensayaron las 09:31 del 14/12. La [declaración](evidencias_e2e10_20261211/18_declaracion_sintetica.png) usó el folio ficticio `ES4-SINTETICO-10`. También se comprobó el [formulario a 390 px](evidencias_e2e10_20261211/18b_declaracion_movil.png). |
+| Identidad y fecha | El POST devolvió 200. El [recibo](evidencias_e2e10_20261211/19_confirmacion.png) y el [historial tras recargar](evidencias_e2e10_20261211/21_movimiento.png) muestran el evento #29 y al responsable #1. La [lectura de PostgreSQL](evidencias_e2e10_20261211/confirmacion_y_cierre.txt) vincula el movimiento #4 con la organización, solicitud, profesional, prestación, reserva y reunión #1. La fecha real del registro fue **11/12/2026 a las 07:21:43 de Santiago**. Es anterior a la cita ficticia porque el reloj de auditoría continuó en tiempo real. |
+| Consulta y cierre | La [organización](evidencias_e2e10_20261211/22_seguimiento_organizacion.png) y el [profesional](evidencias_e2e10_20261211/23_servicios_profesional.png) recibieron el resultado sin el folio. Tras avances, observación, corrección, aprobación, reclamo, resolución y liberación académica, [Edge](evidencias_e2e10_20261211/24_despues_del_cierre.png) y una [conexión independiente de solo lectura](evidencias_e2e10_20261211/lectura_final.txt) confirmaron FINALIZADA, LIBERADO y REALIZADA en el mismo expediente. |
+
+**Controles negativos.** El [recorrido de cierre](evidencias_e2e10_20261211/fin.json) rechazó al profesional, a una sesión sin rol administrativo, a otro administrador y una petición sin CSRF (403). La declaración incompleta o con identidad añadida recibió 400. Una reserva o reunión ajena, el reintento, la postergación y un nuevo agendamiento tras confirmar recibieron 409. Otro contrato finalizó sin declaración y conservó AGENDADA con cero acreditaciones. La [carrera de dos solicitudes](evidencias_e2e10_20261211/carreras.json) produjo 200 y 409 con un solo evento y movimiento.
+
+Para ambos iniciadores de [reagendamiento](evidencias_e2e10_20261211/reagendas.json) se rechazó la versión anterior y se pudo confirmar la nueva al terminar su bloque. Un expediente abierto también impidió la acreditación. En [cancelaciones](evidencias_e2e10_20261211/cancelar.json), se bloquearon los intentos con solicitud en revisión, cancelación autorizada y cita ya cancelada. Cuando primero se acreditó la reunión, cancelar después el resto del servicio conservó REALIZADA.
+
+**Límite de la prueba.** El sistema conserva una declaración identificada y un folio para contrastarlo con la fuente externa. No comprueba por sí mismo el contenido de un acta ni la presencia de los asistentes. No se adjuntó un acta real. El vencimiento del bloque y el cierre del contrato nunca generan la declaración. Las reuniones históricas se conservaron sin reclasificarlas. No hubo migraciones.
+
+**Código intervenido.** En `backend/coordinacion/` se incorporaron `realizacion.py` y `test_realizacion.py` y se ajustaron `agenda_segura.py`, `views.py`, `serializers.py` e `historial_marketplace.py`. La consulta privada y la protección del cambio de cita están en `backend/solicitudes/seguimiento.py` y `backend/reagendamientos/views.py`. En `frontend/src/` se integraron `RealizacionReunion.jsx` y `realizacionReunion.mjs` con `Administracion.jsx`, `Administracion.css`, `AgendaPrestacionAdministracionE3.jsx`, `Seguimiento.jsx` y `PortalProfesional.jsx`. Las pruebas repetibles se encuentran en `frontend/tests/realizacionReunion.test.mjs` y `tools/verificar_flujos_reales_es4.py`.
+
+## Punto de partida y recuperación del primer corte
 
 Se seleccionó el repositorio activo `skilly_nuevo_2026` de Descargas. La ruta histórica de otra cuenta de Windows no estaba disponible. La rama local y la referencia remota de `codex/bandejas-marketplace-es4` coincidían en `28fa12d93b031e91cfdeea1bef1b91b1b5111011`. Había 96 archivos versionados con cambios locales y 20 archivos de código o pruebas nuevos. Los servidores web estaban detenidos. La configuración local todavía permitía omitir esperas.
 
@@ -33,7 +55,7 @@ El volcado incluye esquemas adicionales. El conteo de negocio se hizo directamen
 
 La configuración privada local se modificó únicamente para dejar `SKILLY_DEMO_MODE=false`. Se reiniciaron los procesos administrados por los scripts del proyecto. El comando `reloj_demo estado` confirmó la desactivación. `GET /api/demo/estado/` devolvió `activo=false` en ambos puertos, incluso después de apagar los bancos. El reloj funcional usa la hora de Django y las comprobaciones civiles usan Santiago. No se cambió Windows ni se alteraron las expiraciones de sesión o recuperación.
 
-El modo opcional se conserva para desarrollo local. Su omisión de esperas queda desactivada en operación. Las pruebas aislaron la hora únicamente para resolver una entrevista después de su término, ensayar un inicio vencido y contrastar fechas de verano e invierno. Los bloques usados para contratar se registraron a futuro. No se añadió una jornada general ni un plazo comercial.
+El modo opcional se conserva para desarrollo local. Su omisión de esperas queda desactivada en operación. El primer corte aisló la hora para resolver una entrevista después de su término, ensayar un inicio vencido y contrastar fechas de verano e invierno. Los bloques usados para contratar se registraron a futuro. No se añadió una jornada general ni un plazo comercial.
 
 ## Defectos reproducidos y correcciones
 
@@ -54,11 +76,11 @@ Los cinco primeros resultados están en [la comparación inicial, posterior y de
 
 Además se repararon textos dañados de coordinación y pagos, y se fijó Santiago para las fechas administrativas y la comparación de disponibilidad en el navegador. La referencia privada se mantiene fuera de las capturas y de los registros publicados.
 
-## Qué se ejecutó
+## Recorridos del primer corte
 
 **Navegador.** Se usaron sesiones aisladas y únicamente el origen local de pruebas. La interfaz envió solicitudes sintéticas al titular. La #7 pasó a ACEPTADA_PROFESIONAL, la #8 a RECHAZO_COMUNICADO y la #9 a RETIRADA. Se verificaron las tres por [lectura independiente](evidencias_es4_20261211/ui_persistencia.json). Antes del comprobante, la #7 tenía una aceptación de condiciones y cero pagos. Cerrar el aviso produjo cero aceptaciones. Al reabrir, marcar y confirmar se guardó una sola.
 
-**Primera reunión.** Se informó y verificó un comprobante ficticio de 10.000 CLP. El administrador agendó la reunión #3 sin exigir otra selección. La prestación #3 quedó CONTRATADA y el pago #3, RETENIDO y VERIFICADO. Durante el primer cambio se conservó la reserva #7 hasta la confirmación. Las siguientes lecturas muestran el efecto sobre la misma reunión.
+**Agendamiento previo a la corrección.** Se informó y verificó un comprobante ficticio de 10.000 CLP. El administrador agendó la reunión #3 sin exigir otra selección. La prestación #3 quedó CONTRATADA y el pago #3, RETENIDO y VERIFICADO. Durante el primer cambio se conservó la reserva #7 hasta la confirmación. Las siguientes lecturas muestran el efecto sobre la misma reunión.
 
 | Lectura del banco de navegador | Reserva | Hora de Santiago, 14/12/2026 | Estado comprobado |
 |---|---|---|---|
@@ -79,13 +101,15 @@ El parámetro operativo de comisión era 8 % y el de cancelación injustificada 
 
 | Comprobación | Resultado de la última corrida |
 |---|---|
-| [Django](evidencias_es4_20261211/django_suite.txt) | 271 aprobadas. Esta suite no necesitó crear una base de pruebas. La comprobación con PostgreSQL se hizo por separado. |
-| [Frontend](evidencias_es4_20261211/frontend.txt) | 92 aprobadas, cero omitidas. Incluye horario de Santiago en verano e invierno. |
-| [Pruebas complementarias](evidencias_es4_20261211/complementarias.txt) | 14 aprobadas de validación, privacidad bancaria y codificación. |
-| [Trazabilidad en Chrome](evidencias_es4_20261211/scroll.txt) | Dos pruebas de foco y desplazamiento a 1.280 y 390 px con respuestas en memoria. |
-| [Lint y codificación](evidencias_es4_20261211/lint.txt) y [build](evidencias_es4_20261211/build.txt) | ESLint y Vite terminaron sin errores. El control de codificación inspeccionó 49 tablas dentro de su alcance y omitió tres columnas privadas. |
-| Integración con PostgreSQL | Seis recorridos repetidos en un segundo banco desechable. 806 filas de comprobación coincidentes, incluidas 730 respuestas individuales. Las demás filas son comprobaciones de estado o pares de respuestas concurrentes. No son 806 casos de uso diferentes. |
-| [Navegador](evidencias_es4_20261211/navegador.json) | Chrome y Edge reales con Playwright. Bandeja a 1.440, 820 y 390 px sin desbordamiento horizontal. Recuperación de consultas interrumpidas en oportunidades y reagendamiento, sin duplicar ni cambiar la reserva. |
+| [Django](evidencias_e2e10_20261211/django_suite.txt) | 275 aprobadas, incluidas cuatro nuevas de acreditación. Esta suite no necesitó crear una base de pruebas. La comprobación con PostgreSQL se hizo por separado. |
+| [Frontend](evidencias_e2e10_20261211/frontend.txt) | 95 aprobadas, incluidas tres nuevas de declaración, sin omisiones. Incluye horario de Santiago en verano e invierno. |
+| [Pruebas complementarias](evidencias_e2e10_20261211/complementarias.txt) | 14 aprobadas de validación, privacidad bancaria y codificación. |
+| [Trazabilidad en Chrome](evidencias_e2e10_20261211/scroll.txt) | Dos pruebas de foco y desplazamiento a 1.280 y 390 px con respuestas en memoria. |
+| [Lint y codificación](evidencias_e2e10_20261211/lint.txt) y [build](evidencias_e2e10_20261211/build.txt) | ESLint y Vite terminaron sin errores. El control de codificación inspeccionó 49 tablas dentro de su alcance y omitió tres columnas privadas. |
+| Integración con PostgreSQL | Seis recorridos y 984 comparaciones coincidentes, con 881 respuestas HTTP individuales. Se cuentan también estados y pares concurrentes. La [matriz](MATRIZ_PRUEBAS_E2E_SKILLY_ES4.md) enlaza las seis salidas. |
+| [Nueva comprobación operativa](evidencias_e2e10_20261211/operativo.json) | Tras reiniciar, el catálogo y el modo respondieron 200 en ambos puertos. Demostración desactivada. La lectura operativa volvió a contar tres reuniones AGENDADA y dos CANCELADA. |
+| [Chrome y Edge en E2E-10](evidencias_e2e10_20261211/navegador.json) | Los 13 pasos de navegador se completaron. En el primer arranque de la repetición, Vite recibió una conexión rechazada antes de que Django estuviera listo. Se comprobó HTTP 200 en ambos puertos antes de iniciar la solicitud. |
+| [Navegador del primer corte](evidencias_es4_20261211/navegador.json) | Chrome y Edge reales con Playwright. Bandeja a 1.440, 820 y 390 px sin desbordamiento horizontal. Recuperación de consultas interrumpidas en oportunidades y reagendamiento, sin duplicar ni cambiar la reserva. |
 | [Operación](evidencias_es4_20261211/operativa.json) | `manage.py check` sin incidencias. 16 migraciones aplicadas y ninguna pendiente. Ninguna migración creada o ejecutada en la intervención. |
 
 En la consulta de solo lectura del esquema operativo se contaron **53 tablas con clave primaria, 87 claves foráneas y 156 índices válidos**. Cada clave foránea se contrastó con los registros de su relación de destino. No se hallaron filas huérfanas. Tampoco aparecieron duplicaciones de pagos o reservas vigentes, discrepancias de titular, publicaciones sin aprobación, reuniones agendadas sin reserva coincidente ni pagos sin prestación en las consultas efectuadas.
@@ -95,6 +119,8 @@ Los ensayos de permisos cubrieron sesión, origen, CSRF, titularidad, descargos,
 La [muestra de registro](evidencias_es4_20261211/privacidad.json) contiene el conteo de 45 sustituciones y cero coincidencias de las tres referencias de prueba. El cambio cubre los manejadores de Django revisados y no sanea archivos históricos ni registros de terceros. En desarrollo, el correo de recuperación se guarda en `%LOCALAPPDATA%/SKILLY/correo-local`, con respaldo en `.skilly_backups/SKILLY/correo-local` si falta la variable. Es contenido privado. El banco de ensayos utilizó correo en memoria. No se probó la entrega externa de correo ni se contactó a Transbank.
 
 ## Evidencias y repetición
+
+El [índice del cierre de E2E-10](evidencias_e2e10_20261211/capturas.json) identifica las 15 capturas diferentes por fecha, navegador, dimensiones y huella. El recibo después de recargar tuvo la misma huella que el inicial y se conservó una sola copia. Los [34 archivos verificados](evidencias_e2e10_20261211/SHA256SUMS) incluyen las comprobaciones de servidor y de interfaz. Los archivos de pruebas omiten datos privados y los resultados de Django se limitan a casos y resumen. Ruff pasó en los dos archivos Python nuevos y el ejecutor de integración. Se mantienen 44 avisos previos en seis archivos existentes, sin aumento por tipo ni por archivo.
 
 El [índice de 37 PNG](evidencias_es4_20261211/capturas.json) registra fecha local y dimensiones. Se conservaron capturas originales completas o de secciones visibles, sin editar píxeles. El encabezado de confirmación de envío se capturó por separado para excluir la referencia. Las pruebas de integración cubren transiciones que no se fotografiaron. Se conservan los resultados por actor y comprobación, sin respuestas privadas completas, credenciales ni archivos de los usuarios. Las [sumas de verificación](evidencias_es4_20261211/SHA256SUMS) cubren 62 archivos del directorio de evidencias.
 
@@ -109,7 +135,7 @@ Para repetir los recorridos, utilizar un clúster PostgreSQL local de pruebas en
 .\.venv\Scripts\python.exe -m tools.verificar_flujos_reales_es4 carreras
 ```
 
-El programa exige base, esquema, puerto y modo compatibles. Usa el cliente Django con comprobación de CSRF, contraseñas sintéticas aleatorias y archivos temporales. Se retiraron de servicio ambos clústeres y los servidores del banco Playwright. El proyecto operativo continúa encendido.
+El programa exige base, esquema, puerto y modo compatibles. Usa el cliente Django con comprobación de CSRF, contraseñas sintéticas aleatorias y archivos temporales. Se detuvieron los clústeres de ensayo y los servidores del banco Playwright. El proyecto operativo continúa encendido.
 
 ## Impacto sobre Evaluación 4
 
@@ -123,23 +149,23 @@ El [inventario local](evidencias_es4_20261211/inventario_documental.json) tiene 
 | Word 04 · Historias | Revisar criterios de aceptación, rechazo, retiro y preservación de reserva. |
 | Word 05 · Interfaces | Distinguir Mis oportunidades, Seguimiento del Marketplace y solicitudes históricas. |
 | Word 06 · Requisitos | Vincular reglas temporales, privacidad y concurrencia con E2E-23 a 28. Esta corrida no sustituye el expediente de 39 RNF. |
-| Word 07 · Prototipos | Contrastar capturas de decisión, consentimiento y horario aplicado con las nuevas evidencias. |
+| Word 07 · Prototipos | Añadir el bloqueo antes del término, la declaración y el recibo tras la recarga. Mantener separadas las vistas de cada actor. |
 | Word 08 · Datos | Conservar las relaciones de titular, reserva, prestación, pago y versiones. No hay cambio de esquema. |
-| Word 09 · Casos de uso | Distinguir aceptación, pago, contratación y reunión. Se mantienen separados los 57 CU y los 28 ensayos. |
+| Word 09 · Casos de uso | Distinguir AGENDADA y REALIZADA, responsable, respaldo, horario y excepciones en el caso de primera reunión. Conservar los 57 CU. |
 | Word 10 · Metodología | Se conserva el enfoque híbrido iterativo-incremental. La regresión corresponde a un nuevo corte de validación. |
 | Word 11 · Arquitectura | Registrar cómo Vite delega en Django, el reloj real, el filtro de registros y el correo de desarrollo. |
-| Word 12 · Arquitectura 4+1 | Revisar las secuencias de solicitud directa y de cambio de reserva por los dos iniciadores. |
+| Word 12 · Arquitectura 4+1 | Incorporar la confirmación explícita posterior al bloque, el control de versión y la escritura transaccional del evento y del movimiento. |
 | Word 13 · Tecnología | Cotejar las versiones ejecutadas sin alterar la justificación original de la selección. |
 | Word 14 · Modelo físico | Usar las cifras de PostgreSQL del esquema de negocio y distinguirlas del volcado completo. |
 | Word 15 · Seguridad | Incluir confidencialidad de referencias, restricciones de descarga y comprobaciones negativas por rol. |
-| Word 16 · Pruebas | Citar matriz, ejecuciones independientes, límites y resultados de concurrencia. |
+| Word 16 · Pruebas | Incorporar E2E-10, la concurrencia 200/409, el cierre sin declaración y la distinción entre hora de ensayo y hora de registro. |
 | Word 17 · Video | Mostrar el primer horario y su cambio. Identificar los importes como académicos. |
 | Word 18 · Usabilidad | Las verificaciones automáticas responsivas complementan la evaluación histórica de participantes. |
 | Word 19 · Manual de usuario | Actualizar la ruta del titular, retiro, consentimiento y aviso previo a la liberación. |
 | Word 20 · Instalación y Git | Indicar rama, puertos, reinicio, comprobación del reloj y ubicación del correo privado de desarrollo. |
-| Word 21 · Mejora | Evaluar si se requiere en el futuro un registro explícito de asistencia y la vigencia de las referencias privadas. |
+| Word 21 · Mejora | Evaluar la comprobación independiente de los respaldos externos y la vigencia de las referencias privadas. |
 | Word 22 · Mantención | Conservar pruebas de concurrencia, revisión de registros y comprobación de restauración del respaldo. |
-| Excel 01 · Diccionario | Contrastar 53 tablas, 87 FK y 156 índices. No se añadieron entidades. |
+| Excel 01 · Diccionario | Documentar REALIZADA en reunion_solicitud y CONFIRMAR_REALIZACION en la trazabilidad y coordinación. No cambió la estructura física. |
 | Excel 02 · Trazabilidad | Asociar escenarios a las filas existentes mediante identificadores, sin renumerar CU o RNF. |
 | Excel 03 · Gantt | Identificar el 11/12 como corte técnico posterior, sin modificar fechas ni horas históricas. |
 | Presentación final de siete diapositivas | Revisar propuesta, resultados y demostración de las láminas 3, 6 y 7. Diferenciar agenda, asistencia y simulación financiera. |
@@ -148,4 +174,4 @@ El [inventario local](evidencias_es4_20261211/inventario_documental.json) tiene 
 
 El [inventario de código](evidencias_es4_20261211/archivos_codigo.json) identifica las 127 rutas del commit funcional. La comparación con el respaldo inicial distingue 25 archivos creados o editados en la ronda y 102 integrados sin cambios adicionales. Se incluyó el código local previo necesario para reproducir la versión probada, incluidas las dependencias de los tres portales. Se excluyeron documentos académicos, informes anteriores, respaldos, configuración privada y materiales temporales.
 
-Se publicó y se comprobó por consulta remota el commit [5f8f3ff](https://github.com/ganjhamandx-ui/skilly_Latam/commit/5f8f3ff9d61b5731506879600e1bb61df91132f9) en [codex/bandejas-marketplace-es4](https://github.com/ganjhamandx-ui/skilly_Latam/tree/codex/bandejas-marketplace-es4). El commit de cierre agrupa esta auditoría, la matriz y los soportes revisados. Su identificador se obtiene con `git log -1 --format=%H -- INFORME_AUDITORIA_E2E_SKILLY_ES4_FINAL.md` y puede contrastarse con `git ls-remote --heads origin refs/heads/codex/bandejas-marketplace-es4`. La publicación utiliza avance normal, sin sobrescribir otras ramas.
+La entrega parte del [código funcional 5f8f3ff](https://github.com/ganjhamandx-ui/skilly_Latam/commit/5f8f3ff9d61b5731506879600e1bb61df91132f9) y de la [auditoría 0cb8f21](https://github.com/ganjhamandx-ui/skilly_Latam/commit/0cb8f21ae1a38ff2627bcb53cada0de9055558c3). El cambio de E2E-10 se mantiene en [codex/bandejas-marketplace-es4](https://github.com/ganjhamandx-ui/skilly_Latam/tree/codex/bandejas-marketplace-es4). Su identificador se obtiene con `git log -1 --format=%H -- backend/coordinacion/realizacion.py`. No se integró en `master`.

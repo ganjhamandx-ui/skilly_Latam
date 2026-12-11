@@ -251,7 +251,7 @@
   gap: .5rem;
 }
 .adm-ficha-tarjeta form { margin-top: .75rem; }
-.adm-ficha-tarjeta form :is(input, textarea) {
+.adm-ficha-tarjeta form :is(input, textarea), .adm-realizacion select {
   box-sizing: border-box;
   width: 100%;
   min-width: 0;
@@ -262,6 +262,22 @@
   background: var(--sk-superficie);
   color: var(--sk-texto);
   font: inherit;
+}
+.adm-realizacion {
+  margin-top: .9rem;
+  padding-top: .85rem;
+  border-top: 1px solid var(--sk-borde-control);
+}
+.adm-ficha-tarjeta form label.adm-declaracion {
+  grid-template-columns: auto 1fr;
+  align-items: start;
+  line-height: 1.45;
+}
+.adm-ficha-tarjeta .adm-declaracion input[type="checkbox"] {
+  width: 1.1rem;
+  height: 1.1rem;
+  margin-top: .15rem;
+  accent-color: var(--sk-primario);
 }
 .adm-ficha-tarjeta textarea { resize: vertical; }
 .adm-ficha-tarjeta fieldset {

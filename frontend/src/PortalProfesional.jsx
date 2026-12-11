@@ -1830,6 +1830,7 @@ return (
                         ) || `Prestación #${item.id_prestacion ?? indice + 1}`}
                       </h3>
                       {item.fecha_inicio && <time dateTime={item.fecha_inicio}>Inicio: {formatearFechaChile(item.fecha_inicio)}</time>}
+                      {item.reunion_realizada && <p>Primera reunión realizada · Confirmada por SKILLY</p>}
                       <div className="ux-acciones">
                       {item.id_prestacion && (
                         <button

@@ -11,6 +11,7 @@ from seguimiento.liquidacion_cancelacion_e3 import LiquidacionCancelacionE3
 from seguimiento.models import AvanceServicio, Entrega, ReclamoPrestacion, ResolucionReclamo
 
 from .models import AsignacionSolicitud
+from .realizacion import ACCION
 
 
 def historial_marketplace(solicitud, asociaciones, coordinaciones, prestacion):
@@ -30,7 +31,10 @@ def historial_marketplace(solicitud, asociaciones, coordinaciones, prestacion):
     for fila in AsignacionSolicitud.objects.filter(id_solicitud=solicitud).select_related("id_usuario_skilly"):
         agregar(fila.fecha_asignacion, "Asignación administrativa", fila.id_usuario_skilly.correo)
     for fila in coordinaciones:
-        agregar(fila.fecha_registro, fila.tipo, fila.id_usuario_skilly.correo, fila.estado_resultante)
+        if fila.tipo == ACCION:
+            agregar(fila.fecha_registro, "Primera reunión realizada", fila.id_usuario_skilly.correo, fila.detalle)
+        else:
+            agregar(fila.fecha_registro, fila.tipo, fila.id_usuario_skilly.correo, fila.estado_resultante)
 
     auditoria = Q(entidad_tipo="solicitud_servicio", entidad_id=solicitud.pk) & ~Q(accion="ENVIAR_SOLICITUD_SERVICIO")
     if prestacion:

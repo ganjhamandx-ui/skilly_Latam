@@ -808,7 +808,9 @@ function Seguimiento() {
                 </p>
 
                 <p>
-                  {reserva.estado === 'HORARIO_SOLICITADO'
+                  {solicitud.reunion_realizada
+                    ? 'Primera reunión realizada · Confirmada por SKILLY'
+                    : reserva.estado === 'HORARIO_SOLICITADO'
                     ? 'Horario indicado al enviar la solicitud. La reunión aún no está confirmada.'
                     : reserva.confirmada === true
                     ? 'Reserva confirmada'

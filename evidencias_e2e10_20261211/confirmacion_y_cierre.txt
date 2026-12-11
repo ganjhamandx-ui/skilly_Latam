@@ -1,0 +1,43 @@
+PostgreSQL sintético • solicitud 1 organización 1 profesional 1 prestación 1 CONTRATADA pago 1 VERIFICADO RETENIDO
+Reserva 1 ACTIVA bloque original 1 RESERVADA 2026-12-14 09:00:00 09:30:00 reunión 1 REALIZADA eventos 1 movimientos 1
+{"actor": "Admin", "prueba": "iniciar_sesion", "esperado": 200, "observado": 200}
+{"actor": "Admin", "prueba": "gestion_agenda_prestacion_administracion", "esperado": 409, "observado": 409}
+HTTP 409 La realización ya está registrada.
+Evento 29 responsable 1 fecha real de registro en Santiago 2026-12-11T07:21:43.887602-03:00
+Movimiento 4 Reunión #1 · AGENDADA → REALIZADA · prestación #1 · solicitud #1 · organización #1 · profesional #1 · reserva #1. Inicio en Santiago 14/12/2026 09:00. Acta · ES4-SINTETICO-10.
+{"actor": "Profesional", "prueba": "iniciar_sesion", "esperado": 200, "observado": 200}
+{"actor": "Profesional", "prueba": "mis_servicios_coordinados_profesional", "esperado": 200, "observado": 200}
+{"actor": "Organización", "prueba": "seguimiento_prestacion_empresa", "esperado": 200, "observado": 200}
+{"actor": "Organización", "prueba": "estado_pago_empresa", "esperado": 200, "observado": 200}
+{"actor": "Profesional", "prueba": "pago_prestacion_profesional", "esperado": 200, "observado": 200}
+{"actor": "Profesional", "prueba": "seguimiento_prestacion_profesional", "esperado": 201, "observado": 201}
+{"actor": "Profesional", "prueba": "aviso_incidencia_profesional", "esperado": 201, "observado": 201}
+{"actor": "Administración", "prueba": "seguimiento_prestacion_administracion", "esperado": 409, "observado": 409}
+{"actor": "Profesional", "prueba": "/api/seguimiento/profesional/prestaciones/1/entregas-con-archivos/", "esperado": 201, "observado": 201}
+{"actor": "Organización", "prueba": "entregables_empresa", "esperado": 200, "observado": 200}
+{"actor": "Profesional", "prueba": "/api/seguimiento/profesional/prestaciones/1/entregas-con-archivos/", "esperado": 201, "observado": 201}
+{"actor": "Organización", "prueba": "entregables_empresa", "esperado": 200, "observado": 200}
+{"actor": "Organización", "prueba": "revision_entrega_empresa", "esperado": 201, "observado": 201}
+{"actor": "Profesional", "prueba": "/api/seguimiento/profesional/prestaciones/1/entregas-con-archivos/", "esperado": 201, "observado": 201}
+{"actor": "Organización", "prueba": "entregables_empresa", "esperado": 200, "observado": 200}
+{"actor": "Organización", "prueba": "revision_entrega_empresa", "esperado": 200, "observado": 200}
+{"actor": "Profesional", "prueba": "/api/seguimiento/profesional/entregables/archivos/1/", "esperado": 200, "observado": 200}
+{"actor": "Sin sesión profesional", "prueba": "/api/seguimiento/profesional/entregables/archivos/1/", "esperado": 403, "observado": 403}
+{"actor": "Organización", "prueba": "registrar_reclamo_empresa", "esperado": 201, "observado": 201}
+{"actor": "Administración", "prueba": "seguimiento_prestacion_administracion", "esperado": 409, "observado": 409}
+{"actor": "Administración", "prueba": "gestion_reclamo_administracion", "esperado": 201, "observado": 201}
+{"actor": "Administración", "prueba": "gestion_reclamo_administracion", "esperado": 409, "observado": 409}
+{"actor": "Administración", "prueba": "seguimiento_prestacion_administracion", "esperado": 200, "observado": 200}
+{"actor": "Administración", "prueba": "liberar_pago_administracion", "esperado": 200, "observado": 200}
+{"actor": "Profesional", "prueba": "mi_cuenta_pago", "esperado": 200, "observado": 200}
+{"actor": "Administración", "prueba": "destino_abono_pago", "esperado": 201, "observado": 201}
+{"actor": "Administración", "prueba": "destino_abono_pago", "esperado": 409, "observado": 409}
+{"actor": "Profesional", "prueba": "mis_abonos", "esperado": 200, "observado": 200}
+{"actor": "Organización", "prueba": "retroalimentacion_privada_empresa", "esperado": 201, "observado": 201}
+{"actor": "Administración", "prueba": "gestion_retroalimentacion_administracion", "esperado": 200, "observado": 200}
+{"actor": "Administración", "prueba": "gestion_retroalimentacion_administracion", "esperado": 201, "observado": 201}
+{"actor": "Administración", "prueba": "comunicar_recomendacion_administracion", "esperado": 200, "observado": 200}
+{"actor": "Profesional", "prueba": "detalle_recomendacion_profesional", "esperado": 200, "observado": 200}
+{"actor": "PostgreSQL", "prueba": "cierre y resultado económico", "esperado": "FINALIZADA / LIBERADO", "observado": "FINALIZADA / LIBERADO"}
+Después de avances, observación, corrección, aprobación y cierre: FINALIZADA LIBERADO REALIZADA
+Comprobación satisfactoria

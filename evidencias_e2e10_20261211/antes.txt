@@ -1,0 +1,7 @@
+PostgreSQL sintético • solicitud 1 organización 1 profesional 1 prestación 1 CONTRATADA pago 1 VERIFICADO RETENIDO
+Reserva 1 ACTIVA bloque original 1 RESERVADA 2026-12-14 09:00:00 09:30:00 reunión 1 AGENDADA eventos 0 movimientos 0
+{"actor": "Admin", "prueba": "iniciar_sesion", "esperado": 200, "observado": 200}
+{"actor": "Admin", "prueba": "gestion_agenda_prestacion_administracion", "esperado": 409, "observado": 409}
+HTTP 409 La confirmación se habilita al terminar el bloque reservado.
+Solo el validador temporal del proceso de pruebas usa 2026-12-14T09:31:00-03:00 . Demo desactivada.
+Comprobación satisfactoria

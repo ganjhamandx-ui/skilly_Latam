@@ -74,7 +74,7 @@ export default function AgendaPrestacionAdministracionE3({ idPrestacion, estadoP
   }, [abierto, ruta, revision])
 
   const estado = datos?.prestacion?.estado ?? estadoPrestacion
-  const opciones = accionesDisponibles(estado)
+  const opciones = accionesDisponibles(estado).filter(opcion => !datos?.reunion_realizada || opcion === 'CANCELAR')
   const bloques = bloquesElegibles(datos?.bloques_profesional, undefined, modoDemostracion)
   const reservaActiva = (datos?.reservas ?? []).find((reserva) => reserva.estado === 'ACTIVA')
 

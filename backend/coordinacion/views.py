@@ -29,6 +29,7 @@ from solicitudes.models import (
 )
 
 from .control_responsable import requiere_responsable_solicitud
+from .realizacion import detalle_realizacion
 from .gestion_precontractual import gestion_precontractual
 from .historial_marketplace import historial_marketplace
 from .vigencia_asignacion import asignaciones_vigentes
@@ -589,6 +590,7 @@ class CoordinacionSolicitudAdministracionView(APIView):
                 ),
                 "reservas": reservas_serializer.data,
                 "reuniones": reuniones_serializer.data,
+                "realizacion": detalle_realizacion(prestacion, reuniones, reservas),
                 "prestacion": prestacion_data,
             }
         )
@@ -892,6 +894,11 @@ class GestionAgendaPrestacionAdministracionView(APIView):
                     coordinaciones_serializer.data
                 ),
                 "bloques_profesional": bloques_data,
+                "reunion_realizada": ReunionSolicitud.objects.filter(
+                    id_solicitud_id=prestacion.id_solicitud_id,
+                    id_profesional_id=prestacion.id_profesional_id,
+                    estado="REALIZADA",
+                ).exists(),
             }
         )
 
@@ -1004,7 +1011,7 @@ class GestionAgendaPrestacionAdministracionView(APIView):
                             id_profesional=(
                                 prestacion.id_profesional
                             ),
-                            estado="AGENDADA",
+                            estado__in=["AGENDADA", "REALIZADA"],
                         )
                         .order_by(
                             "fecha_hora",
@@ -1013,6 +1020,11 @@ class GestionAgendaPrestacionAdministracionView(APIView):
                         .first()
                     )
 
+                    if reunion_existente is not None and reunion_existente.estado == "REALIZADA":
+                        return Response(
+                            {"mensaje": "La primera reunión ya se realizó."},
+                            status=status.HTTP_409_CONFLICT,
+                        )
                     if reunion_existente is None:
                         return Response(
                             {
@@ -1170,7 +1182,7 @@ class GestionAgendaPrestacionAdministracionView(APIView):
                         id_profesional=(
                             prestacion.id_profesional
                         ),
-                        estado="AGENDADA",
+                        estado__in=["AGENDADA", "REALIZADA"],
                     )
                     .order_by(
                         "fecha_hora",
@@ -1796,6 +1808,11 @@ class MisServiciosCoordinadosProfesionalView(APIView):
             .filter(
                 id_profesional=profesional
             )
+            .annotate(reunion_realizada=Exists(ReunionSolicitud.objects.filter(
+                id_solicitud_id=OuterRef("id_solicitud_id"),
+                id_profesional_id=profesional.pk,
+                estado="REALIZADA",
+            )))
             .order_by(
                 "-fecha_confirmacion",
                 "-id_prestacion",
