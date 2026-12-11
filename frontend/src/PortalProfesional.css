@@ -1,4 +1,5 @@
 
+/* Marco del portal del titular. La navegación por módulos y las ventanas comparten el área disponible. */
 .pp-pagina {
   min-height: 100vh;
   background: var(--sk-fondo);
@@ -68,6 +69,7 @@
   margin: 8px 0 0;
 }
 
+/* Las opciones de cada módulo se distribuyen según la anchura real del portal. */
 .pp-tarjetas {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));

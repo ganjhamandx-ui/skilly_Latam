@@ -21,6 +21,14 @@ class ConfiguracionOrigenFrontendTests(SimpleTestCase):
     """Comprueba normalización y propagación del origen frontend permitido."""
 
     def cargar_configuracion(self, origen=None):
+        """Carga una instancia separada de la configuración para cada origen de ensayo.
+
+        Args:
+            origen (str o None): Origen que se incorpora al entorno de la prueba.
+
+        Returns:
+            module: Configuración importada con ese entorno.
+        """
         # Ejecutar la configuración real con entorno ficticio y sin leer .env.
         ruta = Path(__file__).resolve().parents[1] / "config" / "settings.py"
         spec = importlib.util.spec_from_file_location("config._settings_prueba_origen", ruta)
@@ -85,9 +93,19 @@ class MiddlewareOrigenFrontendTests(SimpleTestCase):
     """Comprueba rechazo de escrituras con orígenes ajenos al frontend configurado."""
 
     def setUp(self):
+        """Prepara el cliente de peticiones para probar la comprobación de origen."""
         self.factory = RequestFactory()
 
     def escritura(self, origen, token="valido"):
+        """Pasa una escritura sintética por la protección CSRF de Django.
+
+        Args:
+            origen (str): Origen declarado.
+            token (str): Variante del token utilizado en la prueba.
+
+        Returns:
+            HttpResponse: Respuesta de la vista protegida o rechazo del middleware.
+        """
         emisor = self.factory.get("/api/acceso/csrf/")
         valor = get_token(emisor)
         solicitud = self.factory.post(

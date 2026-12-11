@@ -25,6 +25,7 @@ ALTER TABLE contacto_empresa ADD CONSTRAINT pk_contacto_empresa PRIMARY KEY (id_
 ALTER TABLE solicitud_servicio ADD CONSTRAINT pk_solicitud_servicio PRIMARY KEY (id_solicitud);
 ALTER TABLE solicitud_competencia ADD CONSTRAINT pk_solicitud_competencia PRIMARY KEY (id_solicitud, id_competencia);
 ALTER TABLE solicitud_profesional ADD CONSTRAINT pk_solicitud_profesional PRIMARY KEY (id_solicitud, id_profesional);
+-- El índice parcial limita a un titular DIRECTA por solicitud sin imponer esa unicidad a las asociaciones históricas.
 CREATE UNIQUE INDEX IF NOT EXISTS ux_solicitud_directa_titular ON solicitud_profesional (id_solicitud) WHERE tipo_asociacion = 'DIRECTA';
 ALTER TABLE asignacion_solicitud ADD CONSTRAINT pk_asignacion_solicitud PRIMARY KEY (id_asignacion);
 ALTER TABLE coordinacion_solicitud ADD CONSTRAINT pk_coordinacion_solicitud PRIMARY KEY (id_coordinacion);

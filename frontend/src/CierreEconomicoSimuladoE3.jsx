@@ -31,6 +31,11 @@ export default function CierreEconomicoSimuladoE3({ idExpediente, habilitado, on
     if (!idExpediente || !habilitado) return undefined
     // Cancela la consulta al desmontar o cambiar de expediente para evitar estado obsoleto.
     const control = new AbortController()
+    /**
+     * Lee el estado del cierre académico del expediente sin ejecutar su liquidación y descarta
+     * consultas canceladas.
+     * @returns {Promise<void>} Finalización de la consulta y actualización del estado visible.
+     */
     async function consultar() {
       if (control.signal.aborted) return
       setCargando(true)

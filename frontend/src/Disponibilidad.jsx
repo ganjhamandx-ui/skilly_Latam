@@ -115,6 +115,12 @@ function Disponibilidad() {
   const actualizando = useRef(false)
   const formularioRef = useRef(null)
 
+  /**
+   * Comprueba la forma de la agenda antes de reemplazar la lectura visible.
+   * @param {AbortSignal} signal Cancela la lectura cuando cambia el contexto.
+   * @returns {Promise<Array>} Bloques devueltos por la API del titular.
+   * @throws {Error} Ante un fallo HTTP o una colección no reconocida.
+   */
   const consultar = useCallback(async (signal) => {
     const datos = await peticion(API, { signal })
     if (!Array.isArray(datos.disponibilidad)) {
@@ -128,6 +134,10 @@ function Disponibilidad() {
     setCargando(false)
     setError('')
   }, [])
+  /**
+   * Distingue la pérdida de acceso de una interrupción de red al leer la agenda.
+   * @param {Error} fallo Error de la carga con estado HTTP cuando esté disponible.
+   */
   const fallar = useCallback((fallo) => {
     setCargando(false)
     const accesoPerdido = fallo.estado === 401 || fallo.estado === 403
@@ -137,6 +147,10 @@ function Disponibilidad() {
   }, [])
   const recargar = useCargaAsincrona(consultar, aplicar, fallar)
 
+  /**
+   * Evita consultas solapadas al restaurar la visibilidad de la pestaña.
+   * @returns {Promise<void>} Finalización del intento de actualización.
+   */
   const cargar = useCallback(async () => {
     if (actualizando.current) return
     actualizando.current = true
@@ -148,6 +162,9 @@ function Disponibilidad() {
   }, [recargar])
 
   useEffect(() => {
+    /**
+     * Vuelve a leer la agenda al recuperar visibilidad, salvo durante el guardado de un bloque.
+     */
     const refrescarAlVolver = () => {
       if (!guardando && document.visibilityState === 'visible') void cargar()
     }

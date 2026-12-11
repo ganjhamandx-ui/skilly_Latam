@@ -14,6 +14,7 @@ class RestablecimientoSeguroTests(SimpleTestCase):
     """Comprueba consumo único, expiración y atomicidad del restablecimiento."""
 
     def setUp(self):
+        """Prepara el usuario y la vigencia del enlace con un instante de referencia común."""
         self.ahora = timezone.now()
         self.token = "token-sintetico-de-prueba"
         self.nueva_contrasena = object()
@@ -40,11 +41,24 @@ class RestablecimientoSeguroTests(SimpleTestCase):
         self.sesiones.filter.return_value.iterator.return_value = iter(())
 
     def iniciar_patch(self, destino):
+        """Activa una sustitución durante el ensayo y programa su retirada.
+
+        Args:
+            destino (str): Ruta del objeto sustituido.
+
+        Returns:
+            Mock: Sustituto activo.
+        """
         parche = patch(destino)
         self.addCleanup(parche.stop)
         return parche.start()
 
     def restablecer(self):
+        """Invoca el restablecimiento con los datos aislados del caso.
+
+        Returns:
+            object: Resultado del servicio de recuperación.
+        """
         return restablecer_contrasena(self.token, self.nueva_contrasena)
 
     def test_cambio_invalida_tokens_del_mismo_usuario_y_revoca_sus_sesiones(self):
@@ -146,6 +160,15 @@ class RevocacionSesionesTests(SimpleTestCase):
     @patch("acceso.recuperacion.Session.objects")
     def test_revoca_ids_enteros_o_texto_y_conserva_otros_usuarios(self, sesiones):
         def sesion(clave, contenido):
+            """Representa una sesión decodificable sin escribirla en la base.
+
+            Args:
+                clave (str): Identificador de sesión.
+                contenido (dict): Valores que devuelve la decodificación.
+
+            Returns:
+                SimpleNamespace: Doble con clave y método de lectura.
+            """
             return SimpleNamespace(session_key=clave, get_decoded=lambda: contenido)
 
         sesiones.filter.return_value.iterator.return_value = iter((

@@ -3,6 +3,18 @@ import { accionContrato } from './accionContrato.mjs'
 import { mensajeExcepcion } from './mensajesApi.mjs'
 import { datosRealizacion } from './realizacionReunion.mjs'
 
+/**
+ * Muestra el comprobante de la primera reunión o habilita la declaración del responsable.
+ * La decisión depende de la elegibilidad devuelta por Django y queda vinculada a la reserva
+ * consultada.
+ * @param {Object} props Propiedades de RealizacionReunion.
+ * @param {Object} props.coordinacion Prestación, citas y estado de acreditación.
+ * @param {boolean} props.esResponsable La sesión coincide con la asignación vigente.
+ * @param {boolean} props.ocupado Hay una operación de agenda en curso.
+ * @param {Function} props.marcarOcupado Bloquea acciones simultáneas del expediente.
+ * @param {Function} props.recargar Recupera la coordinación persistida tras la operación.
+ * @returns {?React.ReactElement} Recibo, impedimento, formulario o ausencia de control.
+ */
 export default function RealizacionReunion({
   coordinacion, esResponsable, ocupado, marcarOcupado, recargar,
 }) {
@@ -25,6 +37,11 @@ export default function RealizacionReunion({
   const reunion = coordinacion.reuniones.find(r => r.id_reunion === control.id_reunion)
   const datos = datosRealizacion(control, reunion, fuente, folio, confirmo)
 
+  /**
+   * Distingue una nueva declaración de la consulta del resultado de una escritura incierta.
+   * @param {boolean} enviar Solicita confirmar antes de leer el expediente.
+   * @returns {Promise<void>} Recarga de la coordinación o aviso para volver a verificar.
+   */
   async function actualizar(enviar) {
     if (ocupado || (enviar && (!datos || consultar))) return
     marcarOcupado(true)
@@ -33,6 +50,7 @@ export default function RealizacionReunion({
       if (enviar) {
         setConsultar(true)
         const id = coordinacion.prestacion.id_prestacion
+        // Ante una respuesta interrumpida se exige consultar el registro antes de ofrecer otro envío.
         const resultado = await accionContrato(`/api/coordinacion/administracion/prestaciones/${id}/agenda/`, datos)
         if (resultado.estado !== 'REALIZADA' || resultado.id_reunion !== control.id_reunion || !resultado.id_evento) {
           throw new Error('Actualiza la reunión para verificar el registro.')

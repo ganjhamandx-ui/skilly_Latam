@@ -20,7 +20,15 @@ class ErrorInstruccionBancaria(Exception):
 
 
 def _verificar_alias(alias):
-    """Exige una conexión aislada explícita antes de consultar datos bancarios."""
+    """Comprueba que la conexión elegida esté habilitada para un ensayo bancario aislado.
+
+    Args:
+        alias (str): Alias explícito de conexión en Django.
+
+    Raises:
+        ErrorInstruccionBancaria: El alias falta, no está configurado o corresponde a una
+            conexión no permitida.
+    """
 
     if not isinstance(alias, str) or not alias or alias == 'default':
         raise ErrorInstruccionBancaria('Se exige un alias aislado explícito.')
@@ -34,7 +42,14 @@ def _verificar_alias(alias):
 
 
 def _serializar(fila):
-    """Transforma la fila inmutable de instrucción en un contrato serializable."""
+    """Expone la instantánea de instrucciones bancarias con los nombres del contrato de consulta.
+
+    Args:
+        fila (tuple): Fila en el orden de la selección SQL del servicio.
+
+    Returns:
+        dict: Identificadores, datos de destino y campos de control de la instrucción.
+    """
 
     return {
         'id_instruccion': fila[0], 'id_pago': fila[1],

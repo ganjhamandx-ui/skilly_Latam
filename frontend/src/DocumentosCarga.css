@@ -54,6 +54,7 @@
   margin: 20px 0;
 }
 
+/* La lista conserva la identificación de cada versión junto a su estado y las acciones disponibles. */
 .dc-listado-cabecera h3 {
   margin: 0;
   color: var(--sk-primario-hover);

@@ -17,6 +17,10 @@ export function crearControlConsultas() {
       return {
         signal: controlador.signal,
         // Comprueba que la respuesta corresponde a la última consulta iniciada.
+        /**
+         * Comprueba que la lectura aún pertenece al controlador actual y sigue activa.
+         * @returns {boolean} Indica si la respuesta todavía puede actualizar la vista.
+         */
         vigente: () => actual === controlador && !controlador.signal.aborted,
       }
     },

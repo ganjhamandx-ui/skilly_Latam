@@ -67,6 +67,11 @@ function GestionReversasPago({ pago, alActualizar }) {
   const [fundamento, setFundamento] = useState('')
   const [confirma, setConfirma] = useState(false)
 
+  /**
+   * Consulta reversas del pago seleccionado y omite la petición si no hay selección.
+   * @param {AbortSignal} signal Cancela la lectura cuando cambia el contexto.
+   * @returns {Promise<Object>} Colección de reversas vinculadas al pago.
+   */
   const consultar = useCallback(async (signal) => {
     if (!idPago) return { reversas: [] }
     return peticion(`${api}${idPago}/reversas/`, { signal })

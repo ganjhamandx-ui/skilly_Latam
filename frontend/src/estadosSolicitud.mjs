@@ -1,3 +1,8 @@
+/**
+ * Presenta la etapa de la solicitud sin modificar el código que consumen las decisiones.
+ * @param {?string} estado Estado del expediente o de la asociación.
+ * @returns {string} Etiqueta definida o texto derivado del código recibido.
+ */
 export function nombreEstado(estado) {
   const nombres = {
     PENDIENTE_PROFESIONAL: 'Pendiente de aceptación',

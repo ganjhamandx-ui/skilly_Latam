@@ -1,7 +1,19 @@
 import { useId, useLayoutEffect, useRef, useState } from 'react'
 import './ListaProgresiva.css'
 
-/** Conserva montadas las fichas abiertas y deriva cada tramo de la consulta actual. */
+/**
+ * Conserva montadas las fichas abiertas y deriva cada tramo de la consulta actual.
+ * @param {Object} props Los atributos restantes se aplican al grupo de resultados.
+ * @param {Array} props.items Registros ya filtrados por la vista.
+ * @param {string} props.nombre Unidad del contador accesible.
+ * @param {Function} props.children Renderiza cada registro visible.
+ * @param {string} [props.className] Clase del contenedor.
+ * @param {React.ElementType} [props.as] Elemento que agrupa las filas.
+ * @param {number} [props.paso] Incremento al ampliar la lista.
+ * @param {number} [props.limite] Límite controlado por la vista que conserva la selección.
+ * @param {Function} [props.onAmpliar] Recibe el nuevo límite controlado.
+ * @returns {React.ReactElement} Filas visibles, contador y acción de ampliación cuando procede.
+ */
 export default function ListaProgresiva({
   items, nombre, children, className = 'ux-lista', as: Grupo = 'div',
   paso = 6, limite, onAmpliar, ...atributos
@@ -25,6 +37,9 @@ export default function ListaProgresiva({
     ficha.scrollIntoView({ block: 'nearest', inline: 'nearest' })
   }, [visibles])
 
+  /**
+   * Conserva la posición de la primera ficha nueva para restaurar el foco tras ampliar el tramo.
+   */
   function ampliar() {
     destino.current = visibles
     const actualizar = onAmpliar ?? setCantidad

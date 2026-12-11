@@ -1,4 +1,8 @@
 // Comparte el import diferido de administración entre las rutas que usan la misma pantalla.
+/**
+ * Carga el panel administrativo bajo demanda cuando el enrutador lo solicita.
+ * @returns {Promise<Object>} Módulo del panel administrativo.
+ */
 const administracion = () => import('./Administracion.jsx')
 
 const pantallas = {

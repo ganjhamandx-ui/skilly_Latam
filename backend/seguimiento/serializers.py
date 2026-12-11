@@ -193,7 +193,15 @@ class ReclamoPrestacionSerializer(
     orientacion = serializers.SerializerMethodField()
 
     def get_orientacion(self, reclamo):
-        """Calcula la orientación visible según el motivo del reclamo."""
+        """Obtiene la recomendación informativa sin resolver el reclamo.
+
+        Args:
+            reclamo (ReclamoPrestacion): Incidente cuyo motivo orienta la revisión.
+
+        Returns:
+            dict: Tipo, acción recomendada y precaución. Un motivo libre o antiguo
+            recibe la pauta general del catálogo.
+        """
         return orientacion_reclamo(reclamo.motivo)
 
     class Meta:

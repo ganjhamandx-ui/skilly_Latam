@@ -1,5 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
 
+/**
+ * Coordina el sector activo entre puntero, teclado y toque, y limpia los escuchadores al desmontar.
+ * @param {Object} contenedor Referencia React al contenedor que delimita la interacción.
+ * @returns {Object} Identificador activo y función controles para enlazar cada sector.
+ */
 export default function useSeleccionGrafico(contenedor) {
   const puntero = useRef('')
   const [hover, setHover] = useState(null)
@@ -9,8 +14,19 @@ export default function useSeleccionGrafico(contenedor) {
 
   useEffect(() => {
     if (activo === null) return
+    /**
+     * Libera a la vez el estado del puntero, el foco gráfico y la selección fijada.
+     */
     const cancelar = () => { setHover(null); setFoco(null); setFijado(null) }
+    /**
+     * Descarta la selección del gráfico al pulsar Escape.
+     * @param {KeyboardEvent} e Pulsación recibida mientras el gráfico está montado.
+     */
     const escape = e => { if (e.key === 'Escape') cancelar() }
+    /**
+     * Descarta la selección cuando la interacción cae fuera del contenedor.
+     * @param {Event} e Evento cuyo destino se contrasta con la referencia.
+     */
     const fuera = e => { if (!contenedor.current?.contains(e.target)) cancelar() }
     document.addEventListener('keydown', escape)
     document.addEventListener('pointerdown', fuera)
@@ -20,6 +36,11 @@ export default function useSeleccionGrafico(contenedor) {
     }
   }, [activo, contenedor])
 
+  /**
+   * Agrupa los manejadores que distinguen foco visible, puntero y selección táctil.
+   * @param {string} id Clave estable de la serie.
+   * @returns {Object} Propiedades de interacción que comparte el segmento con su representación accesible.
+   */
   function controles(id) {
     return {
       onPointerEnter: e => { if (e.pointerType !== 'touch') { setFoco(null); setHover(id) } },

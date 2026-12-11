@@ -12,6 +12,7 @@ from .views_documentos_carga import SubirDocumentoProfesionalView
 
 
 class CorreccionDocumentalTests(SimpleTestCase):
+    """Verifica el orden de bloqueo y que una segunda sustitución no altere la evidencia."""
     def test_revision_bloquea_perfil_antes_de_solicitud(self):
         locks = []
         perfil = Mock()
@@ -21,11 +22,27 @@ class CorreccionDocumentalTests(SimpleTestCase):
             patch("profesionales.revision_documental.SolicitudValidacion.objects") as solicitudes,
         ):
             def bloquear_perfil(**kwargs):
+                """Observa el bloqueo del perfil en la secuencia de la prueba.
+
+                Args:
+                    **kwargs (dict): Opciones de bloqueo solicitadas al ORM.
+
+                Returns:
+                    Mock: Consulta simulada de perfiles.
+                """
                 locks.append("perfil")
                 self.assertEqual(kwargs, {"of": ("self",)})
                 return perfiles
 
             def bloquear_solicitud(**kwargs):
+                """Observa el bloqueo de la validación después del perfil.
+
+                Args:
+                    **kwargs (dict): Opciones de bloqueo solicitadas al ORM.
+
+                Returns:
+                    Mock: Consulta simulada de validaciones.
+                """
                 locks.append("solicitud")
                 self.assertEqual(kwargs, {"of": ("self",)})
                 return solicitudes

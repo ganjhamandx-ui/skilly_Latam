@@ -3,7 +3,12 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { solicitudReagendamiento } from '../src/reagendamientosApi.mjs'
 
-// Crea una respuesta HTTP simulada para comprobar el contrato del cliente de API.
+/**
+ * Reproduce la parte de la respuesta de fetch que consume el cliente de reagendamiento.
+ * @param {Object} datos Cuerpo que resolverá json().
+ * @param {number} [status=200] Código HTTP simulado.
+ * @returns {Object} Estado, indicador de éxito y lector asíncrono del cuerpo.
+ */
 function respuesta(datos, status = 200) {
   return {
     ok: status >= 200 && status < 300,

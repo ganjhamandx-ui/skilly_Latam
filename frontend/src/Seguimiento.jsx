@@ -39,6 +39,14 @@ function formatoFecha(valor) {
   return `${partes[2]}-${partes[1]}-${partes[0]}`
 }
 
+/**
+ * Ordena los avances y las entregas con los hitos de solicitud y cierre que tengan fecha.
+ * @param {?Object} solicitud Solicitud de origen.
+ * @param {?Object} prestacion Prestación consultada.
+ * @param {Object[]} avances Avances registrados por el titular.
+ * @param {Object[]} entregas Versiones entregadas.
+ * @returns {Object[]} Secuencia cronológica de actividad para el seguimiento privado.
+ */
 function actividadRegistrada(solicitud, prestacion, avances, entregas) {
   const eventos = [
     ...avances.map(a => ({
@@ -50,6 +58,11 @@ function actividadRegistrada(solicitud, prestacion, avances, entregas) {
   ]
   if (solicitud?.fecha_solicitud) eventos.unshift({ id: 'solicitud', fecha: solicitud.fecha_solicitud, titulo: 'Solicitud recibida' })
   if (prestacion?.fecha_cierre) eventos.push({ id: 'cierre', fecha: prestacion.fecha_cierre, titulo: 'Cierre registrado' })
+  /**
+   * Sitúa después de los movimientos fechados los registros cuyo instante no se puede leer.
+   * @param {string} fecha Fecha comunicada por el servidor.
+   * @returns {number} Milisegundos desde la época Unix o infinito para ordenar al final.
+   */
   const instante = fecha => Number.isFinite(Date.parse(fecha)) ? Date.parse(fecha) : Infinity
   return eventos.sort((a, b) => instante(a.fecha) - instante(b.fecha))
 }

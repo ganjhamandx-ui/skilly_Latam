@@ -415,11 +415,18 @@ export default function TrazabilidadAdministracion() {
     setIdDetalle(id)
   }
 
+  /**
+   * Cambia la página de eventos y enfoca los resultados una vez actualizados.
+   * @param {number} numero Página solicitada desde la navegación del historial.
+   */
   function cambiarPagina(numero) {
     setPagina(numero)
     requestAnimationFrame(() => enfocarContenido(resultados.current))
   }
 
+  /**
+   * Devuelve el foco y el desplazamiento al inicio de la vista de trazabilidad.
+   */
   function volverAlInicio() {
     inicio.current?.focus({ preventScroll: true })
     window.scrollTo({ top: 0 })

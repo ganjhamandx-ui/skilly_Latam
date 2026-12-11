@@ -82,6 +82,15 @@ def obtener_prestacion(referencia, bloquear=False):
 
 
 def version_condiciones(prestacion):
+    """Identifica el texto de condiciones que la empresa pudo leer al aceptar.
+
+    Args:
+        prestacion (PrestacionServicio): Prestación con las condiciones comunicadas en ese
+            momento.
+
+    Returns:
+        str: Huella SHA-256 hexadecimal del texto UTF-8, vacío si aún no se publicó.
+    """
     return hashlib.sha256((prestacion.condiciones_comunicadas or "").encode("utf-8")).hexdigest()
 
 

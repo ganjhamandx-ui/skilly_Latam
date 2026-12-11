@@ -3,7 +3,10 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { crearControlConsultas, ejecutarConsulta } from '../src/cargaAsincrona.mjs'
 
-// Expone una promesa controlable para verificar el orden de llegada de las respuestas.
+/**
+ * Controla el orden de llegada de consultas concurrentes sin depender de temporizadores.
+ * @returns {{promesa: Promise, resolver: Function, rechazar: Function}} Operación y controles del ensayo.
+ */
 function pendiente() {
   let resolver, rechazar
   const promesa = new Promise((resolve, reject) => { resolver = resolve; rechazar = reject })

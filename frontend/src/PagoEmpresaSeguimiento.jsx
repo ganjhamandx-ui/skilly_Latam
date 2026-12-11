@@ -49,6 +49,12 @@ function formatoFecha(valor) {
   })
 }
 
+/**
+ * Envía el token por POST a la ventana de integración tras validar el destino HTTPS del proveedor.
+ * @param {Object} datos URL, identificador del intento y token de integración.
+ * @param {Window} ventana Ventana preparada durante la acción de la organización.
+ * @throws {Error} Si falta el token o el destino no es el origen de integración permitido.
+ */
 function abrirWebpay(datos, ventana) {
   if (typeof datos.url !== 'string' || typeof datos.token !== 'string' || !datos.token) {
     throw new Error(resultadoIncierto)
@@ -57,6 +63,7 @@ function abrirWebpay(datos, ventana) {
   if (destino.protocol !== 'https:' || destino.origin !== 'https://webpay3gint.transbank.cl' || destino.username || destino.password) {
     throw new Error(resultadoIncierto)
   }
+  // La credencial viaja en el cuerpo del formulario para que no figure en la URL de navegación.
   ventana.name = 'skilly_webpay_' + datos.id_intento
   ventana.opener = null
   const formulario = ventana.document.createElement('form')
@@ -67,6 +74,15 @@ function abrirWebpay(datos, ventana) {
   formulario.submit()
 }
 
+/**
+ * Solicita al servidor una consulta o la continuación de un intento concreto de Webpay.
+ * @param {string} referencia Referencia privada de seguimiento.
+ * @param {boolean} [continuar] Solicita continuar un intento recuperable.
+ * @param {AbortSignal} [signal] Control de cancelación de la consulta.
+ * @param {number} [idIntento] Intento al que pertenece la operación.
+ * @returns {Promise<Object>} Estado conciliado e indicaciones de continuación.
+ * @throws {Error} Si la sesión CSRF o la respuesta del servidor impiden la operación.
+ */
 async function revisarIntento(referencia, continuar = false, signal, idIntento) {
   const csrf = await fetch('/api/acceso/csrf/', { cache: 'no-store', signal })
   const { csrfToken } = await csrf.json()
@@ -383,6 +399,11 @@ function PagoEmpresa({ referencia, prestacion, precio, servicio }) {
   }, [referencia, habilitarFormulario, cargando, revision, metodoElegido])
 
   // La pestaña se abre durante el clic. Transbank solo admite presentar el token una vez.
+  /**
+   * Prepara una ventana desde la interacción del usuario y evita duplicar un intento ya abierto.
+   * @param {boolean} [recuperar] Indica que se está intentando recuperar una sesión previa.
+   * @returns {?Window} Ventana utilizable o null si no debe abrirse otra.
+   */
   function prepararVentana(recuperar = false) {
     if (recuperar && idIntento && !puedeContinuar) {
       const anterior = ventanaWebpay.current?.id === idIntento && !ventanaWebpay.current.ventana.closed ? ventanaWebpay.current.ventana
@@ -407,6 +428,11 @@ function PagoEmpresa({ referencia, prestacion, precio, servicio }) {
     return nueva
   }
 
+  /**
+   * Sincroniza el estado del intento y solo abre el formulario cuando se solicita continuar.
+   * @param {boolean} [continuar] Petición expresa de continuar el intento.
+   * @returns {Promise<void>} Actualización del estado del pago o aviso de conciliación.
+   */
   async function consultarWebpay(continuar = false) {
     if (guardando) return
     const ventana = continuar === true ? prepararVentana(true) : null
@@ -437,6 +463,10 @@ function PagoEmpresa({ referencia, prestacion, precio, servicio }) {
   }
 
   useEffect(() => {
+    /**
+     * Revalida el pago si el navegador recuperó una página conservada en memoria.
+     * @param {PageTransitionEvent} evento Evento pageshow del seguimiento.
+     */
     function alVolver(evento) {
       if (evento.persisted) {
         setGuardando(false)
@@ -453,6 +483,11 @@ function PagoEmpresa({ referencia, prestacion, precio, servicio }) {
     if (!idPendiente) return undefined
     const controlador = new AbortController()
     let enCurso = false
+    /**
+     * Evita consultas simultáneas y evita sondear pestañas ocultas tras la primera lectura.
+     * @param {boolean} [inicial] Permite la sincronización inicial con el proveedor a través de Django.
+     * @returns {Promise<void>} Finalización de la consulta y actualización del estado visible.
+     */
     async function sincronizar(inicial = false) {
       if (enCurso || (document.hidden && inicial !== true)) return
       enCurso = true
@@ -483,6 +518,11 @@ function PagoEmpresa({ referencia, prestacion, precio, servicio }) {
     }
   }, [referencia, idPendiente])
 
+  /**
+   * Inicia la integración para un pago local elegible tras comprobar la referencia y el
+   * consentimiento visible.
+   * @returns {Promise<void>} Preparación del formulario de integración o aviso de la condición pendiente.
+   */
   async function iniciarWebpay() {
     if (extranjera) return
     if (guardando || cargando || !referencia) return

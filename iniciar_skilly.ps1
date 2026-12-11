@@ -8,6 +8,11 @@ Inicia una única instancia local de Django y Vite para SKILLY LATAM.
 Valida configuración, PostgreSQL y puertos fijos antes de iniciar procesos. Registra
 PID, ejecutable y hora de inicio para que el cierre posterior solo afecte a SKILLY.
 No administra PostgreSQL ni selecciona puertos alternativos.
+.EXAMPLE
+.\iniciar_skilly.ps1
+
+.NOTES
+El archivo .skilly-runtime.tmp vincula el inicio y el cierre. No debe editarse a mano.
 #>
 
 [CmdletBinding()]
@@ -40,7 +45,16 @@ $backendListenerProcess = $null
 $startupCompleted = $false
 $failureMessage = $null
 
-# Interpreta el archivo local sin mostrar ni registrar sus valores sensibles.
+<#
+.SYNOPSIS
+Interpreta el archivo local sin mostrar ni registrar sus valores sensibles.
+
+.PARAMETER Path
+Archivo local de variables que se lee sin ejecutar su contenido.
+
+.OUTPUTS
+System.Collections.Hashtable. Claves y valores de la configuración local.
+#>
 function Get-DotEnvMap {
     param([Parameter(Mandatory = $true)][string]$Path)
 
@@ -65,7 +79,16 @@ function Get-DotEnvMap {
     return $values
 }
 
-# Obtiene propietarios de un puerto y usa netstat cuando la API de Windows no está disponible.
+<#
+.SYNOPSIS
+Obtiene propietarios de un puerto y usa netstat cuando la API de Windows no está disponible.
+
+.PARAMETER Port
+Puerto TCP local cuya ocupación se consulta.
+
+.OUTPUTS
+Objetos con la propiedad OwningProcess, uno por propietario detectado.
+#>
 function Get-PortListeners {
     param([Parameter(Mandatory = $true)][int]$Port)
 
@@ -90,7 +113,13 @@ function Get-PortListeners {
     return @($fallback | Sort-Object OwningProcess -Unique)
 }
 
-# Describe el proceso que impide usar un puerto fijo sin intentar terminarlo.
+<#
+.SYNOPSIS
+Describe el proceso que impide usar un puerto fijo sin intentar terminarlo.
+
+.PARAMETER Port
+Puerto TCP local cuya ocupación se consulta.
+#>
 function Write-PortOwner {
     param([Parameter(Mandatory = $true)][int]$Port)
 
@@ -123,7 +152,16 @@ function Write-PortOwner {
     }
 }
 
-# Comprueba PID, ejecutable y hora de inicio para impedir reutilizaciones de identidad.
+<#
+.SYNOPSIS
+Comprueba PID, ejecutable y hora de inicio para impedir reutilizaciones de identidad.
+
+.PARAMETER Entry
+Registro del proceso guardado al iniciar SKILLY, con PID, ruta e instante de inicio.
+
+.OUTPUTS
+System.Diagnostics.Process si la identidad coincide, o ningún proceso.
+#>
 function Get-ManagedProcess {
     param([Parameter(Mandatory = $true)]$Entry)
 
@@ -159,7 +197,16 @@ function Get-ManagedProcess {
     return $process
 }
 
-# Localiza el proceso Django real aunque el ejecutable del entorno virtual actúe como lanzador.
+<#
+.SYNOPSIS
+Localiza el proceso Django real aunque el ejecutable del entorno virtual actúe como lanzador.
+
+.PARAMETER Launcher
+Proceso al que debe pertenecer el servidor que escucha en el puerto de Django.
+
+.OUTPUTS
+System.Diagnostics.Process del servidor verificado, si se puede identificar.
+#>
 function Get-BackendListenerProcess {
     param([Parameter(Mandatory = $true)][System.Diagnostics.Process]$Launcher)
 
@@ -200,7 +247,13 @@ function Get-BackendListenerProcess {
     return $null
 }
 
-# Borra únicamente logs de runtime ubicados directamente dentro de este proyecto.
+<#
+.SYNOPSIS
+Borra únicamente logs de runtime ubicados directamente dentro de este proyecto.
+
+.PARAMETER Paths
+Rutas de los registros de ejecución que se contrastan con la raíz del proyecto.
+#>
 function Remove-SafeRuntimeLogs {
     param([string[]]$Paths)
 
@@ -221,7 +274,19 @@ function Remove-SafeRuntimeLogs {
     }
 }
 
-# Verifica disponibilidad HTTP y, cuando corresponde, el contrato JSON del endpoint CSRF.
+<#
+.SYNOPSIS
+Verifica disponibilidad HTTP y, cuando corresponde, el contrato JSON del endpoint CSRF.
+
+.PARAMETER Uri
+Dirección HTTP local del servicio que se comprueba.
+
+.PARAMETER RequireCsrfJson
+Exige también la respuesta JSON esperada del servicio de CSRF.
+
+.OUTPUTS
+System.Boolean. Un error de transporte o de validación produce $false.
+#>
 function Test-LocalEndpoint {
     param(
         [Parameter(Mandatory = $true)][string]$Uri,
@@ -254,7 +319,13 @@ function Test-LocalEndpoint {
     }
 }
 
-# Revierte solo un proceso creado durante este intento de arranque fallido.
+<#
+.SYNOPSIS
+Revierte solo un proceso creado durante este intento de arranque fallido.
+
+.PARAMETER Process
+Proceso de este intento de arranque que se debe detener en caso de error.
+#>
 function Stop-NewProcess {
     param([System.Diagnostics.Process]$Process)
 

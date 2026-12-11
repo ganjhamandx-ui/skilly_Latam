@@ -1,3 +1,4 @@
+/* El SVG, los valores y la leyenda se adaptan al panel que contiene cada distribución. */
 .sk-distribucion {
   container-type: inline-size;
   min-width: 0;
@@ -21,6 +22,7 @@
 .sk-metal-oscuro { stop-color: color-mix(in srgb, var(--material) 57%, var(--sk-noche)); }
 .sk-metal-sombra { stop-color: color-mix(in srgb, var(--material) 28%, var(--sk-noche)); }
 .sk-metal-brillo { stop-color: color-mix(in srgb, var(--material) 30%, var(--sk-superficie)); }
+/* El sector activo se desplaza como una pieza para mantener alineadas sus caras. */
 .sk-sector { cursor: pointer; }
 .sk-sector[data-resaltado] { filter: brightness(1.15); }
 .sk-marca-sector { font-family: inherit; font-size: 13px; font-weight: 750; fill: var(--sk-noche); text-anchor: middle; dominant-baseline: central; pointer-events: none; }
@@ -52,6 +54,7 @@
   .sk-distribucion-cuerpo { grid-template-columns: minmax(0, 1fr); gap: .25rem; }
   .sk-volumen { max-height: 11rem; }
 }
+/* La selección sigue disponible al desactivar el movimiento de los sectores. */
 @media (prefers-reduced-motion: no-preference) {
   .sk-volumen, .ind-arcos { animation: sk-entrada-instrumento .45s ease-out both; }
   @keyframes sk-entrada-instrumento { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }

@@ -1,4 +1,5 @@
 
+/* Consulta privada de la organización. La lectura del expediente comparte espacio con las acciones autorizadas. */
 .sg-pagina {
   min-height: 100vh;
   background: var(--sk-fondo);
@@ -181,6 +182,7 @@
   user-select: all;
 }
 
+/* Reserva de la reunión y estado comunicado por el servidor. */
 .sg-reserva {
   padding: 22px;
   margin-top: 22px;

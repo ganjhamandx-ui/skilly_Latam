@@ -163,7 +163,19 @@ def iniciar(buy_order, session_id, monto, retorno):
 
 
 def consultar_estado(token):
-    """Consulta el intento sin solicitar autorización ni iniciar una transacción."""
+    """Consulta el estado de un intento sin crear ni confirmar una transacción.
+
+    Args:
+        token (str): Identificador del intento de integración que se quiere conciliar.
+
+    Returns:
+        dict: Respuesta del proveedor. El llamador aún debe contrastar orden,
+        sesión e importe antes de considerar autorizado el pago.
+
+    Raises:
+        ErrorWebpay: Si falta el token, es inválido, falla la comunicación o
+            el proveedor no devuelve un objeto JSON.
+    """
     if not token:
         raise ErrorWebpay('El intento no tiene token para consultar.')
     return peticion_webpay('GET', token)

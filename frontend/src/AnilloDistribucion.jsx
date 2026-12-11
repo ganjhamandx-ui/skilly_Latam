@@ -5,6 +5,13 @@ import './AnilloDistribucion.css'
 
 const porcentaje = new Intl.NumberFormat('es-CL', { style: 'percent', maximumFractionDigits: 1 })
 
+/**
+ * Prepara las superficies de un sector a partir de una variable de la paleta.
+ * @param {Object} props Propiedades de Material.
+ * @param {string} props.prefijo Identificador único del material.
+ * @param {string} props.tono Clave cromática de la categoría.
+ * @returns {import('react').ReactElement} Definiciones SVG para cara y paredes.
+ */
 function Material({ prefijo, tono }) {
   return <g style={{ '--material': `var(--grafico-${tono})` }}>
     <linearGradient id={prefijo + '-cara'} x1="0%" y1="0%" x2="72%" y2="100%">
@@ -26,6 +33,12 @@ function Material({ prefijo, tono }) {
   </g>
 }
 
+/**
+ * Dibuja la base del indicador circular sin añadir datos a la serie.
+ * @param {Object} props Propiedades de Caratula.
+ * @param {string} props.prefijo Prefijo de los degradados de esta instancia.
+ * @returns {import('react').ReactElement} Fondo decorativo del instrumento.
+ */
 function Caratula({ prefijo }) {
   return <g aria-hidden="true">
     <circle cy="2.5" r="105" fill="var(--sk-noche)" />
@@ -37,6 +50,17 @@ function Caratula({ prefijo }) {
   </g>
 }
 
+/**
+ * Presenta la distribución real y permite consultar una categoría con el puntero o fijarla mediante
+ * selección.
+ * @param {Object} props Propiedades de AnilloDistribucion.
+ * @param {Object[]} props.filas Categorías con identificador, tono, etiqueta y valor.
+ * @param {number} props.total Valor global que se muestra sin selección.
+ * @param {string} props.unidad Unidad de la magnitud.
+ * @param {string} props.vacio Texto para el conjunto sin actividad.
+ * @param {boolean} [props.instrumento] Alterna entre la perspectiva inclinada y la carátula.
+ * @returns {import('react').ReactElement} Anillo interactivo, valor y leyenda.
+ */
 export default function AnilloDistribucion({ filas, total, unidad, vacio, instrumento = false }) {
   const prefijo = useId()
   const [seleccion, setSeleccion] = useState(null)
@@ -48,9 +72,23 @@ export default function AnilloDistribucion({ filas, total, unidad, vacio, instru
   const piezas = superficie.map((fila, i) => ({
     ...fila, forma: geometriaSector(fila.inicio, fila.fin, instrumento), material: `${prefijo}-m${i}`,
   }))
+  /**
+   * Alterna la selección persistente sin confundirla con el paso del puntero.
+   * @param {string} id Categoría activada.
+   */
   const elegir = id => setSeleccion(anterior => anterior === id ? null : id)
   const valor = activa?.valor ?? total
+  /**
+   * Calcula la proporción respecto de la suma de las filas.
+   * @param {Object} fila Categoría de la leyenda.
+   * @returns {string} Porcentaje localizado o guion si no hay actividad.
+   */
   const parte = fila => suma > 0 ? porcentaje.format(fila.valor / suma) : '—'
+  /**
+   * Asocia los eventos y el resaltado al sector que representa datos.
+   * @param {?string} id Clave de la serie, nula para el anillo vacío.
+   * @returns {Object} Propiedades de interacción del sector.
+   */
   const interaccion = id => id === null ? {} : {
     onPointerEnter: e => { if (e.pointerType !== 'touch') setHover(id) },
     onPointerLeave: () => setHover(null),

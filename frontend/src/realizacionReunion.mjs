@@ -1,3 +1,13 @@
+/**
+ * Limita la declaración a la versión visible de la reunión habilitada por el servidor.
+ * La API vuelve a comprobar el horario y resuelve la identidad desde la sesión.
+ * @param {?Object} control Reserva, impedimento y posible evento de la consulta administrativa.
+ * @param {?Object} reunion Reunión agendada con el inicio que vio el responsable.
+ * @param {string} fuente Tipo de constancia revisada.
+ * @param {string} folio Folio del respaldo externo.
+ * @param {boolean} confirmo Declaración expresa del responsable.
+ * @returns {?Object} Cuerpo de confirmación o null mientras falten requisitos.
+ */
 export function datosRealizacion(control, reunion, fuente, folio, confirmo) {
   if (!control?.id_reserva || control.impedimento !== null || control.id_evento ||
       reunion?.estado !== 'AGENDADA' || reunion.id_reunion !== control.id_reunion ||

@@ -6,6 +6,11 @@ const css = readFileSync(new URL('../src/diseno.css', import.meta.url), 'utf8')
 const colores = Object.fromEntries([...css.matchAll(/--sk-([\w-]+):\s*(#[\da-f]{6}|#[\da-f]{3});/gi)]
   .map(([, nombre, valor]) => [nombre, valor]))
 
+/**
+ * Calcula la luminancia relativa tras linealizar los tres canales sRGB de un color de SKILLY.
+ * @param {string} hex Color CSS en formato #RGB o #RRGGBB.
+ * @returns {number} Luminancia entre el negro (0) y el blanco (1).
+ */
 function luminancia(hex) {
   const color = hex.length === 4 ? [...hex.slice(1)].map(digito => digito.repeat(2)).join('') : hex.slice(1)
   const [rojo, verde, azul] = color.match(/../g).map(canal => {

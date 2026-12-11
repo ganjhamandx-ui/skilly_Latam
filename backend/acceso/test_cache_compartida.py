@@ -85,6 +85,7 @@ class ContadorRedisAccesoTests(SimpleTestCase):
     """Comprueba ventanas atómicas usando un cliente Redis simulado."""
 
     def setUp(self):
+        """Configura el cliente de caché con un destino local de prueba para observar sus comandos."""
         self.cache = RedisIntentosCache('redis://127.0.0.1:49123/0', {
             'KEY_PREFIX': 'skilly-fixture', 'VERSION': 7,
         })

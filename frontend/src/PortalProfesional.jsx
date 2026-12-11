@@ -31,6 +31,11 @@ import './PortalProfesional.css'
 import './EntregablesPorServicioAdministracionE3.css'
 
 
+/**
+ * Aplica el espacio y el cuerpo del portal al diálogo accesible compartido.
+ * @param {Object} props Estado de apertura, contenido y callbacks que recibe VentanaSkilly.
+ * @returns {import('react').ReactElement} Contenedor de acciones del profesional.
+ */
 function VentanaProfesional(props) {
   return <VentanaSkilly {...props} seccion="Espacio profesional"
     variante="sk-dialogo--amplio" claseCuerpo="pp-modal-accion-cuerpo" />

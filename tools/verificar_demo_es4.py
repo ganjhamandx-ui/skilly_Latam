@@ -48,11 +48,40 @@ DIA = date(2042, 12, 2)
 
 
 def tarjeta(actor, accion, esperado, estado):
+    """Escribe una comparación JSON por línea para contrastar el recorrido por actor.
+
+    Args:
+        actor (str): Rol o capa que produjo la comprobación.
+        accion (str): Operación o invariante observada.
+        esperado (object): Resultado exigido, serializable como JSON.
+        estado (object): Valor obtenido durante la ejecución.
+    """
     print(json.dumps({"actor": actor, "prueba": accion, "esperado": esperado, "observado": estado},
                      ensure_ascii=False), flush=True)
 
 
 def operacion(cliente, actor, nombre, esperado, datos=None, *, args=(), archivo=False, metodo="post"):
+    """Ejecuta una petición de prueba y contrasta su código antes de consumir la respuesta.
+
+    Obtiene CSRF en las escrituras y omite la referencia privada de entregables al registrar el
+    nombre de la prueba.
+
+    Args:
+        cliente (Client): Cliente con las cookies del actor.
+        actor (str): Etiqueta de la sesión para el resultado.
+        nombre (str): Nombre de ruta Django o ruta absoluta local.
+        esperado (int): Código HTTP esperado, incluidos los rechazos previstos.
+        datos (dict o None): Cuerpo de la petición.
+        args (tuple): Argumentos de resolución de la ruta.
+        archivo (bool): Activa el envío multipart para adjuntos.
+        metodo (str): Método del cliente en minúsculas.
+
+    Returns:
+        dict o HttpResponse: JSON decodificado o respuesta sin decodificar para descargas.
+
+    Raises:
+        AssertionError: El estado recibido difiere del esperado.
+    """
     ruta = nombre if nombre.startswith("/") else reverse(nombre, args=args)
     if nombre.startswith("/api/seguimiento/empresa/"):
         nombre = "entregables_empresa"
@@ -79,14 +108,31 @@ def operacion(cliente, actor, nombre, esperado, datos=None, *, args=(), archivo=
 
 
 def cliente():
+    """Crea un cliente local independiente que exige los controles CSRF de Django.
+
+    Returns:
+        Client: Cliente sin sesión inicial.
+    """
     return Client(enforce_csrf_checks=True, HTTP_HOST="127.0.0.2")
 
 
 def iniciar(actores, correo, actor):
+    """Autentica la cuenta sintética y conserva sus cookies en el cliente recibido.
+
+    Args:
+        actores (Client): Cliente del actor.
+        correo (str): Correo generado para la ejecución.
+        actor (str): Rol mostrado en el registro.
+    """
     operacion(actores, actor, "iniciar_sesion", 200, {"correo": correo, "contrasena": CLAVE})
 
 
 def crear_actores():
+    """Prepara la cuenta administrativa, registra al profesional y separa las tres sesiones.
+
+    Returns:
+        tuple: Clientes de administración, profesional y organización, en ese orden.
+    """
     admin = cliente()
     correo_admin = f"{ETIQUETA}-admin@example.test"
     Usuario.objects.create(correo=correo_admin, password_hash=make_password(CLAVE),
@@ -104,6 +150,18 @@ def crear_actores():
 
 
 def subir(profesional, nombre, esperado=201, reemplaza=None, tipo="CERTIFICADO"):
+    """Envía el archivo de ensayo como antecedente nuevo o versión sustitutiva.
+
+    Args:
+        profesional (Client): Sesión del profesional sintético.
+        nombre (str): Nombre del archivo sintético.
+        esperado (int): Estado HTTP que debe devolver la carga.
+        reemplaza (int o None): Identificador de la versión que se corrige.
+        tipo (str): Categoría del antecedente.
+
+    Returns:
+        dict: Resultado del endpoint de documentación.
+    """
     datos = {
         "tipo_documento": tipo,
         "archivo": SimpleUploadedFile(f"{nombre}.png", PNG, content_type="image/png"),
@@ -114,6 +172,16 @@ def subir(profesional, nombre, esperado=201, reemplaza=None, tipo="CERTIFICADO")
 
 
 def entrevista(admin, profesional):
+    """Comprueba el circuito documental, la subsanación y la entrevista antes de habilitar al
+    titular.
+
+    Args:
+        admin (Client): Sesión administrativa de prueba.
+        profesional (Client): Sesión del profesional sintético.
+
+    Returns:
+        Profesional: Perfil que completó la validación del banco.
+    """
     from profesionales.models import ValidacionDocumento
 
     original = subir(profesional, "certificado-sintetico")["documento"]["id_documento"]
@@ -182,6 +250,17 @@ def entrevista(admin, profesional):
 
 
 def publicar_servicio(admin, profesional, perfil, nombre=None):
+    """Somete la oferta del profesional al circuito de revisión comercial y publicación.
+
+    Args:
+        admin (Client): Sesión administrativa de prueba.
+        profesional (Client): Sesión del profesional sintético.
+        perfil (Profesional): Titular de la propuesta.
+        nombre (str o None): Nombre alternativo para distinguir ofertas del ensayo.
+
+    Returns:
+        Servicio: Oferta recuperada tras su publicación.
+    """
     categoria = CategoriaServicio.objects.exclude(estado__in=["INACTIVA", "INACTIVO"]).first()
     assert categoria is not None, "El catálogo debe tener una categoría activa."
     contenido = {
@@ -218,11 +297,31 @@ def publicar_servicio(admin, profesional, perfil, nombre=None):
 
 
 def disponibilidad(profesional, dia, inicio, fin, esperado=201):
+    """Envía una franja al endpoint de disponibilidad y comprueba el resultado esperado.
+
+    Args:
+        profesional (Client): Sesión del profesional sintético.
+        dia (date): Día de la oferta.
+        inicio (str): Hora inicial local.
+        fin (str): Hora final local.
+        esperado (int): Respuesta esperada para la operación.
+
+    Returns:
+        dict: Cuerpo de la respuesta de disponibilidad.
+    """
     horario = {"fecha": str(dia), "hora_inicio": inicio, "hora_fin": fin}
     return operacion(profesional, "Profesional", "mi_disponibilidad_profesional", esperado, horario)
 
 
 def rut_sintetico(semilla):
+    """Construye un identificador sintético con dígito verificador para datos de ensayo.
+
+    Args:
+        semilla (int): Semilla que distingue a las entidades del banco.
+
+    Returns:
+        str: RUT calculado para la prueba.
+    """
     numero = 99000000 + int(token_hex(2), 16) + semilla
     while True:
         suma = sum(int(digito) * (2 + i % 6) for i, digito in enumerate(reversed(str(numero))))
@@ -234,6 +333,21 @@ def rut_sintetico(semilla):
 
 
 def contratar(admin, profesional, organizacion, perfil, servicio, bloque, rama):
+    """Recorre solicitud directa, decisión, condiciones, pago académico y primera reserva.
+
+    Args:
+        admin (Client): Sesión administrativa de prueba.
+        profesional (Client): Sesión del profesional sintético.
+        organizacion (Client): Cliente de la organización que usa la referencia privada.
+        perfil (Profesional): Perfil validado.
+        servicio (Servicio): Oferta publicada en el banco aislado.
+        bloque (int): Clave del bloque de disponibilidad del profesional.
+        rama (str): Etiqueta que identifica la variante de contratación.
+
+    Returns:
+        tuple: Claves de prestación y pago, referencia privada de seguimiento y clave de
+            solicitud.
+    """
     datos = {
         "id_servicio": servicio.pk, "id_disponibilidad": bloque,
         "nombre_organizacion": f"Organización ficticia {ETIQUETA} {rama}",
@@ -322,6 +436,16 @@ def contratar(admin, profesional, organizacion, perfil, servicio, bloque, rama):
 
 
 def reagendar(admin, profesional, organizacion, caso, bloque, inicio_profesional):
+    """Prueba la negociación bilateral y su aplicación final en la agenda segura.
+
+    Args:
+        admin (Client): Sesión administrativa de prueba.
+        profesional (Client): Sesión del profesional sintético.
+        organizacion (Client): Cliente de la organización que usa la referencia privada.
+        caso (tuple): Identificadores de prestación y pago, referencia firmada y solicitud.
+        bloque (int): Clave del bloque de disponibilidad del profesional.
+        inicio_profesional (bool): Selecciona si inicia el titular en lugar de la organización.
+    """
     prestacion, _, referencia, sid = caso
     politica = operacion(organizacion, "Organización", "reagenda_organizacion", 200,
                           args=(referencia,), metodo="get")["politica"]["version"]
@@ -360,6 +484,16 @@ def reagendar(admin, profesional, organizacion, caso, bloque, inicio_profesional
 
 
 def ejecutar_prestacion(admin, profesional, organizacion, caso, bloque):
+    """Comprueba entregas versionadas, rechazo de cierres prematuros y liberación académica tras
+    resolver el reclamo.
+
+    Args:
+        admin (Client): Sesión administrativa de prueba.
+        profesional (Client): Sesión del profesional sintético.
+        organizacion (Client): Cliente de la organización que usa la referencia privada.
+        caso (tuple): Identificadores de prestación y pago, referencia firmada y solicitud.
+        bloque (int): Semilla de la cuenta ficticia de abono.
+    """
     prestacion, pago, referencia, _ = caso
     args = (prestacion,)
     operacion(profesional, "Profesional", "mis_servicios_coordinados_profesional", 200, metodo="get")
@@ -445,6 +579,15 @@ def ejecutar_prestacion(admin, profesional, organizacion, caso, bloque):
 
 
 def cancelar(admin, profesional, organizacion, caso, inicio_profesional):
+    """Tramita una cancelación y comprueba la distribución académica y el cierre de su expediente.
+
+    Args:
+        admin (Client): Sesión administrativa de prueba.
+        profesional (Client): Sesión del profesional sintético.
+        organizacion (Client): Cliente de la organización que usa la referencia privada.
+        caso (tuple): Identificadores de prestación y pago, referencia firmada y solicitud.
+        inicio_profesional (bool): Selecciona la solicitud del profesional o la de la empresa.
+    """
     prestacion, pago, referencia, _ = caso
     actor = profesional if inicio_profesional else organizacion
     nombre = "Profesional" if inicio_profesional else "Organización"
@@ -490,6 +633,11 @@ def cancelar(admin, profesional, organizacion, caso, inicio_profesional):
 
 
 def configuracion_economica(admin):
+    """Ensaya límites de configuración y el ciclo de las cuentas institucionales ficticias.
+
+    Args:
+        admin (Client): Sesión administrativa de prueba.
+    """
     for ruta in ("configuracion_comision_administracion", "configuracion_cargo_cancelacion_e3"):
         operacion(admin, "Administración", ruta, 200, metodo="get")
         operacion(admin, "Administración", ruta, 400, {"valor_nuevo": "101"}, metodo="patch")
@@ -512,6 +660,11 @@ def configuracion_economica(admin):
 
 
 def recuperar_acceso(profesional):
+    """Ejercita la recuperación de la cuenta del ensayo mediante el correo de pruebas.
+
+    Args:
+        profesional (Client): Sesión del profesional sintético.
+    """
     correo = f"{ETIQUETA}-prof@example.test"
     with override_settings(EMAIL_BACKEND="django.core.mail.backends.locmem.EmailBackend"):
         operacion(profesional, "Profesional", "solicitar_recuperacion", 200, {"correo": correo})
@@ -526,6 +679,18 @@ def recuperar_acceso(profesional):
 
 
 def reagendar_con_alternativa(admin, profesional, organizacion, caso, fecha):
+    """Ensaya la presentación y selección de alternativas antes del cambio definitivo de reserva.
+
+    Args:
+        admin (Client): Sesión administrativa de prueba.
+        profesional (Client): Sesión del profesional sintético.
+        organizacion (Client): Cliente de la organización que usa la referencia privada.
+        caso (tuple): Identificadores de prestación y pago, referencia firmada y solicitud.
+        fecha (date): Día utilizado para las nuevas disponibilidades.
+
+    Returns:
+        int: Identificador del bloque seleccionado.
+    """
     prestacion, _, referencia, solicitud = caso
     args = (referencia,)
     politica = operacion(organizacion, "Organización", "reagenda_organizacion", 200,
@@ -564,6 +729,11 @@ def reagendar_con_alternativa(admin, profesional, organizacion, caso, fecha):
 
 
 def recuento_esquema():
+    """Cuenta las filas de las tablas de negocio para comprobar la reversión del ensayo.
+
+    Returns:
+        dict: Cantidad de filas por nombre de tabla del esquema skilly.
+    """
     with connection.cursor() as cursor:
         cursor.execute("SELECT tablename FROM pg_tables WHERE schemaname = 'skilly' ORDER BY tablename")
         tablas = [fila[0] for fila in cursor.fetchall()]
@@ -575,6 +745,13 @@ def recuento_esquema():
 
 
 def recorrido(admin, profesional, organizacion):
+    """Coordina los recorridos sintéticos de la demostración y comprueba sus eventos de auditoría.
+
+    Args:
+        admin (Client): Sesión administrativa de prueba.
+        profesional (Client): Sesión del profesional sintético.
+        organizacion (Client): Cliente de la organización que usa la referencia privada.
+    """
     from backoffice.models import EventoTrazabilidad
     from django.contrib.sessions.models import Session
     from django.core.signing import TimestampSigner
@@ -615,6 +792,11 @@ def recorrido(admin, profesional, organizacion):
 
 
 def main():
+    """Acota el ensayo local a DEBUG y modo ES4 y compara los recuentos al revertir la transacción.
+
+    Raises:
+        SystemExit: La base, el esquema o el modo configurado no permiten este ensayo.
+    """
     if not settings.DEBUG or not settings.SKILLY_DEMO_MODE:
         raise SystemExit("Ejecuta con SKILLY_DEMO_MODE=true y entorno local DEBUG.")
     logging.getLogger("django.request").disabled = True

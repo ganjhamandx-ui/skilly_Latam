@@ -40,7 +40,14 @@ CAMPOS_PRIVADOS = (
 
 
 def texto_sospechoso(texto):
-    """Reconoce señales habituales de mojibake sin reparar el valor recibido."""
+    """Detecta secuencias características de una decodificación incorrecta.
+
+    Args:
+        texto (str): Texto obtenido del código o de una columna revisable.
+
+    Returns:
+        bool: Indica la presencia de un patrón sospechoso.
+    """
 
     return (
         any(
@@ -55,7 +62,14 @@ def texto_sospechoso(texto):
 
 
 def linea_sospechosa(linea):
-    """Evalúa una línea sin tratar el signo de interrogación ASCII como error."""
+    """Evalúa una línea con las reglas de caracteres sospechosos del verificador.
+
+    Args:
+        linea (str): Línea extraída del archivo de texto.
+
+    Returns:
+        bool: Indica si necesita revisión de codificación.
+    """
 
     # Un signo ASCII '?' puede ser sintaxis valida (regex, ternarios o URLs).
     # No permite distinguir texto danado de codigo; las senales de mojibake y

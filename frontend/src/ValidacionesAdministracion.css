@@ -1,4 +1,5 @@
 
+/* Revisión de antecedentes por expediente. Los estados se aplican a cada versión documental. */
 .va-pagina {
   min-height: 100vh;
   background: var(--sk-fondo);
@@ -187,6 +188,7 @@
   line-height: 1.55;
 }
 
+/* Un documento resuelto conserva su aviso junto al acceso de consulta. */
 .va-documento-aprobado {
   color: #17643c;
   font-weight: 700;

@@ -66,6 +66,15 @@ async function obtenerJson(ruta, opciones = {}, { incierto = false } = {}) {
 
 
 
+/**
+ * Agrupa la lectura y las acciones de una sección del expediente administrativo.
+ * @param {Object} props Propiedades de TarjetaExpediente.
+ * @param {string} props.titulo Encabezado y nombre accesible.
+ * @param {React.ReactNode} props.children Contenido del apartado.
+ * @param {boolean} [props.amplia] Ocupa el ancho disponible del expediente.
+ * @param {React.ReactNode} [props.indicador] Indicador opcional de estado.
+ * @returns {import('react').ReactElement} Sección titulada de la solicitud.
+ */
 function TarjetaExpediente({ titulo, children, amplia = false, indicador }) {
   return (
     <section aria-label={titulo} className={'adm-ficha-tarjeta' + (amplia ? ' adm-ficha-ancha' : '')}>
@@ -84,6 +93,10 @@ function TarjetaExpediente({ titulo, children, amplia = false, indicador }) {
 function Administracion() {
   const [usuario, setUsuario] = useState(null)
   const [vistaGestion, setVistaGestion] = useState('solicitudes')
+  /**
+   * Limpia la selección al cambiar de bandeja y enfoca el nuevo contenido tras el renderizado.
+   * @param {string} destino Destino de gestión o seguimiento del Marketplace.
+   */
   function abrirGestion(destino) {
     if (destino === vistaGestion) return
     setSeleccion(null)
@@ -911,7 +924,17 @@ function Administracion() {
 
   const enMarketplace = vistaGestion === 'marketplace'
   const bandeja = solicitudes.filter(item => Boolean(item.marketplace) === enMarketplace)
+  /**
+   * Identifica solicitudes abiertas que aún no tienen prestación, responsable ni coordinación.
+   * @param {Object} item Resumen enviado por la API.
+   * @returns {boolean} Indica si entra en la bandeja sin responsable.
+   */
   const sinResponsable = item => !item.id_prestacion && !item.asignacion_actual && item.estado !== 'COORDINADA' && !cerrada(item)
+  /**
+   * Agrupa expedientes que ya tienen responsable, coordinación o prestación y siguen abiertos.
+   * @param {Object} item Resumen de solicitud.
+   * @returns {boolean} Indica si pertenece a la gestión en curso.
+   */
   const enGestion = item => (item.asignacion_actual || item.id_prestacion || item.estado === 'COORDINADA') && !cerrada(item)
   const visibles = bandeja.filter((item) => {
     const esMia = usuario?.id_usuario != null && String(responsable(item)?.id_usuario) === String(usuario.id_usuario)

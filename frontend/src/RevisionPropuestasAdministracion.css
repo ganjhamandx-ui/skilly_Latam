@@ -1,3 +1,4 @@
+/* Bandeja administrativa de propuestas y detalle de revisión comercial. */
 .rp-pagina {
   min-height: 100vh;
   background: var(--sk-fondo);
@@ -180,6 +181,7 @@
 }
 
 
+/* Los datos de cada propuesta se mantienen agrupados al pasar a la vista compacta. */
 .rp-tarjeta {
   background: var(--sk-fondo-secundario);
   border: 1px solid var(--sk-borde);

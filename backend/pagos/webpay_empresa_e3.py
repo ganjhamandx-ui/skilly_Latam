@@ -77,11 +77,27 @@ VIGENCIA_INTEGRACION = timedelta(minutes=10)
 
 
 def huella(token):
+    """Calcula la referencia que permite cotejar un intento sin copiar el token en el historial.
+
+    Args:
+        token (str): Identificador confidencial entregado por Webpay.
+
+    Returns:
+        str: Resumen SHA-256 hexadecimal.
+    """
     return sha256(token.encode()).hexdigest()
 
 
 def bloquear_pago(consulta):
-    """Usa el mismo orden de bloqueo que el inicio y revalida el token tras la espera."""
+    """Bloquea la prestación antes del pago y vuelve a evaluar la búsqueda dentro de la
+    transacción.
+
+    Args:
+        consulta (QuerySet): Pagos filtrados por los datos conocidos del intento.
+
+    Returns:
+        Pago o None: Primera coincidencia bajo bloqueo o ausencia de una coincidencia vigente.
+    """
     prestacion_id = consulta.values_list('id_prestacion_id', flat=True).first()
     if prestacion_id is None:
         return None
@@ -90,11 +106,29 @@ def bloquear_pago(consulta):
 
 
 def inicio_actual(pago):
+    """Localiza el último inicio pendiente para separar los reintentos de una misma compra.
+
+    Args:
+        pago (Pago): Pago cuyo historial contiene los intentos de integración.
+
+    Returns:
+        HistorialEstadoPago o None: Última fila de inicio por clave primaria.
+    """
     return HistorialEstadoPago.objects.filter(id_pago_id=pago.pk, estado_nuevo=PENDIENTE).order_by('-pk').first()
 
 
 def datos_intento(pago):
-    """Las filas anteriores a los intentos versionados conservan orden y sesión históricas."""
+    """Reconstruye la orden y la sesión del intento sin invalidar identificadores históricos.
+
+    Args:
+        pago (Pago): Pago con su token vigente y el historial de inicios.
+
+    Returns:
+        tuple: Orden, sesión y destino registrado, vacío para intentos antiguos.
+
+    Raises:
+        ErrorWebpay: La huella del inicio no coincide con el token actual.
+    """
     fila = inicio_actual(pago)
     if fila and (fila.observacion or '').startswith('Inicio Webpay · '):
         _, digest, destino, *_ = fila.observacion.split(' · ')
@@ -105,7 +139,17 @@ def datos_intento(pago):
 
 
 def recuperacion_inicializada(pago, respuesta, identidad):
-    """Sin datos concluyentes del proveedor no se habilitan descartes ni redirecciones."""
+    """Determina si un intento inicializado admite continuación o exige esperar la conciliación.
+
+    Args:
+        pago (Pago): Registro local con los hitos económicos del intento.
+        respuesta (dict): Respuesta de estado con fecha y código del proveedor.
+        identidad (bool): Coincidencia de identidad económica ya comprobada.
+
+    Returns:
+        str: revision ante inconsistencias, continuar en vigencia, caducado con código -2 y
+            plazo cumplido o pendiente si los datos son insuficientes.
+    """
     if (not identidad or pago.estado_pago not in (PENDIENTE, ABANDONADO)
             or pago.fecha_pago or pago.fecha_retencion or pago.fecha_liberacion
             or respuesta.get('authorization_code') or respuesta.get('card_detail')):
@@ -117,6 +161,7 @@ def recuperacion_inicializada(pago, respuesta, identidad):
         inicio = None
     if inicio is None or timezone.is_naive(inicio):
         return 'pendiente'
+    # La vigencia pertenece al proveedor y se calcula con tiempo real, también en demostración.
     edad = timezone.now() - inicio
     codigo = respuesta.get('response_code')
     if edad >= VIGENCIA_INTEGRACION and type(codigo) is int and codigo == -2:
@@ -200,6 +245,18 @@ def horario_pendiente(prestacion, bloquear=False):
 
 
 def retener_y_confirmar_reserva(pago, prestacion, ahora, motivo):
+    """Retiene el pago autorizado y activa la reserva solo si la agenda sigue siendo compatible.
+
+    Args:
+        pago (Pago): Registro económico que el llamante mantiene bloqueado.
+        prestacion (PrestacionServicio o None): Contrato que aporta el horario pendiente.
+        ahora (datetime): Momento de verificación y retención.
+        motivo (str): Fundamento que queda asociado al cambio de reserva.
+
+    Returns:
+        bool: Indica si se reservó el bloque. Si falla, el pago verificado queda retenido para
+            revisión.
+    """
     reserva,bloque=horario_pendiente(prestacion,bloquear=True) if prestacion else (None,None)
     agenda_ok=bool(prestacion and prestacion.estado=='PENDIENTE_CONTRATACION' and reserva and bloque)
     pago.estado_pago='RETENIDO' if agenda_ok else RETENIDO_REVISION
@@ -330,7 +387,19 @@ class IniciarWebpayPlusEmpresaView(APIView):
 
 
 def aplicar_respuesta(pago, respuesta):
-    """Aplica la respuesta oficial al pago bloqueado por la transacción llamante."""
+    """Concilia la respuesta del proveedor con la orden, sesión e importe del pago bloqueado.
+
+    Args:
+        pago (Pago): Intento local en la transacción de consulta o retorno.
+        respuesta (dict): Estado oficial de integración y sus datos de identificación.
+
+    Returns:
+        str: Resultado de continuación, espera, retención, revisión, caducidad o rechazo. Los
+            cambios efectivos se anotan en el historial.
+
+    Raises:
+        ErrorWebpay: La huella almacenada impide reconstruir el intento.
+    """
     orden, sesion, _ = datos_intento(pago)
     try:
         importe = Decimal(str(respuesta.get('amount')))
@@ -379,11 +448,22 @@ def aplicar_respuesta(pago, respuesta):
 
 @method_decorator(csrf_protect, name='dispatch')
 class ConsultarWebpayEmpresaView(APIView):
+    """Consulta el estado de Webpay de integración desde el seguimiento privado de la empresa."""
     authentication_classes = []
     permission_classes = [AllowAny]
 
     @transaction.atomic
     def post(self, request, referencia):
+        """Reconcilia el intento de pago CLP de la solicitud y el contacto autorizados.
+
+        Args:
+            request (Request): Petición POST del seguimiento empresarial.
+            referencia (str): Referencia firmada de la organización.
+
+        Returns:
+            Response: Estado conocido y opciones de continuación, 404 si falta la asociación o
+                503 si el ambiente o la consulta no están disponibles.
+        """
         if not ambiente_disponible():
             return Response(status=503)
         datos = leer_referencia_seguimiento(referencia)

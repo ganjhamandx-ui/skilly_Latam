@@ -19,21 +19,55 @@ from .serializers import InicioSesionSerializer
 class CacheConReloj:
     """Doble acotado de add/incr/touch con caducidad comprobable."""
     def __init__(self, reloj):
+        """Inyecta una fuente de tiempo que el ensayo puede adelantar sin esperar.
+
+        Args:
+            reloj (list): Contenedor del instante de prueba.
+        """
         self.reloj = reloj
         self.valores = {}
 
     def _leer(self, clave):
+        """Descarta la entrada caducada antes de devolver su valor y su vencimiento.
+
+        Args:
+            clave (str): Clave del contador.
+
+        Returns:
+            tuple o None: Registro vigente, si lo hay.
+        """
         if clave in self.valores and self.valores[clave][1] <= self.reloj[0]:
             self.valores.pop(clave)
         return self.valores.get(clave)
 
     def add(self, clave, valor, timeout):
+        """Simula la creación condicional de una ventana de intentos.
+
+        Args:
+            clave (str): Clave de la ventana.
+            valor (int): Contador inicial.
+            timeout (int): Vigencia en segundos.
+
+        Returns:
+            bool: Indica si se creó una entrada nueva.
+        """
         if self._leer(clave) is not None:
             return False
         self.valores[clave] = (valor, self.reloj[0] + timeout)
         return True
 
     def incr(self, clave):
+        """Incrementa el contador sin extender el vencimiento de la ventana.
+
+        Args:
+            clave (str): Clave del contador.
+
+        Returns:
+            int: Nuevo número de intentos.
+
+        Raises:
+            ValueError: La ventana ya venció o no existe.
+        """
         registro = self._leer(clave)
         if registro is None:
             raise ValueError("expired")
@@ -41,6 +75,15 @@ class CacheConReloj:
         return registro[0] + 1
 
     def touch(self, clave, timeout):
+        """Cambia la vigencia de una entrada existente sin alterar su contador.
+
+        Args:
+            clave (str): Clave de la ventana.
+            timeout (int): Nueva duración en segundos.
+
+        Returns:
+            bool: Indica si la entrada seguía vigente.
+        """
         registro = self._leer(clave)
         if registro is not None:
             self.valores[clave] = (registro[0], self.reloj[0] + timeout)
@@ -60,6 +103,7 @@ class LimitesTemporalesTests(SimpleTestCase):
     """Comprueba ventanas, expiración y bloqueo de intentos con reloj controlado."""
 
     def setUp(self):
+        """Aísla las ventanas de intentos mediante una caché y un reloj en memoria."""
         self.reloj = [100.0]
         self.cache = CacheConReloj(self.reloj)
         self.factory = APIRequestFactory()
@@ -69,10 +113,29 @@ class LimitesTemporalesTests(SimpleTestCase):
         parche.start(); self.addCleanup(parche.stop)
 
     def solicitud(self, correo="persona@example.invalid", ip="192.0.2.10", token="token-sintetico"):
+        """Construye la petición para variar una sola dimensión del límite de acceso.
+
+        Args:
+            correo (str): Correo de ensayo.
+            ip (str): Dirección del cliente sintético.
+            token (str): Valor ficticio asociado al intento.
+
+        Returns:
+            Request: Petición que se entrega al limitador.
+        """
         raw = self.factory.post("/", {"correo": correo, "token": token}, format="json", REMOTE_ADDR=ip)
         return Request(raw, parsers=[JSONParser()])
 
     def permitir(self, request=None, alcance="iniciar_sesion"):
+        """Evalúa el límite correspondiente al alcance de la vista simulada.
+
+        Args:
+            request (Request o None): Petición que sustituye a la de prueba predeterminada.
+            alcance (str): Operación protegida.
+
+        Returns:
+            tuple: Limitador y decisión de admisión.
+        """
         throttle = LimiteIntentosAcceso()
         return throttle, throttle.allow_request(request or self.solicitud(), SimpleNamespace(alcance_intentos=alcance))
 
@@ -178,6 +241,7 @@ class ProxiesYConfiguracionTests(SimpleTestCase):
     """Valida IP efectiva y confianza explícita en proxies configurados."""
 
     def setUp(self):
+        """Prepara la fábrica de peticiones para contrastar la dirección del cliente."""
         self.factory = APIRequestFactory()
 
     @override_settings(ACCESO_PROXIES_CONFIABLES=[])
@@ -209,6 +273,11 @@ class CredencialesSinEnumeracionTests(SimpleTestCase):
     """Comprueba respuestas equivalentes para cuentas ausentes, inactivas o inválidas."""
 
     def validar(self):
+        """Ejecuta la validación del serializer y recoge sus errores.
+
+        Returns:
+            dict: Mensajes asociados a la entrada rechazada.
+        """
         entrada = InicioSesionSerializer(data={
             "correo": "persona@example.invalid", "contrasena": "entrada-ficticia",
         })

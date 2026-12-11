@@ -1,3 +1,5 @@
+"""Verifica el aislamiento local de ES4 y la conservación del tiempo real."""
+
 from datetime import datetime, timezone
 from unittest.mock import patch
 
@@ -11,6 +13,7 @@ from pagos.webpay_empresa_e3 import ambiente_disponible
 
 
 class ModoDemostracionTests(SimpleTestCase):
+    """Separa la política de horarios de la fuente de tiempo y de los parámetros de la petición."""
     def test_hora_real_con_ambas_politicas(self):
         instante = datetime(2026, 12, 2, 12, tzinfo=timezone.utc)
         for activo in (False, True):

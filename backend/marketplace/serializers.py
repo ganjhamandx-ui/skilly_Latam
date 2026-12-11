@@ -21,7 +21,25 @@ FORMATO_REVISION_SERVICIO = (
 
 
 def normalizar_precio(value, permitir_vacio=True):
-    """Valida el importe canónico y conserva la moneda explícita."""
+    """Normaliza importes positivos sin convertir divisas.
+
+    CLP exige pesos enteros. USD y EUR se representan con dos decimales para conservar la
+    precisión publicada.
+
+    Args:
+        value (str): Importe sin agrupadores, seguido del código de moneda.
+        permitir_vacio (bool): Permite omitir el precio en una propuesta en preparación.
+
+    Returns:
+        str o None: Referencia canónica o None ante un vacío permitido.
+
+    Raises:
+        serializers.ValidationError: Moneda, precisión o importe inválidos.
+
+    Examples:
+        >>> normalizar_precio("12.5 usd")
+        '12.50 USD'
+    """
     texto = str(value or "").strip().upper()
     if not texto and permitir_vacio:
         return None
@@ -36,7 +54,20 @@ def normalizar_precio(value, permitir_vacio=True):
 
 
 class EntradaPrecioSerializer(serializers.Serializer):
+    """Adapta entradas de precio separado al campo de referencia del servicio."""
     def to_internal_value(self, data):
+        """Unifica el importe y la moneda antes de aplicar los validadores del serializer base.
+
+        Args:
+            data (dict): Referencia única o par de importe decimal textual y moneda.
+
+        Returns:
+            dict: Representación interna producida por el serializer padre.
+
+        Raises:
+            serializers.ValidationError: Se mezclan formatos, falta la moneda o el importe es
+                inválido.
+        """
         if isinstance(data, dict) and ("importe" in data or "moneda" in data):
             importe = data.get("importe")
             moneda = data.get("moneda")
@@ -204,7 +235,14 @@ class CrearPropuestaServicioSerializer(
         self,
         value,
     ):
-        """Devuelve los ids recibidos sin duplicados, conservando su primer orden."""
+        """Conserva una sola referencia a cada competencia de la propuesta nueva.
+
+        Args:
+            value (list[int]): Selección de competencias del titular.
+
+        Returns:
+            list[int]: Identificadores en orden de primera aparición.
+        """
         return list(
             dict.fromkeys(value)
         )
@@ -213,7 +251,17 @@ class CrearPropuestaServicioSerializer(
         self,
         value,
     ):
-        """Devuelve precio CLP normalizado o None; lanza ValidationError por formato inválido."""
+        """Acepta una referencia de precio opcional al crear la propuesta.
+
+        Args:
+            value (str): Importe y moneda CLP, USD o EUR.
+
+        Returns:
+            str o None: Precio canónico o ausencia de importe.
+
+        Raises:
+            serializers.ValidationError: El precio informado no cumple las reglas de su moneda.
+        """
         return normalizar_precio(
             value,
             permitir_vacio=True,
@@ -273,7 +321,14 @@ class ActualizarPropuestaServicioSerializer(
         self,
         value,
     ):
-        """Deduplica los ids de competencias sin alterar su orden de entrada."""
+        """Conserva el orden de selección al eliminar repeticiones durante la edición.
+
+        Args:
+            value (list[int]): Identificadores enviados por el profesional.
+
+        Returns:
+            list[int]: Selección sin duplicados.
+        """
         return list(
             dict.fromkeys(value)
         )
@@ -282,7 +337,17 @@ class ActualizarPropuestaServicioSerializer(
         self,
         value,
     ):
-        """Normaliza el precio opcional; devuelve None si está vacío y rechaza formatos inválidos."""
+        """Normaliza el precio opcional de una actualización de la propuesta.
+
+        Args:
+            value (str): Importe con su moneda de publicación.
+
+        Returns:
+            str o None: Importe y divisa normalizados o None si se deja vacío.
+
+        Raises:
+            serializers.ValidationError: Formato, moneda o precisión inválidos.
+        """
         return normalizar_precio(
             value,
             permitir_vacio=True,
@@ -363,7 +428,14 @@ class VersionPropuestaServicioSerializer(
         self,
         value,
     ):
-        """Devuelve ids únicos conservando el orden de la propuesta recibida."""
+        """Elimina repeticiones de la lista de competencias de la versión comercial.
+
+        Args:
+            value (list[int]): Identificadores de la versión presentada.
+
+        Returns:
+            list[int]: Identificadores únicos en el orden recibido.
+        """
         return list(
             dict.fromkeys(value)
         )
@@ -372,7 +444,18 @@ class VersionPropuestaServicioSerializer(
         self,
         value,
     ):
-        """Exige precio CLP válido; devuelve su forma canónica o lanza ValidationError."""
+        """Exige un precio positivo antes de aceptar la versión de la propuesta.
+
+        Args:
+            value (str): Importe y código CLP, USD o EUR.
+
+        Returns:
+            str: Precio expresado en su moneda de origen.
+
+        Raises:
+            serializers.ValidationError: Precio ausente o incompatible con las reglas de la
+                moneda.
+        """
         return normalizar_precio(
             value,
             permitir_vacio=False,

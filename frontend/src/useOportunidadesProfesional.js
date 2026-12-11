@@ -1,6 +1,12 @@
 import { useEffect, useState } from 'react'
 import { mensajeApi, mensajeExcepcion } from './mensajesApi.mjs'
 
+/**
+ * Mantiene la bandeja del titular y cancela la consulta anterior al cambiar la revisión o la
+ * habilitación.
+ * @param {boolean} habilitada Autoriza consultar la bandeja desde el portal actual.
+ * @returns {Object} Oportunidades, carga, error, recargar y actualizarDecision.
+ */
 export default function useOportunidadesProfesional(habilitada) {
   const [oportunidades, setOportunidades] = useState([])
   const [cargando, setCargando] = useState(true)
@@ -67,8 +73,17 @@ export default function useOportunidadesProfesional(habilitada) {
     return () => controlador.abort()
   }, [revision, habilitada])
 
+  /**
+   * Solicita otra lectura de la bandeja incrementando la revisión del efecto.
+   */
   function recargar() { setRevision(n => n + 1) }
 
+  /**
+   * Refleja la decisión confirmada en la oportunidad afectada y vuelve a consultar el servidor.
+   * @param {number} numero Identificador de solicitud.
+   * @param {string} estadoSolicitud Estado empresarial recibido.
+   * @param {string} estadoAsociacion Estado del vínculo directo con el profesional.
+   */
   function actualizarDecision(numero, estadoSolicitud, estadoAsociacion) {
     setOportunidades(lista => lista.map(item => item.id_solicitud === numero
       ? { ...item, estado: estadoAsociacion, estado_solicitud: estadoSolicitud } : item))

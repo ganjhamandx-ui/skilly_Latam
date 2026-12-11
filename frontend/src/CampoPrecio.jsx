@@ -1,5 +1,16 @@
 import { formatoMonetario, importeCanonico, monedas } from './precios.mjs'
 
+/**
+ * Mantiene importe y moneda en el formulario padre y comunica los errores con la validación nativa.
+ * @param {Object} props Propiedades de CampoPrecio.
+ * @param {string} props.id Identificador base de los controles.
+ * @param {string} props.titulo Etiqueta del importe.
+ * @param {Object} props.formulario Estado con importe y moneda.
+ * @param {Function} props.cambiar Notifica el campo y su nuevo valor.
+ * @param {boolean} [props.disabled] Inhabilita la edición.
+ * @param {boolean} [props.required] Marca el importe como obligatorio.
+ * @returns {import('react').ReactElement} Controles de entrada monetaria.
+ */
 export default function CampoPrecio({ id, titulo, formulario, cambiar, disabled, required }) {
   const { importe, moneda } = formulario
   const valor = importeCanonico(importe, moneda)

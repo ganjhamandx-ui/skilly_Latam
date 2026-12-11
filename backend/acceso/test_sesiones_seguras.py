@@ -21,16 +21,34 @@ class SesionesContrasenaTests(SimpleTestCase):
     """Comprueba invalidación de sesiones después de cambiar la contraseña."""
 
     def setUp(self):
+        """Activa los controles CSRF en la fábrica de peticiones de sesión."""
         self.factory = APIRequestFactory(enforce_csrf_checks=True)
         self.usuario = self.usuario_simulado("hash-sintetico-v1")
 
     def usuario_simulado(self, password_hash, pk=7):
+        """Construye la identidad con la que se contrasta la marca de sesión.
+
+        Args:
+            password_hash (str): Hash de ensayo para el vínculo de credenciales.
+            pk (int): Clave del usuario simulado.
+
+        Returns:
+            SimpleNamespace: Identidad mínima del autenticador.
+        """
         return SimpleNamespace(
             pk=pk, id_usuario=pk, correo="prueba@example.invalid",
             rol="PROFESIONAL", estado="ACTIVO", password_hash=password_hash,
         )
 
     def solicitud(self, metodo="GET"):
+        """Crea una petición de DRF para ensayar la autenticación persistente.
+
+        Args:
+            metodo (str): Método de la petición.
+
+        Returns:
+            Request: Petición con sesión de prueba.
+        """
         raw = self.factory.generic(
             metodo, "/api/acceso/sesion-actual/", data="{}", content_type="application/json",
         )
@@ -39,11 +57,29 @@ class SesionesContrasenaTests(SimpleTestCase):
         return Request(raw, parsers=[JSONParser()])
 
     def autenticar(self, solicitud, usuario):
+        """Invoca el autenticador sustituyendo la consulta de usuario.
+
+        Args:
+            solicitud (Request): Petición de sesión.
+            usuario (object): Identidad que devuelve la consulta.
+
+        Returns:
+            tuple o None: Resultado de la autenticación.
+        """
         with patch("acceso.authentication.Usuario.objects") as usuarios:
             usuarios.filter.return_value.first.return_value = usuario
             return SesionSkillyAuthentication().authenticate(solicitud)
 
     def iniciar_sesion_simulada(self, solicitud, usuario_validado):
+        """Ejecuta la vista de inicio con una identidad validada por el doble de prueba.
+
+        Args:
+            solicitud (Request): Petición de acceso.
+            usuario_validado (object): Usuario que devuelve la validación.
+
+        Returns:
+            Response: Resultado del inicio de sesión.
+        """
         with patch("acceso.views.InicioSesionSerializer") as serializer:
             serializer.return_value.is_valid.return_value = True
             serializer.return_value.validated_data = {"usuario": usuario_validado}

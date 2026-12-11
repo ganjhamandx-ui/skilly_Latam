@@ -52,8 +52,13 @@ export default function CuentaCobroProfesional() {
   const [error, setError] = useState('')
   const [aviso, setAviso] = useState('')
 
+  /**
+   * Recupera en una misma lectura la cuenta de destino y los abonos del titular.
+   * @param {AbortSignal} signal Cancela la lectura cuando cambia el contexto.
+   * @returns {Promise<Object>} Resultados de ambas consultas.
+   * @throws {Error} Si falla la carga de la cuenta o sus abonos.
+   */
   const consultar = useCallback(async (signal) => {
-      // Consulta en paralelo la cuenta y sus abonos con la misma señal de cancelación.
       const [a, b] = await Promise.all([
         fetch(`${API}mi-cuenta-bancaria/`, { credentials: 'same-origin', cache: 'no-store', signal }),
         fetch(`${API}mis-abonos/`, { credentials: 'same-origin', cache: 'no-store', signal }),
@@ -62,6 +67,10 @@ export default function CuentaCobroProfesional() {
       const datosAbonos = await jsonRespuesta(b)
       return { datosCuenta, datosAbonos }
   }, [])
+  /**
+   * Actualiza los datos de cobro y los abonos con la misma revisión de la consulta.
+   * @param {Object} lectura Contiene datosCuenta y datosAbonos.
+   */
   const aplicarConsulta = useCallback(({ datosCuenta, datosAbonos }) => {
       setCuenta(datosCuenta.cuenta)
       setAbonos(datosAbonos.abonos || [])

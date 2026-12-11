@@ -41,6 +41,12 @@ const trazos = {
   informacion: 'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0ZM12 11v5m0-9v.4',
 }
 
+/**
+ * Dibuja el pictograma asociado al indicador sin repetir su etiqueta accesible.
+ * @param {Object} props Propiedades de IconoIndicador.
+ * @param {string} props.nombre Nombre del icono de la tarjeta.
+ * @returns {import('react').ReactElement} Icono decorativo.
+ */
 function IconoIndicador({ nombre }) {
   return <svg className="ind-icono" aria-hidden="true" viewBox="0 0 24 24" fill="none"
     stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -48,6 +54,12 @@ function IconoIndicador({ nombre }) {
   </svg>
 }
 
+/**
+ * Aísla el degradado ornamental de cada tarjeta para evitar identificadores SVG compartidos.
+ * @param {Object} props Propiedades de OndasKpi.
+ * @param {string} props.clave Identificador de la métrica.
+ * @returns {import('react').ReactElement} Motivo de fondo.
+ */
 function OndasKpi({ clave }) {
   const id = 'onda-' + clave
   return <svg className="ind-ondas" viewBox="0 0 120 100" preserveAspectRatio="none" aria-hidden="true">
@@ -70,9 +82,26 @@ const vistas = {
   propuestas: '/administracion/propuestas',
   cancelaciones: '/administracion/expedientes-cancelacion',
 }
+/**
+ * Aplica el formato numérico del panel a una magnitud.
+ * @param {number} valor Valor del indicador.
+ * @returns {string} Número localizado.
+ */
 const formatear = valor => numeroIndicador.format(valor)
+/**
+ * Expresa en pesos chilenos los importes del resumen financiero.
+ * @param {number} valor Valor ya expresado en CLP.
+ * @returns {string} Monto con su código de moneda.
+ */
 const moneda = valor => formatear(valor) + ' CLP'
 
+/**
+ * Consulta los indicadores sin caché y conserva el estado de los errores de acceso.
+ * @param {string} ruta URL de consulta administrativa.
+ * @param {AbortSignal} signal Cancelación de la lectura anterior.
+ * @returns {Promise<Object>} Cuerpo JSON recibido.
+ * @throws {Error} Si falla el transporte o la respuesta no es satisfactoria.
+ */
 async function leerIndicadores(ruta, signal) {
   const respuesta = await fetch(ruta, {
     credentials: 'same-origin', cache: 'no-store', signal,
@@ -87,14 +116,30 @@ async function leerIndicadores(ruta, signal) {
   return dato
 }
 
+/**
+ * Solicita la variante resumida y valida sus series antes de exponerlas al panel.
+ * @param {AbortSignal} signal Señal de la lectura vigente.
+ * @returns {Promise<Object>} Indicadores y series preparadas.
+ * @throws {Error} Si falla la consulta o hay magnitudes inconsistentes.
+ */
 const consultarResumen = async signal => prepararIndicadores(await leerIndicadores(rutaIndicadores + '?resumen=1', signal))
 
+/**
+ * Pide el desglose únicamente al consultar el detalle de retenciones.
+ * @param {AbortSignal} signal Señal de la consulta del detalle.
+ * @returns {Promise<Object>} Respuesta que incluye detalle_retenciones.
+ * @throws {Error} Si la consulta falla o el desglose no es un arreglo.
+ */
 async function consultarRetenciones(signal) {
   const datos = await leerIndicadores(rutaIndicadores, signal)
   if (!Array.isArray(datos?.detalle_retenciones)) throw new Error('No pudimos leer el desglose de fondos retenidos.')
   return datos
 }
 
+/**
+ * Gestiona la carga y los avisos de la consulta detallada de fondos retenidos.
+ * @returns {import('react').ReactElement} Detalle de retenciones o el estado de la consulta.
+ */
 function DetalleRetenciones() {
   const [datos, setDatos] = useState(null)
   const [error, setError] = useState('')
@@ -126,6 +171,13 @@ function DetalleRetenciones() {
   </>
 }
 
+/**
+ * Compara magnitudes de revisión utilizando el mayor valor como escala común.
+ * @param {Object} props Propiedades de ComparacionIndicadores.
+ * @param {Object[]} props.filas Categorías de trabajo pendientes.
+ * @param {string} props.vacio Mensaje cuando todas las cantidades son cero.
+ * @returns {import('react').ReactElement} Valores, barras proporcionales y estado vacío.
+ */
 function ComparacionIndicadores({ filas, vacio }) {
   const maximo = Math.max(0, ...filas.map(({ valor }) => valor))
   return <>
@@ -142,6 +194,11 @@ function ComparacionIndicadores({ filas, vacio }) {
   </>
 }
 
+/**
+ * Gestiona el resumen de administración y la apertura del detalle de indicadores.
+ * Cancela lecturas obsoletas y retira los datos visibles si el servidor deniega el acceso.
+ * @returns {import('react').ReactElement} Panel de indicadores, estados de consulta y desglose seleccionado.
+ */
 export default function IndicadoresAdministracion() {
   const [lectura, setLectura] = useState(null)
   const [cargando, setCargando] = useState(true)
@@ -150,6 +207,11 @@ export default function IndicadoresAdministracion() {
   const consulta = useRef(null)
   const accesoDenegado = useRef(false)
 
+  /**
+   * Impide lecturas simultáneas y suspende la actualización periódica si se pierde el permiso.
+   * @param {boolean} [manual] Distingue un reintento explícito de la actualización periódica.
+   * @returns {Promise<void>} Actualización del resumen, hora de lectura o aviso de error.
+   */
   const recargar = useCallback(async (manual = false) => {
     if (consulta.current || (accesoDenegado.current && !manual)) return
     const control = new AbortController()
@@ -179,6 +241,9 @@ export default function IndicadoresAdministracion() {
 
   useEffect(() => {
     let vigente = true
+    /**
+     * Evita consultas periódicas mientras el documento esté oculto.
+     */
     const consultarVisible = () => {
       if (document.visibilityState !== 'hidden') void recargar()
     }

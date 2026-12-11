@@ -30,7 +30,14 @@ const grupos = [
   },
 ]
 
-/** Identifica la ruta activa y conserva visible su enlace en el menú compacto. */
+/**
+ * Identifica la ruta activa y conserva visible su enlace en el menú compacto.
+ * @param {Object} props Estado y contenido del menú.
+ * @param {string} props.activo Clave de la sección actual.
+ * @param {Function} props.Icono Componente de iconos de cada acceso.
+ * @param {React.ReactNode} [props.children] Contenido previo a los grupos.
+ * @returns {React.ReactElement} Navegación agrupada con el destino activo.
+ */
 export default function AdminNavegacion({ activo, Icono, children }) {
   const activoRef = useRef(null)
   const menuRef = useRef(null)

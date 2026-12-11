@@ -9,8 +9,17 @@ from .models import Profesional, SolicitudValidacion, ValidacionDocumento
 
 
 def bloquear_solicitud_documental(id_validacion):
-    """Bloquea perfil y solicitud, en ese orden, dentro de la transacción actual."""
+    """Bloquea el perfil antes de la solicitud en la transacción del llamante.
+
+    Args:
+        id_validacion (int): Identificador de la validación cuya ronda se revisa.
+
+    Returns:
+        SolicitudValidacion o None: Solicitud con su titular y usuario si la relación sigue
+            vigente.
+    """
     solicitudes = SolicitudValidacion.objects.filter(pk=id_validacion)
+    # Todas las escrituras de la ronda toman los bloqueos en este orden para evitar esperas circulares.
     perfil = (
         Profesional.objects.select_for_update(of=("self",))
         .filter(pk__in=solicitudes.values("id_profesional_id"))
@@ -66,13 +75,29 @@ def revision_completa(solicitud):
 
 
 def permite_correcciones(profesional, solicitud):
-    """Solo la devolución administrativa abre una ronda de correcciones."""
+    """Comprueba si la devolución formal abrió la ronda de sustituciones.
+
+    Args:
+        profesional (Profesional): Titular del expediente.
+        solicitud (SolicitudValidacion o None): Última solicitud considerada.
+
+    Returns:
+        bool: Verdadero si la solicitud fue rechazada y el perfil aún no está aprobado.
+    """
     return (solicitud is not None and solicitud.estado == "RECHAZADA"
             and profesional.estado_validacion != "APROBADO")
 
 
 def puede_reenviar_correcciones(profesional, solicitud):
-    """Exige una sustitución pendiente y que se hayan atendido todos los rechazos."""
+    """Determina si ya puede enviarse una ronda corregida a revisión.
+
+    Args:
+        profesional (Profesional): Titular de las versiones.
+        solicitud (SolicitudValidacion o None): Expediente devuelto.
+
+    Returns:
+        bool: Exige versiones reemplazadas y pendientes, sin rechazos todavía por corregir.
+    """
     if not permite_correcciones(profesional, solicitud):
         return False
     revisiones = ValidacionDocumento.objects.filter(

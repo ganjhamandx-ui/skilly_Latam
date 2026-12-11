@@ -1,3 +1,4 @@
+/* Bandejas y detalle administrativo. Los estilos de expediente quedan dentro del portal de gestión. */
 .adm-pagina{min-height:100vh;background:var(--sk-fondo);color:var(--sk-texto);font-family:var(--sk-fuente)}
 .adm-header{min-height:72px;background:var(--sk-superficie);border-bottom:1px solid var(--sk-borde);padding:14px var(--sk-margen-pagina);display:flex;align-items:center;justify-content:space-between;gap:20px}
 .adm-header nav{display:flex;align-items:center;gap:20px;flex-wrap:wrap}
@@ -202,6 +203,7 @@
   gap: var(--sk-espacio-4);
   color: var(--sk-texto);
 }
+/* Las secciones del expediente comparten bordes y lectura en columnas sin duplicar los indicadores superiores. */
 .adm-ficha-tarjeta {
   min-width: 0;
   padding: clamp(14px, 2vw, 22px);
@@ -263,6 +265,7 @@
   color: var(--sk-texto);
   font: inherit;
 }
+/* El recibo y la declaración comparten el espacio de la reunión. La casilla conserva su ancho de control. */
 .adm-realizacion {
   margin-top: .9rem;
   padding-top: .85rem;

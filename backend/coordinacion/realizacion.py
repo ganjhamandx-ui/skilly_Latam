@@ -24,6 +24,16 @@ FUENTES = {
 
 
 class AcreditacionSerializer(serializers.Serializer):
+    """Limita la declaración a la cita seleccionada y al respaldo que revisó el responsable.
+
+    Attributes:
+        id_reunion: Cita que figura en el formulario.
+        id_reserva: Reserva vigente al consultar la agenda.
+        fecha_hora: Inicio que vio el responsable antes de firmar.
+        fuente: Tipo de constancia revisada.
+        folio: Referencia externa sin texto libre.
+        confirmo: Aceptación explícita de la declaración.
+    """
     accion = serializers.ChoiceField(choices=[ACCION])
     id_reunion = serializers.IntegerField(min_value=1)
     id_reserva = serializers.IntegerField(min_value=1)
@@ -33,6 +43,18 @@ class AcreditacionSerializer(serializers.Serializer):
     confirmo = serializers.BooleanField()
 
     def validate(self, attrs):
+        """Exige la declaración booleana y rechaza campos que no pertenecen al formulario.
+
+        Args:
+            attrs (dict): Valores convertidos por los campos de DRF.
+
+        Returns:
+            dict: Datos válidos para contrastar con el expediente bloqueado.
+
+        Raises:
+            serializers.ValidationError: Sobran campos, el folio original no es texto o falta el
+                valor booleano verdadero.
+        """
         if set(self.initial_data) - self.fields.keys():
             raise serializers.ValidationError("La acreditación contiene campos no admitidos.")
         if not isinstance(self.initial_data.get("folio"), str):
@@ -45,7 +67,17 @@ class AcreditacionSerializer(serializers.Serializer):
 
 
 def impedimento(prestacion, reunion, reserva):
-    """Valida la cita guardada. El cliente no suministra hora actual ni identidades."""
+    """Identifica el primer impedimento para acreditar una cita al término de su bloque.
+
+    Args:
+        prestacion (PrestacionServicio o None): Contrato con el profesional titular.
+        reunion (ReunionSolicitud): Cita que espera declaración.
+        reserva (ReservaDisponibilidad o None): Única reserva activa con su disponibilidad.
+
+    Returns:
+        str o None: Razón que impide la acción o None si puede ofrecerse. Esta consulta no
+            confirma asistencia.
+    """
     if not prestacion or prestacion.estado != "CONTRATADA" or reunion.estado != "AGENDADA":
         return "Solo se puede confirmar una reunión agendada de una prestación contratada."
     if not reserva or reserva.estado != "ACTIVA":
@@ -89,7 +121,18 @@ def impedimento(prestacion, reunion, reserva):
 
 
 def detalle_realizacion(prestacion, reuniones, reservas):
-    """Devuelve solo a administración el estado y la referencia de auditoría de la cita."""
+    """Prepara el formulario o el recibo que acompaña a la agenda administrativa.
+
+    Args:
+        prestacion (PrestacionServicio o None): Contrato asociado a la solicitud.
+        reuniones (Iterable[ReunionSolicitud]): Citas del expediente, incluidas versiones
+            previas.
+        reservas (Iterable[ReservaDisponibilidad]): Reservas que identifican el bloque vigente.
+
+    Returns:
+        dict o None: Identificadores e impedimento, o evento con autor y fecha para una cita
+            realizada. Omite el control si falta una referencia inequívoca.
+    """
     vigentes = [r for r in reuniones if r.estado in ("AGENDADA", "REALIZADA")]
     if len(vigentes) != 1 or not prestacion:
         return None
@@ -118,7 +161,24 @@ def detalle_realizacion(prestacion, reuniones, reservas):
 
 
 def confirmar_realizacion(request, id_prestacion):
-    """Se ejecuta bajo la transacción y el control de responsable de la agenda segura."""
+    """Registra la declaración del responsable en la transacción de la agenda segura.
+
+    La vista llamante valida el rol y bloquea la solicitud. La acreditación conserva el autor
+    del agendamiento y vincula al declarante con un evento y un movimiento independientes.
+
+    Args:
+        request (Request): Sesión administrativa y declaración con la versión de la cita
+            consultada.
+        id_prestacion (int): Identificador de la prestación que se vuelve a leer con bloqueo.
+
+    Returns:
+        Response: HTTP 200 con reunión, estado y evento o 409 si la versión o las condiciones
+            dejaron de ser válidas.
+
+    Raises:
+        Http404: Falta la prestación.
+        serializers.ValidationError: La declaración no supera la validación de entrada.
+    """
     entrada = AcreditacionSerializer(data=request.data)
     entrada.is_valid(raise_exception=True)
     datos = entrada.validated_data
@@ -137,6 +197,7 @@ def confirmar_realizacion(request, id_prestacion):
     reunion = reuniones[0]
     if reunion.estado == "REALIZADA":
         return Response({"mensaje": "La realización ya está registrada."}, status=409)
+    # Un reagendamiento puede conservar el identificador de reunión y sustituir la reserva.
     reservas = list(
         ReservaDisponibilidad.objects.select_for_update()
         .select_related("id_disponibilidad")
@@ -155,6 +216,7 @@ def confirmar_realizacion(request, id_prestacion):
     if motivo:
         return Response({"mensaje": motivo}, status=409)
 
+    # El fin del bloque solo habilita el trámite. El cambio requiere la declaración del responsable.
     reunion.estado = "REALIZADA"
     reunion.save(update_fields=["estado"])
     resumen = (

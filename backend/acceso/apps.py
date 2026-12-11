@@ -10,4 +10,5 @@ class AccesoConfig(AppConfig):
     name = 'acceso'
 
     def ready(self):
+        """Importa los controles para que Django los incluya en el registro de comprobaciones."""
         from . import checks  # noqa: F401

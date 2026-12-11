@@ -7,6 +7,11 @@ Detiene exclusivamente los procesos administrados por iniciar_skilly.ps1.
 .DESCRIPTION
 Valida el estado persistido, la identidad de cada PID y su comando antes de terminar
 Django o Vite. No detiene procesos por nombre y nunca administra PostgreSQL.
+.EXAMPLE
+.\detener_skilly.ps1
+
+.NOTES
+El archivo .skilly-runtime.tmp vincula el inicio y el cierre. No debe editarse a mano.
 #>
 
 [CmdletBinding()]
@@ -23,7 +28,16 @@ $mutex = New-Object System.Threading.Mutex($false, 'Local\SKILLY_LATAM_57743_577
 $mutexAcquired = $false
 $failureMessage = $null
 
-# Consulta los propietarios del puerto con un fallback compatible basado en netstat.
+<#
+.SYNOPSIS
+Consulta los propietarios del puerto con un fallback compatible basado en netstat.
+
+.PARAMETER Port
+Puerto TCP local cuya ocupación se consulta.
+
+.OUTPUTS
+Objetos con la propiedad OwningProcess, uno por propietario detectado.
+#>
 function Get-PortListeners {
     param([Parameter(Mandatory = $true)][int]$Port)
 
@@ -48,7 +62,16 @@ function Get-PortListeners {
     return @($fallback | Sort-Object OwningProcess -Unique)
 }
 
-# Rechaza PID reutilizados y comandos que no correspondan al proyecto y puerto registrados.
+<#
+.SYNOPSIS
+Rechaza PID reutilizados y comandos que no correspondan al proyecto y puerto registrados.
+
+.PARAMETER Entry
+Registro del proceso guardado al iniciar SKILLY, con PID, ruta e instante de inicio.
+
+.OUTPUTS
+System.Diagnostics.Process si se valida. Un PID ausente no devuelve proceso y una identidad dudosa interrumpe el cierre.
+#>
 function Get-ValidatedManagedProcess {
     param([Parameter(Mandatory = $true)]$Entry)
 
@@ -112,7 +135,13 @@ function Get-ValidatedManagedProcess {
     return $process
 }
 
-# Elimina solamente los logs declarados por el runtime y contenidos en la raíz de SKILLY.
+<#
+.SYNOPSIS
+Elimina solamente los logs declarados por el runtime y contenidos en la raíz de SKILLY.
+
+.PARAMETER Paths
+Rutas de los registros de ejecución que se contrastan con la raíz del proyecto.
+#>
 function Remove-SafeRuntimeLogs {
     param([string[]]$Paths)
 

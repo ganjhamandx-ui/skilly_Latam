@@ -1,3 +1,5 @@
+/** @file Distingue errores de sesión, permisos, validación y escrituras con resultado incierto. */
+
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { erroresDeCampos, mensajeApi, mensajeExcepcion, resultadoIncierto } from '../src/mensajesApi.mjs'

@@ -2,6 +2,17 @@ import './TarjetaSolicitud.css'
 
 import { nombreEstado } from './estadosSolicitud.mjs'
 
+/**
+ * Resume una solicitud en la bandeja y delega la navegación al detalle en el portal actual.
+ * @param {Object} props Propiedades de TarjetaSolicitud.
+ * @param {number} props.numero Identificador de solicitud.
+ * @param {string} props.servicio Nombre del servicio.
+ * @param {string} props.organizacion Organización solicitante.
+ * @param {string} props.estado Estado de la solicitud.
+ * @param {string} [props.coordinacion] Estado de coordinación disponible.
+ * @param {Function} props.onDetalle Acceso al detalle autorizado.
+ * @returns {import('react').ReactElement} Tarjeta con estados y botón de detalle.
+ */
 export default function TarjetaSolicitud({ numero, servicio, organizacion, estado, coordinacion, onDetalle }) {
   return <article className="sk-solicitud-tarjeta">
     <small>Solicitud #{numero}</small>

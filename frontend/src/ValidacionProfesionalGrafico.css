@@ -1,3 +1,4 @@
+/* El lienzo y las etiquetas comparten las medidas calculadas por el gráfico de validación. */
 .vg-validacion { min-width: 0; color: var(--sk-texto-inverso-suave); font-variant-numeric: tabular-nums; }
 .vg-lienzo { display: block; width: 100%; height: auto; overflow: visible; isolation: isolate; }
 .vg-validacion > p { margin: .6rem 0; line-height: 1.5; }
@@ -45,6 +46,7 @@
   background: var(--sk-noche-hover); color: var(--sk-superficie); font-size: .8125rem; line-height: 1.45; text-align: center;
   box-shadow: var(--sk-sombra-panel); overflow-wrap: anywhere;
 }
+/* El foco y los valores siguen visibles con movimiento reducido. */
 @media (prefers-reduced-motion: no-preference) {
   .vg-pieza, .vg-contacto-movil, .vg-punto { transition: transform 180ms ease-out, filter 180ms ease-out; }
   .vg-anotacion { transition: color 180ms ease-out; }

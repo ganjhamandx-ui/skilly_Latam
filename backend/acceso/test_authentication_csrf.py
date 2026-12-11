@@ -19,11 +19,22 @@ class AutenticacionSesionCsrfTests(SimpleTestCase):
     """Comprueba autenticación por sesión y exigencia CSRF en métodos inseguros."""
 
     def setUp(self):
+        """Prepara solicitudes de DRF con comprobaciones CSRF activadas."""
         self.factory = APIRequestFactory(enforce_csrf_checks=True)
         self.usuario = SimpleNamespace(pk=1, estado='ACTIVO', rol='PROFESIONAL')
         self.autenticacion = SesionSkillyAuthentication()
 
     def solicitud(self, metodo, *, token_valido=False, origen=None):
+        """Construye una petición de prueba con método, token y origen controlados.
+
+        Args:
+            metodo (str): Método HTTP.
+            token_valido (bool): Indica si se prepara una credencial válida.
+            origen (str o None): Origen presentado a la vista.
+
+        Returns:
+            Request: Solicitud que se entrega a la autenticación de sesión.
+        """
         solicitud = self.factory.generic(
             metodo, '/api/solicitudes/mi-disponibilidad/',
             data='{}', content_type='application/json',
@@ -41,6 +52,14 @@ class AutenticacionSesionCsrfTests(SimpleTestCase):
         return Request(solicitud, parsers=[JSONParser()])
 
     def autenticar_usuario_simulado(self, solicitud):
+        """Ejercita la autenticación sustituyendo la consulta del usuario.
+
+        Args:
+            solicitud (Request): Petición que contiene la sesión de ensayo.
+
+        Returns:
+            tuple o None: Resultado devuelto por el autenticador.
+        """
         with patch('acceso.authentication.Usuario.objects') as usuarios:
             usuarios.filter.return_value.first.return_value = self.usuario
             resultado = self.autenticacion.authenticate(solicitud)

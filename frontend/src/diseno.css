@@ -61,6 +61,7 @@
   --sk-relleno-dialogo: clamp(16px, 3.5vw, 32px);
 }
 
+/* Marco común de diálogos. El contenido interno gestiona su desplazamiento dentro del área visible. */
 .sk-dialogo-fondo {
   position: fixed;
   inset: 0;
@@ -232,6 +233,7 @@
   border-radius: var(--sk-radio-control);
 }
 
+/* Tratamiento de tablas compartidas por las vistas de consulta. */
 .sk-tabla {
   border-collapse: collapse;
   width: 100%;
@@ -258,6 +260,7 @@
 @keyframes sk-entrada { from { opacity: 0; transform: translateY(5px); } }
 @keyframes sk-aparecer { from { opacity: 0; } }
 
+/* La preferencia de movimiento reducido prevalece sobre las transiciones compartidas. */
 @media (prefers-reduced-motion: no-preference) {
   .sk-dialogo-fondo { animation: sk-aparecer 120ms ease-out; }
   .sk-dialogo-fondo > .sk-dialogo { animation: sk-entrada 150ms ease-out; scroll-behavior: smooth; }

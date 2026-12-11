@@ -1,3 +1,4 @@
+-- Almacena metadatos y una ruta privada única por adjunto. El tamaño admitido es de 1 byte a 10 MiB.
 BEGIN;
 CREATE TABLE skilly.archivo_entrega_e3 (
   id_archivo BIGSERIAL PRIMARY KEY,

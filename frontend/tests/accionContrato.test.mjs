@@ -1,3 +1,5 @@
+/** @file Verifica el envío de decisiones con CSRF y la conservación del cuerpo multipart. */
+
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { accionContrato } from '../src/accionContrato.mjs'

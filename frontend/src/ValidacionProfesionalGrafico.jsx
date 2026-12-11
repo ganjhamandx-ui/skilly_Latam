@@ -10,10 +10,18 @@ const colores = {
   EN_REVISION: 'var(--sk-indigo)', RECHAZADO: 'color-mix(in srgb, var(--sk-error) 30%, var(--sk-primario))',
 }
 
+/**
+ * Adapta la distribución de validaciones al ancho del contenedor y a la medición real del texto.
+ * @param {Object} props Propiedades de ValidacionProfesionalGrafico.
+ * @param {Object[]} props.filas Conteos por estado de validación.
+ * @param {number} props.total Total de profesionales del resumen.
+ * @returns {import('react').ReactElement} Anillo y detalle accesible del estado activo.
+ */
 export default function ValidacionProfesionalGrafico({ filas, total }) {
   const uid = useId()
   const caja = useRef(null)
   const { activo, controles } = useSeleccionGrafico(caja)
+  // Se estima el ancho solo hasta disponer de la primera medición del contenedor y de la fuente.
   const [medidas, setMedidas] = useState({ ancho: 300, medir: texto => texto.length * 8 })
 
   useEffect(() => {
@@ -46,10 +54,37 @@ export default function ValidacionProfesionalGrafico({ filas, total }) {
     return { id, nombre, valor: fila?.valor ?? 0, porcentaje: pieza?.porcentaje ?? '0 %', pieza, contorno }
   })
   const activa = borde.find(p => p.id === activo)
+  /**
+   * Describe la categoría para que su magnitud se pueda consultar sin interpretar el color.
+   * @param {Object} p Sector con su geometría y su estado.
+   * @returns {string} Nombre, recuento y porcentaje del estado.
+   */
   const descripcion = p => `${p.nombre} — ${numeroIndicador.format(p.valor)} ${p.valor === 1 ? 'profesional' : 'profesionales'} — ${p.porcentaje}`
+  /**
+   * Asigna un prefijo propio al sector dentro de esta instancia del gráfico.
+   * @param {Object} p Sector con su geometría y su estado.
+   * @returns {string} Clave de las definiciones SVG.
+   */
   const material = p => uid + '-' + p.indice
+  /**
+   * Resuelve el acabado de una superficie concreta del anillo.
+   * @param {Object} p Sector con su geometría y su estado.
+   * @param {string} acabado Tipo de degradado.
+   * @returns {string} Referencia al material local.
+   */
   const pintura = (p, acabado) => `url(#${material(p)}-${acabado})`
+  /**
+   * Elige el color del estado con una alternativa para categorías desconocidas.
+   * @param {Object} p Sector con su geometría y su estado.
+   * @param {number} i Posición de la categoría.
+   * @returns {string} Variable o expresión de color CSS.
+   */
   const tono = (p, i) => colores[p.id] || (i % 2 ? 'var(--sk-lavanda-clara)' : 'var(--sk-texto-auxiliar)')
+  /**
+   * Expone el desplazamiento de selección calculado por la geometría del sector.
+   * @param {Object} p Sector con su geometría y su estado.
+   * @returns {Object} Variables CSS de la traslación.
+   */
   const estiloPieza = p => ({ '--dx': p.dx + 'px', '--dy': p.dy + 'px' })
 
   return <div ref={caja} className="vg-validacion">

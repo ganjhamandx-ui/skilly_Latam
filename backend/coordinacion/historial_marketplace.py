@@ -15,10 +15,32 @@ from .realizacion import ACCION
 
 
 def historial_marketplace(solicitud, asociaciones, coordinaciones, prestacion):
+    """Compone la cronología administrativa a partir de registros ya persistidos.
+
+    Args:
+        solicitud (SolicitudServicio): Solicitud cuyo contacto inicia el historial.
+        asociaciones (Iterable[SolicitudProfesional]): Asociaciones que identifican el envío al
+            titular.
+        coordinaciones (Iterable[CoordinacionSolicitud]): Movimientos internos con su
+            responsable.
+        prestacion (PrestacionServicio o None): Ámbito de pagos, entregas y controversias, si
+            existe.
+
+    Returns:
+        list[dict]: Eventos con fecha, acción, responsable y detalle en orden ascendente.
+    """
     eventos = []
     contacto = f"Contacto empresarial #{solicitud.id_contacto_id}"
 
     def agregar(fecha, accion, responsable=None, detalle=""):
+        """Añade al historial únicamente actuaciones con fecha registrada.
+
+        Args:
+            fecha (datetime o None): Instante de la operación.
+            accion (str): Actuación observada.
+            responsable (str o None): Identificación disponible del actor.
+            detalle (str): Contexto del cambio.
+        """
         if fecha is not None:
             eventos.append(dict(fecha=fecha, accion=accion, responsable=responsable, detalle=detalle))
 

@@ -4,7 +4,11 @@ import assert from 'node:assert/strict'
 import { entregasDeRespuesta, excedeLimitesDeArchivosEntrega } from '../src/entregasProfesional.mjs'
 
 const MiB = 1024 * 1024
-// Construye adjuntos sintéticos para probar validaciones de tipos y límites sin archivos privados.
+/**
+ * Simula únicamente el tamaño de los adjuntos para comprobar los límites de la entrega.
+ * @param {...number} tamanos Tamaños en bytes.
+ * @returns {Array<{size: number}>} Entradas sin contenido de archivo.
+ */
 const archivos = (...tamanos) => tamanos.map(size => ({ size }))
 
 test('permite cero archivos y los limites exactos de cantidad, archivo y total', () => {

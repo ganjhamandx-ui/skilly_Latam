@@ -1,3 +1,5 @@
+/** @file Comprueba el formato monetario local y la compatibilidad con las referencias comerciales anteriores. */
+
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { camposPrecio, importeCanonico, mostrarPrecio } from '../src/precios.mjs'

@@ -586,12 +586,22 @@ def _datos_expediente_admin(exp):
 
 
 class Alegacion(serializers.Serializer):
+    """Valida la obligación discutida y las listas opcionales de hitos y entregas señalados."""
     hitos = serializers.ListField(child=serializers.IntegerField(min_value=1), max_length=30, required=False, default=list)
     obligaciones = serializers.CharField(min_length=10, max_length=2000)
     entregas = serializers.ListField(child=serializers.IntegerField(min_value=1), max_length=100, required=False, default=list)
 
 
 def historial_entregas(prestacion):
+    """Recupera las versiones y observaciones que sustentan el análisis de una controversia.
+
+    Args:
+        prestacion (PrestacionServicio): Servicio cuya ejecución se examina.
+
+    Returns:
+        dict: Versiones en orden de entrega y observaciones cronológicas enlazadas por
+            identificador.
+    """
     return {
         "versiones": list(Entrega.objects.filter(id_prestacion=prestacion).order_by("version","pk").values(
             "id_entrega", "version", "descripcion", "fecha_entrega", "estado")),
@@ -601,19 +611,40 @@ def historial_entregas(prestacion):
 
 
 class DescargoSerializer(serializers.Serializer):
+    """Exige una posición fundada y admite la referencia al expediente cuando se envía un descargo."""
     expediente = serializers.IntegerField(min_value=1, required=False)
     posicion = serializers.CharField(min_length=10, max_length=3000)
 
 
 class ControversiaProfesional(APIView):
+    """Expone al titular sus expedientes y permite un descargo por controversia pendiente."""
     authentication_classes = [SesionSkillyAuthentication]
     permission_classes = [EsProfesional]
 
     def casos(self, request, id_prestacion):
+        """Delimita los expedientes de controversia sobre los que se puede buscar una respuesta.
+
+        Args:
+            request (Request): Sesión profesional autenticada.
+            id_prestacion (int): Prestación solicitada.
+
+        Returns:
+            QuerySet: Casos con controversia del titular, todavía sin filtrar por estado.
+        """
         return ExpedienteCancelacion.objects.filter(id_prestacion_id=id_prestacion,
             id_prestacion__id_profesional__id_usuario=request.user, controversia__isnull=False)
 
     def get(self, request, id_prestacion):
+        """Reúne cancelaciones y controversias del profesional sin cargar evidencias binarias.
+
+        Args:
+            request (Request): Sesión del profesional.
+            id_prestacion (int): Prestación consultada.
+
+        Returns:
+            Response: Casos con decisión comunicada y liquidación disponible. Para controversias
+                incluye versiones, observaciones y descargo.
+        """
         casos = ExpedienteCancelacion.objects.filter(id_prestacion_id=id_prestacion,
             id_prestacion__id_profesional__id_usuario=request.user).defer("evidencia_contenido","evidencia_descargo").order_by("-pk")
         moneda = Pago.objects.filter(id_prestacion_id=id_prestacion,
@@ -632,6 +663,20 @@ class ControversiaProfesional(APIView):
 
     @transaction.atomic
     def post(self, request, id_prestacion):
+        """Registra la posición y la evidencia opcional del titular en el expediente bloqueado.
+
+        Args:
+            request (Request): Solicitud del profesional con posición, expediente y posible
+                archivo.
+            id_prestacion (int): Prestación a la que debe pertenecer el caso.
+
+        Returns:
+            Response: HTTP 201 al guardar o 409 si ya se resolvió o tiene respuesta.
+
+        Raises:
+            Http404: El expediente no pertenece al ámbito del titular.
+            serializers.ValidationError: Los datos del descargo no son válidos.
+        """
         entrada = DescargoSerializer(data=request.data)
         entrada.is_valid(raise_exception=True)
         from django.shortcuts import get_object_or_404
@@ -649,6 +694,16 @@ class ControversiaProfesional(APIView):
 
 
 def permite_reabrir(exp, prestacion):
+    """Evalúa si aún se admite revisar una controversia resuelta sin liquidación ni resolución del
+    reclamo.
+
+    Args:
+        exp (ExpedienteCancelacion): Evaluación que se desea revisar.
+        prestacion (PrestacionServicio): Contrato relacionado, aún en ejecución.
+
+    Returns:
+        bool: Indica si el caso se puede reabrir sin superponer otro expediente pendiente.
+    """
     from .liquidacion_cancelacion_e3 import LiquidacionCancelacionE3
     return bool(exp.controversia and exp.estado == "RESUELTO" and prestacion.estado == "CONTRATADA"
         and not ResolucionReclamo.objects.filter(id_reclamo_id=exp.id_reclamo_id).exists()
@@ -657,11 +712,26 @@ def permite_reabrir(exp, prestacion):
 
 
 class RevisarResolucion(APIView):
+    """Permite a administración reabrir una evaluación fundada antes de su cierre económico."""
     authentication_classes = [SesionSkillyAuthentication]
     permission_classes = [EsAdministracionSkilly]
 
     @transaction.atomic
     def post(self, request, id_expediente):
+        """Archiva la evaluación anterior y restituye el estado pendiente bajo bloqueo del
+        contrato.
+
+        Args:
+            request (Request): Sesión de administración y motivo de revisión.
+            id_expediente (int): Expediente cuya decisión se solicita revisar.
+
+        Returns:
+            Response: Expediente actualizado o 409 si el estado impide otra evaluación.
+
+        Raises:
+            Http404: No existe el expediente.
+            serializers.ValidationError: Falta una motivación válida.
+        """
         from django.shortcuts import get_object_or_404
         exp = get_object_or_404(ExpedienteCancelacion.objects.select_for_update(), pk=id_expediente)
         prestacion = PrestacionServicio.objects.select_for_update().get(pk=exp.id_prestacion_id)
@@ -669,6 +739,7 @@ class RevisarResolucion(APIView):
         entrada.is_valid(raise_exception=True)
         if not permite_reabrir(exp, prestacion):
             return Response({"mensaje": "El estado contractual o económico impide reabrir esta evaluación."}, status=409)
+        # Se conserva la decisión completa antes de limpiar los campos de la evaluación vigente.
         exp.controversia.setdefault("revisiones", []).append({
             "decision":exp.decision, "fundamento":exp.fundamento, "evaluacion":exp.controversia.pop("evaluacion", {}),
             "resuelta_por": exp.id_administrador, "resuelta_el":exp.fecha_resolucion.isoformat(),

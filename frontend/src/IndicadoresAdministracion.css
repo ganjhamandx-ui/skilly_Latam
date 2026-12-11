@@ -1,3 +1,4 @@
+/* Composición exclusiva del panel administrativo y su navegación. */
 .ind-pagina {
   --grafico-azul: var(--sk-plata);
   --grafico-indigo: var(--sk-lavanda-clara);
@@ -99,6 +100,7 @@
   margin-block: 0;
   padding: 16px clamp(16px, 1.6vw, 30px) 36px;
 }
+/* Encabezado y tarjetas de recuentos. Los importes permanecen en el panel financiero. */
 .ind-cabecera {
   display: flex;
   align-items: center;
@@ -207,6 +209,7 @@
   .ind-kpi:active { transform: translateY(0); }
 }
 
+/* La distribución de las superficies de gráficos responde al ancho del panel. */
 .ind-graficos > .ind-grafico {
   position: relative;
   isolation: isolate;

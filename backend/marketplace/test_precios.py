@@ -1,3 +1,5 @@
+"""Contrasta formatos de precio, precisiones por moneda y restricciones del proveedor."""
+
 from django.test import SimpleTestCase
 from rest_framework.exceptions import ValidationError
 
@@ -5,6 +7,7 @@ from marketplace.serializers import ActualizarPropuestaServicioSerializer, norma
 
 
 class PrecioServicioTests(SimpleTestCase):
+    """Verifica la compatibilidad del precio histórico y la entrada separada de importe y moneda."""
     def test_precio_canonico_y_contrato_anterior(self):
         self.assertEqual(normalizar_precio("140000clp"), "140000 CLP")
         for monto, moneda, esperado in (

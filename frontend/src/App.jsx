@@ -221,7 +221,10 @@ function App() {
 
   useEffect(() => {
     const controlador = new AbortController()
-    // El mismo resultado alimenta las tarjetas sin búsqueda y sus categorías.
+    /**
+     * Refresca el catálogo general y conserva la última lectura si la petición vigente falla.
+     * @returns {Promise<void>} Finalización de la consulta y actualización del estado visible.
+     */
     async function cargarCatalogo() {
       setCatalogo((anterior) => ({ ...anterior, pendiente: true, error: '' }))
       try {
@@ -240,9 +243,10 @@ function App() {
     return () => controlador.abort()
   }, [recargar])
 
-  // Disponibilidad actualizada al regresar al marketplace desde otra pestaña.
   useEffect(() => {
-    // Actualiza el frontend al recuperar el foco para reflejar cambios recientes.
+    /**
+     * Invalida la lectura de disponibilidad al volver a una pestaña visible.
+     */
     const refrescarAlRegresar = () => {
       if (document.visibilityState === 'visible') {
         setRecargar((anterior) => anterior + 1)
@@ -352,19 +356,36 @@ function App() {
     if (erroresSolicitud[name]) setErroresSolicitud((actual) => ({ ...actual, [name]: '' }))
   }
 
+  /**
+   * Cierra el formulario y devuelve el foco al botón de solicitud del detalle.
+   */
   function volverAlDetalle() {
     setMostrarFormulario(false)
     window.requestAnimationFrame(() => botonSolicitudRef.current?.focus())
   }
 
+  /**
+   * Publica errores de la petición empresarial y dirige el foco al primer control inválido.
+   * @param {Object} campos Avisos indexados por nombre de campo.
+   */
   function mostrarErroresSolicitud(campos) {
     setErroresSolicitud(campos)
     enfocarPrimerError(formularioSolicitudRef.current, { soloFueraDeVista: false })
   }
 
+  /**
+   * Vincula el control de solicitud con su explicación de error cuando existe.
+   * @param {string} campo Clave del formulario.
+   * @returns {Object} Atributos ARIA del campo.
+   */
   const atributosSolicitud = (campo) => erroresSolicitud[campo]
     ? { 'aria-invalid': true, 'aria-describedby': `solicitud-error-${campo}` }
     : {}
+  /**
+   * Presenta el mensaje al que apunta la descripción accesible del control.
+   * @param {string} campo Clave del campo con error.
+   * @returns {React.ReactNode} Detalle de validación, si está disponible.
+   */
   const mostrarErrorSolicitud = (campo) => erroresSolicitud[campo] && (
     <small className="error-solicitud-campo" id={`solicitud-error-${campo}`}>{erroresSolicitud[campo]}</small>
   )

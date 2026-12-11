@@ -22,7 +22,15 @@ load_dotenv(PROJECT_ROOT / ".env")
 
 
 def obtener_booleano(nombre, valor_por_defecto=False):
-    """Lee una variable y reconoce como verdaderas las formas afirmativas admitidas."""
+    """Lee una opción booleana de entorno con un valor de reserva explícito.
+
+    Args:
+        nombre (str): Nombre de la variable.
+        valor_por_defecto (bool): Resultado cuando la variable no existe.
+
+    Returns:
+        bool: Reconoce los indicadores afirmativos admitidos sin distinguir mayúsculas.
+    """
 
     valor = os.getenv(nombre)
 
@@ -40,7 +48,15 @@ def obtener_booleano(nombre, valor_por_defecto=False):
 
 
 def obtener_lista(nombre, valor_por_defecto=""):
-    """Convierte una variable separada por comas en valores no vacíos."""
+    """Convierte una variable separada por comas en opciones de configuración.
+
+    Args:
+        nombre (str): Nombre de la variable.
+        valor_por_defecto (str): Cadena alternativa si falta la variable.
+
+    Returns:
+        list[str]: Elementos sin espacios exteriores ni entradas vacías.
+    """
 
     valor = os.getenv(nombre, valor_por_defecto)
 
@@ -268,7 +284,16 @@ ACCESO_PROXIES_CONFIABLES = obtener_lista("ACCESO_PROXIES_CONFIABLES")
 
 
 def limites_acceso(nombre, defecto):
-    """Expone una lista de ventanas de limitación para el control de acceso."""
+    """Lee las ventanas de limitación utilizadas por los controles de acceso.
+
+    Args:
+        nombre (str): Variable de configuración de la operación y ámbito de conteo.
+        defecto (str): Ventanas separadas por comas para el entorno sin ajuste propio.
+
+    Returns:
+        list[str]: Especificaciones de intentos por intervalo, aún sin evaluar
+        contra la actividad de una identidad o dirección IP.
+    """
 
     return obtener_lista(nombre, defecto)
 

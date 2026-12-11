@@ -6,16 +6,41 @@ const rad = Math.PI / 180
 const formato = new Intl.NumberFormat('es-CL', { maximumFractionDigits: 1 })
 export const nombresEstado = { APROBADO: 'Aprobados', RECHAZADO: 'Rechazados', PENDIENTE: 'Pendientes', EN_REVISION: 'En revisión' }
 
+/**
+ * Proyecta un ancla sobre la elipse de validaciones.
+ * @param {number} r Radio horizontal en unidades SVG.
+ * @param {number} a Ángulo en grados.
+ * @returns {number[]} Coordenadas horizontales y verticales.
+ */
 function punto(r, a) {
   return [r * Math.cos(a * rad), r * escala * Math.sin(a * rad)]
 }
 
+/**
+ * Une las caras superior e inferior en el extremo radial de un sector.
+ * @param {number} r Radio exterior.
+ * @param {number} interior Radio interior.
+ * @param {number} angulo Ángulo en grados.
+ * @param {number} grosor Profundidad de la cara lateral.
+ * @returns {string} Trazado cerrado del corte.
+ */
 function corte(r, interior, angulo, grosor) {
   const [x, y] = punto(r, angulo)
   const [ix, iy] = punto(interior, angulo)
   return `M ${x} ${y} L ${ix} ${iy} v ${grosor} L ${x} ${y + grosor} Z`
 }
 
+/**
+ * Prueba las cuatro esquinas de la etiqueta para evitar que invada el hueco u otro sector.
+ * @param {string} texto Etiqueta que se quiere ubicar.
+ * @param {Function} medir Medición del ancho según la fuente del panel.
+ * @param {number[]} posicion Centro candidato.
+ * @param {number} r Radio exterior.
+ * @param {number} interior Radio interior.
+ * @param {number} desde Inicio en grados.
+ * @param {number} hasta Fin en grados.
+ * @returns {boolean} Indica si la caja cabe con los márgenes previstos.
+ */
 function cabeEnCara(texto, medir, posicion, r, interior, desde, hasta) {
   const mitad = medir(texto) / 2 + 3
   return [-mitad, mitad].every(dx => [-9, 9].every(dy => {
@@ -26,6 +51,17 @@ function cabeEnCara(texto, medir, posicion, r, interior, desde, hasta) {
   }))
 }
 
+/**
+ * Busca un centro legible para el porcentaje dentro del sector.
+ * @param {string} texto Etiqueta que se quiere ubicar.
+ * @param {Function} medir Medición del ancho según la fuente del panel.
+ * @param {number} r Radio exterior.
+ * @param {number} interior Radio interior.
+ * @param {number} desde Inicio en grados.
+ * @param {number} hasta Fin en grados.
+ * @param {boolean} completa Indica que hay una sola categoría positiva.
+ * @returns {?number[]} Centro elegido o null si conviene llevar el porcentaje al margen.
+ */
 function posicionPorcentaje(texto, medir, r, interior, desde, hasta, completa) {
   const mitad = (desde + hasta) / 2
   const candidatos = completa ? [84, 90, -90] :
@@ -41,6 +77,11 @@ function posicionPorcentaje(texto, medir, r, interior, desde, hasta, completa) {
 
 // Distribuye las etiquetas por altura en cada margen. La tarjeta puede crecer
 // cuando varios estados pequeños coinciden en el mismo lado del círculo.
+/**
+ * Ordena y ajusta las posiciones verticales de las etiquetas de un mismo lado.
+ * @param {Object[]} secciones Secciones que se modifican en el lugar.
+ * @param {number} semialto Semialtura de referencia para los límites del panel.
+ */
 function distribuirLado(secciones, semialto) {
   secciones.sort((a, b) => a.ancla[1] - b.ancla[1])
   const espacio = 7
@@ -58,6 +99,14 @@ function distribuirLado(secciones, semialto) {
   }
 }
 
+/**
+ * Calcula las superficies, porcentajes y etiquetas a partir de las dimensiones del panel.
+ * @param {Object[]} filas Estados de validación con su cantidad.
+ * @param {number} total Universo de profesionales.
+ * @param {number} ancho Ancho de representación.
+ * @param {Function} medir Medición de texto de la interfaz.
+ * @returns {Object} Sectores, límites de dibujo y medidas del anillo.
+ */
 export function trazarValidacion(filas, total, ancho, medir) {
   const estados = segmentosIndicador(filas)
   const completa = estados.length === 1

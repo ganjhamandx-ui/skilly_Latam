@@ -54,6 +54,15 @@ class SolicitudEmpresarialAdministracionSerializer(
         read_only_fields = fields
 
     def to_representation(self, solicitud):
+        """Separa el estado original del estado operativo que prevalece en la bandeja.
+
+        Args:
+            solicitud (SolicitudServicio): Solicitud con prestación y, si se precargaron,
+                responsables vigentes.
+
+        Returns:
+            dict: Resumen con identificadores, fecha de cierre y datos de gestión disponibles.
+        """
         datos = super().to_representation(solicitud)
         prestacion = getattr(solicitud, "prestacionservicio", None)
         estado = prestacion.estado if prestacion else solicitud.estado
@@ -381,6 +390,9 @@ class ReunionSolicitudAdministracionSerializer(
 
 
 class HitoContratoSerializer(serializers.Serializer):
+    """Describe un entregable, su criterio de aceptación y su participación porcentual en el
+    contrato.
+    """
     nombre = serializers.CharField(max_length=100)
     entregable = serializers.CharField(max_length=300)
     criterio = serializers.CharField(max_length=500)
@@ -390,10 +402,21 @@ class HitoContratoSerializer(serializers.Serializer):
 class ComunicarCondicionesPrestacionSerializer(
     serializers.Serializer
 ):
-    """Exige condiciones textuales no vacías y elimina sus espacios exteriores."""
+    """Valida el texto contractual y, si se detallan hitos, su reparto íntegro."""
     hitos = HitoContratoSerializer(many=True, required=False, max_length=30)
 
     def validate_hitos(self, hitos):
+        """Comprueba el reparto y conserva cada porcentaje como texto decimal serializable.
+
+        Args:
+            hitos (list[dict]): Hitos validados con porcentajes decimales.
+
+        Returns:
+            list[dict]: Copias listas para almacenar en la estructura de condiciones.
+
+        Raises:
+            serializers.ValidationError: El conjunto no vacío no suma exactamente 100 %.
+        """
         if hitos and sum(h["porcentaje"] for h in hitos) != 100:
             raise serializers.ValidationError("Los hitos deben sumar exactamente 100 %.")
         return [{**h, "porcentaje": str(h["porcentaje"])} for h in hitos]
@@ -499,7 +522,17 @@ class OportunidadProfesionalSerializer(
         read_only_fields = fields
 
     def get_necesidad(self, asociacion):
-        """Resume objetivo, necesidad, modalidad y fecha preferida de la solicitud asociada."""
+        """Reúne el alcance, el horario y la necesidad empresarial de esta oportunidad.
+
+        Args:
+            asociacion (SolicitudProfesional): Vínculo con la solicitud cuya consulta
+                precargó las franjas en reservas_oportunidad.
+
+        Returns:
+            dict: Datos de la solicitud y referencia de precio. El horario es nulo
+            si no hay reserva. Solo se incluyen condiciones comunicadas cuando
+            la prestación pertenece al profesional de esta asociación.
+        """
         solicitud = asociacion.id_solicitud
         prestacion = getattr(solicitud, "prestacionservicio", None)
 

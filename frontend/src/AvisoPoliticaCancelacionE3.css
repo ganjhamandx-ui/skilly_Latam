@@ -1,3 +1,4 @@
+/* El porcentaje contractual se destaca por separado del texto de la política. */
 .ace3-porcentaje {
   display: flex;
   flex-wrap: wrap;
@@ -41,6 +42,7 @@
 @media (max-width: 640px) {
   .ace3-resumen { grid-template-columns: 1fr; }
 }
+/* La lectura de condiciones y el consentimiento explícito ocupan regiones distintas. */
 .ace3-aceptacion {
   display: flex;
   align-items: start;

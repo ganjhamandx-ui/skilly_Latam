@@ -54,6 +54,7 @@ CREATE TABLE IF NOT EXISTS profesional_competencia (
     fecha_registro TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
+-- La referencia identifica el archivo. La visibilidad privada y la decisión de revisión son atributos independientes.
 CREATE TABLE IF NOT EXISTS documento_profesional (
     id_documento BIGSERIAL,
     id_profesional BIGINT NOT NULL,
@@ -141,6 +142,7 @@ CREATE TABLE IF NOT EXISTS revision_servicio (
     fecha_aprobacion_profesional TIMESTAMPTZ
 );
 
+-- Franja ofrecida por el profesional. Su publicación por sí sola no identifica una solicitud ni una reunión.
 CREATE TABLE IF NOT EXISTS disponibilidad (
     id_disponibilidad BIGSERIAL,
     id_profesional BIGINT NOT NULL,
@@ -150,6 +152,7 @@ CREATE TABLE IF NOT EXISTS disponibilidad (
     estado VARCHAR(20) NOT NULL
 );
 
+-- Vincula la franja con la solicitud y conserva el motivo y la fecha de los cambios de estado.
 CREATE TABLE IF NOT EXISTS reserva_disponibilidad (
     id_reserva BIGSERIAL,
     id_disponibilidad BIGINT NOT NULL,
@@ -201,6 +204,7 @@ CREATE TABLE IF NOT EXISTS solicitud_competencia (
     id_competencia BIGINT NOT NULL
 );
 
+-- La decisión del titular se registra en la asociación directa. Las asociaciones históricas conservan su propio estado.
 CREATE TABLE IF NOT EXISTS solicitud_profesional (
     id_solicitud BIGINT NOT NULL,
     id_profesional BIGINT NOT NULL,
@@ -230,6 +234,7 @@ CREATE TABLE IF NOT EXISTS coordinacion_solicitud (
     fecha_registro TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
+-- La fecha indica la programación. La realización requiere una acreditación independiente del mero transcurso del tiempo.
 CREATE TABLE IF NOT EXISTS reunion_solicitud (
     id_reunion BIGSERIAL,
     id_solicitud BIGINT NOT NULL,
@@ -255,6 +260,7 @@ CREATE TABLE IF NOT EXISTS prestacion_servicio (
     CONSTRAINT uq_prestacion_solicitud UNIQUE (id_solicitud)
 );
 
+-- El desglose conserva la comisión aplicada a la operación aunque cambie después la configuración comercial.
 CREATE TABLE IF NOT EXISTS pago (
     id_pago BIGSERIAL,
     id_prestacion BIGINT NOT NULL,
@@ -306,6 +312,7 @@ CREATE TABLE IF NOT EXISTS avance_servicio (
     fecha_registro TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
+-- La versión distingue las entregas de una misma prestación durante las rondas de observación y corrección.
 CREATE TABLE IF NOT EXISTS entrega (
     id_entrega BIGSERIAL,
     id_prestacion BIGINT NOT NULL,
@@ -370,6 +377,7 @@ CREATE TABLE IF NOT EXISTS recomendacion_desarrollo (
     fecha_comunicacion TIMESTAMPTZ
 );
 
+-- El par entidad_tipo y entidad_id identifica el objeto afectado. El usuario puede faltar en eventos de sistema.
 CREATE TABLE IF NOT EXISTS evento_trazabilidad (
     id_evento BIGSERIAL,
     id_usuario BIGINT,

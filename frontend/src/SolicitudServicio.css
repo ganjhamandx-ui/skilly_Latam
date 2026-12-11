@@ -1,3 +1,4 @@
+/* El detalle y la solicitud reutilizan el diálogo con anchos distintos para lectura y edición. */
 .modal-detalle { --sk-ancho-dialogo: 680px; }
 .modal-detalle--solicitud { --sk-ancho-dialogo: 960px; }
 .sk-dialogo-fondo:has(> .modal-detalle) { align-items: start; }
@@ -116,6 +117,7 @@
   background: var(--sk-superficie);
 }
 
+/* El formulario gana columnas solo cuando queda espacio para etiquetas y mensajes de validación. */
 @media (min-width: 640px) {
   .formulario-dos-columnas { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .solicitud-descripcion label:nth-child(2) { grid-column: 1 / -1; }

@@ -1,3 +1,5 @@
+"""Prueba permisos y agregación de los indicadores administrativos."""
+
 from decimal import Decimal
 from types import SimpleNamespace
 from unittest.mock import MagicMock, patch
@@ -9,7 +11,17 @@ from .views import PanelIndicadoresView
 
 
 class PanelIndicadoresTest(SimpleTestCase):
+    """Contrasta el resumen de las bandejas para sesiones con distintos roles."""
     def consultar(self, query="", rol=None):
+        """Invoca el panel con los parámetros y la identidad del caso.
+
+        Args:
+            query (str): Consulta opcional de la URL.
+            rol (str o None): Rol simulado para la solicitud.
+
+        Returns:
+            Response: Respuesta de la vista de indicadores.
+        """
         peticion = APIRequestFactory().get(f"/api/backoffice/indicadores/{query}")
         peticion.session = {}
         if rol:

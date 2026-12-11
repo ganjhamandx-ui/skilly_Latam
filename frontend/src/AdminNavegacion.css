@@ -1,3 +1,4 @@
+/* El mismo menú agrupa enlaces de administración en escritorio y conserva la ruta activa en la banda compacta. */
 .sk-admin-menu {
   min-width: 0;
   color: var(--sk-texto);

@@ -1,3 +1,4 @@
+/* El cuerpo del diálogo absorbe el espaciado exterior de los paneles administrativos reutilizados. */
 .vam-cuerpo > .adm-panel, .vam-cuerpo > .va-panel {
   margin: 0;
   padding: 0;

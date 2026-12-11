@@ -19,11 +19,13 @@ class RegistroConcurrenteTests(SimpleTestCase):
     """Simula registros simultáneos para mantener la unicidad sin respuestas ambiguas."""
 
     def setUp(self):
+        """Prepara los datos del registro y la secuencia observable de eventos de transacción."""
         self.datos = {"correo": "registro@example.invalid", "contrasena": "ficticia"}
         self.eventos = []
 
     @contextmanager
     def savepoint(self):
+        """Simula un punto de guardado para distinguir confirmación y reversión por integridad."""
         self.eventos.append("inicio")
         try:
             yield
@@ -43,6 +45,11 @@ class RegistroConcurrenteTests(SimpleTestCase):
         usuarios.create.side_effect = IntegrityError("conflicto simulado")
 
         def existe():
+            """Exige la reversión antes de consultar si ya existe el usuario.
+
+            Returns:
+                bool: Verdadero para simular una cuenta duplicada.
+            """
             self.assertEqual(self.eventos, ["inicio", "rollback"])
             return True
 
@@ -87,6 +94,16 @@ class CorreoRecuperacionErroresTests(SimpleTestCase):
     """Comprueba el manejo seguro de errores al enviar recuperación de acceso."""
 
     def solicitar(self, usuario, enviados=1, error=None):
+        """Ensaya la respuesta pública y el resultado de la transacción ante un fallo del correo.
+
+        Args:
+            usuario (Usuario o None): Cuenta que devuelve la búsqueda.
+            enviados (int): Cantidad simulada de mensajes enviados.
+            error (Exception o None): Fallo que simula el transporte.
+
+        Returns:
+            tuple: Respuesta y argumentos de salida del bloque atómico.
+        """
         request = SimpleNamespace(data={"correo": "recuperacion@example.invalid"})
         with (
             patch("acceso.views.Usuario.objects") as usuarios,

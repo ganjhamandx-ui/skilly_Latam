@@ -3,6 +3,10 @@ import test from 'node:test'
 import { distribucionOportunidades, prepararIndicadores, segmentosIndicador } from '../src/indicadoresDatos.mjs'
 import { geometriaSector } from '../src/geometriaAnillo.mjs'
 
+/**
+ * Combina importes decimales, estados vacíos y recuentos positivos para detectar pérdidas de precisión y actividad ficticia.
+ * @returns {Object} Una respuesta sintética independiente por prueba.
+ */
 function resumen() {
   return {
     indicadores: { profesionales: 4, solicitudes: 1, prestaciones: 0, pagos: 2 },

@@ -836,7 +836,15 @@ class PagosAdministracionView(APIView):
             status=status.HTTP_200_OK,
         )
 def entregas_para_liberacion(prestacion):
-    """El detalle y la decisión económica consideran la misma versión más reciente."""
+    """Ordena las entregas con el mismo criterio para mostrar y resolver la liberación.
+
+    Args:
+        prestacion (PrestacionServicio): Contrato cuyo trabajo se está revisando.
+
+    Returns:
+        QuerySet[Entrega]: Todas las versiones, de mayor a menor. Ante un empate
+        se prioriza la fecha de entrega y después el identificador más alto.
+    """
     return Entrega.objects.filter(id_prestacion=prestacion).order_by(
         "-version", "-fecha_entrega", "-id_entrega",
     )

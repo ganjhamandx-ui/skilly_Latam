@@ -16,6 +16,14 @@ _PARAMETRO = re.compile(
 
 
 def ocultar(valor):
+    """Sustituye referencias privadas, consultas y valores sensibles reconocidos en una URL.
+
+    Args:
+        valor (object): Mensaje o argumento individual del registro.
+
+    Returns:
+        object: Texto saneado o el objeto de entrada si no era una cadena.
+    """
     if not isinstance(valor, str):
         return valor
     texto = _RUTA.sub(r"\1[privado]", valor)
@@ -24,7 +32,16 @@ def ocultar(valor):
 
 
 class FiltroRutasPrivadas(logging.Filter):
+    """Sanea los campos del registro antes de que los manejadores formateen el mensaje."""
     def filter(self, record):
+        """Actualiza el mensaje y los argumentos inmediatos en el mismo registro.
+
+        Args:
+            record (logging.LogRecord): Entrada enviada al manejador.
+
+        Returns:
+            bool: Verdadero para conservar el evento una vez ocultas las referencias.
+        """
         # Mantener la plantilla y los argumentos numéricos del servidor de Django.
         record.msg = ocultar(record.msg)
         if isinstance(record.args, tuple):

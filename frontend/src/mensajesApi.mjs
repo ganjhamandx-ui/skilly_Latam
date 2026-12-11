@@ -16,12 +16,23 @@ const tecnico = /\b(?:traceback|internal server error|http\s*[45]\d\d|error\s+[4
 const credencialesAusentes = /credenciales de autenticaci[oó]n no se proveyeron|authentication credentials were not provided/i
 const falloConexion = /failed to fetch|network\s?error|load failed|connection (?:lost|refused)|error de red/i
 
+/**
+ * Descarta mensajes extensos o con detalles técnicos antes de mostrarlos al usuario.
+ * @param {unknown} valor Valor de un campo de respuesta.
+ * @returns {string} Mensaje recortado o cadena vacía.
+ */
 function textoSeguro(valor) {
   return typeof valor === 'string' && valor.trim().length <= 600 && !tecnico.test(valor)
     ? valor.trim()
     : ''
 }
 
+/**
+ * Agrupa solo los errores de los campos conocidos del formulario.
+ * @param {Object} datos Respuesta de validación.
+ * @param {string[]} nombres Nombres asociados a controles visibles.
+ * @returns {Object} Mensajes legibles indexados por campo.
+ */
 export function erroresDeCampos(datos, nombres) {
   return Object.fromEntries(nombres.flatMap((nombre) => {
     const valor = datos?.[nombre]
@@ -30,6 +41,13 @@ export function erroresDeCampos(datos, nombres) {
   }))
 }
 
+/**
+ * Elige el aviso de interfaz según la sesión, el código HTTP y los errores legibles de DRF.
+ * @param {Object} datos Contenido de la respuesta, si está disponible.
+ * @param {number} estado Estado HTTP.
+ * @param {Object} [opciones] La opción incierto advierte de escrituras sin resultado confirmado.
+ * @returns {string} Mensaje que puede presentarse al usuario.
+ */
 export function mensajeApi(datos, estado, { incierto = false } = {}) {
   if (estado >= 500) return incierto ? resultadoIncierto : errorServidor
   if (estado === 401) return mensajesEstado[401]
@@ -47,6 +65,13 @@ export function mensajeApi(datos, estado, { incierto = false } = {}) {
   return mensajesEstado[estado] || errorServidor
 }
 
+/**
+ * Traduce errores de red, cancelación o lectura sin revelar el diagnóstico interno.
+ * @param {Error} error Excepción de la petición.
+ * @param {string} [alternativa] Mensaje usado si no hay detalle publicable.
+ * @param {Object} [opciones] La opción incierto distingue una escritura cuya respuesta se perdió.
+ * @returns {string} Aviso para mostrar junto a la operación.
+ */
 export function mensajeExcepcion(error, alternativa = errorServidor, { incierto = false } = {}) {
   const mensaje = typeof error?.message === 'string' ? error.message : ''
   if (error?.name === 'AbortError') return alternativa

@@ -79,6 +79,7 @@
   align-items: start;
   gap: var(--sk-espacio-3);
 }
+/* Cada expediente reúne su estado, las alternativas y la cronología sin mezclar decisiones entre solicitudes. */
 .rea-expediente {
   min-width: 0;
   border: 1px solid var(--sk-borde);

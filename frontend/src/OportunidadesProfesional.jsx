@@ -24,10 +24,23 @@ function fecha(valor) {
   return fechaConvertida.toLocaleDateString('es-CL')
 }
 
+/**
+ * Permite al titular aceptar la solicitud directa o fundamentar su rechazo, evitando envíos
+ * simultáneos.
+ * @param {Object} props Propiedades de Decision.
+ * @param {Object} props.item Oportunidad que se está revisando.
+ * @param {Function} props.actualizar Comunica a la bandeja los estados confirmados por la API.
+ * @returns {import('react').ReactElement} Acciones de decisión y formulario de rechazo.
+ */
 function Decision({ item, actualizar }) {
   const [rechazar, setRechazar] = useState(false)
   const [ocupado, setOcupado] = useState(false)
   const [error, setError] = useState('')
+  /**
+   * Envía la decisión del titular y actualiza la oportunidad cuando Django confirma el estado.
+   * @param {Object} datos Acción y, para el rechazo, motivo y observación.
+   * @returns {Promise<void>} Resultado reflejado en la bandeja o aviso de error.
+   */
   async function enviar(datos) {
     if (ocupado) return
     setOcupado(true)
@@ -55,6 +68,12 @@ function Decision({ item, actualizar }) {
   </div>
 }
 
+/**
+ * Alterna la bandeja del titular y la lectura individual sin apilar ventanas.
+ * @param {Object} props Propiedades de OportunidadesProfesional.
+ * @param {Object} props.bandeja Estado, recarga y actualización del hook de oportunidades.
+ * @returns {import('react').ReactElement} Listado progresivo, detalle o estado de la consulta.
+ */
 export default function OportunidadesProfesional({ bandeja }) {
   const { oportunidades, cargando, error, recargar, actualizarDecision } = bandeja
   const [numero, setNumero] = useState(null)
@@ -65,6 +84,9 @@ export default function OportunidadesProfesional({ bandeja }) {
 
   useEffect(() => { if (numero !== null) tituloDetalle.current?.focus() }, [numero])
 
+  /**
+   * Restablece la lista y devuelve el foco al botón de la solicitud consultada.
+   */
   function volver() {
     setNumero(null)
     requestAnimationFrame(() => lista.current?.querySelector(`[aria-label="Ver detalle de la solicitud #${numero}"]`)?.focus())

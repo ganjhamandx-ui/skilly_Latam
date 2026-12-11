@@ -8,6 +8,7 @@ from .registros import FiltroRutasPrivadas
 
 
 class RegistrosTests(SimpleTestCase):
+    """Comprueba que las rutas privadas se oculten y las rutas públicas conserven el diagnóstico."""
     def test_rutas_de_los_seis_modulos(self):
         for ruta in (
             "solicitudes/seguimiento",

@@ -96,7 +96,14 @@ def error(mensaje, codigo=status.HTTP_409_CONFLICT):
 
 
 def primer_error_validacion(exc):
-    """Extrae un mensaje legible desde errores anidados de DRF."""
+    """Extrae el primer detalle legible de los errores anidados de entrada.
+
+    Args:
+        exc (ValidationError): Error de validación con diccionarios o listas de detalles.
+
+    Returns:
+        str: Mensaje destinado a la respuesta de la API.
+    """
 
     detalle = exc.detail
     for _ in range(3):
@@ -134,7 +141,14 @@ def politica_aceptada(data):
 
 
 def horario(bloque):
-    """Serializa los campos horarios de un bloque o devuelve nulo."""
+    """Prepara los datos horarios de una alternativa para el expediente bilateral.
+
+    Args:
+        bloque (Disponibilidad o None): Franja que se quiere mostrar.
+
+    Returns:
+        dict o None: Identificador, fecha y horas del bloque, o ausencia de franja.
+    """
 
     if bloque is None:
         return None
@@ -147,7 +161,14 @@ def horario(bloque):
 
 
 def comienzo(bloque):
-    """Obtiene el inicio del bloque en la zona horaria configurada."""
+    """Reconstruye el inicio local del bloque para decidir su vigencia.
+
+    Args:
+        bloque (Disponibilidad): Franja almacenada con fecha y hora separadas.
+
+    Returns:
+        datetime: Inicio consciente de zona horaria.
+    """
 
     return timezone.make_aware(
         datetime.combine(bloque.fecha, bloque.hora_inicio),
@@ -251,6 +272,14 @@ def inicio_vencido(prestacion, reserva=None):
 
 
 def horario_vencido(bloque):
+    """Evalúa si la franja dejó de ser seleccionable por su hora de inicio.
+
+    Args:
+        bloque (Disponibilidad o None): Bloque propuesto para sustituir la reserva.
+
+    Returns:
+        bool: Verdadero si el bloque ya empezó y rigen las restricciones temporales.
+    """
     return bool(bloque and restricciones_temporales_activas() and comienzo(bloque) <= ahora_funcional())
 
 
@@ -533,7 +562,14 @@ def registrar_alternativas(obj, prestacion, profesional, data, origen, estado):
 
 
 def detalle_bloques(bloques):
-    """Construye una descripción auditable de los bloques propuestos."""
+    """Resume las alternativas identificables en el historial del cambio de cita.
+
+    Args:
+        bloques (Iterable[Disponibilidad]): Bloques que formaron parte de la propuesta.
+
+    Returns:
+        str: Identificadores y horarios en el orden recibido.
+    """
 
     return "; ".join(
         f"#{bloque.pk}: {bloque.fecha} {bloque.hora_inicio:%H:%M}–{bloque.hora_fin:%H:%M}"

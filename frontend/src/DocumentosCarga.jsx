@@ -206,6 +206,10 @@ export default function DocumentosCarga() {
   }
 
   
+  /**
+   * Prepara la sustitución solo cuando la política permite corregir la versión seleccionada.
+   * @param {Object} documento Antecedente con identificador y tipo de documento.
+   */
   function prepararNuevaVersion(documento) {
     if (!accionCargaDocumento(documento, politica)) return
     setTipo(String(documento.tipo_documento || ''))

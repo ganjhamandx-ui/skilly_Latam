@@ -388,7 +388,15 @@ class SolicitudServicioPublicaSerializer(
         self,
         solicitud,
     ):
-        """Genera la referencia privada de seguimiento para la solicitud."""
+        """Firma la referencia que se entrega para el seguimiento privado.
+
+        Args:
+            solicitud (SolicitudServicio): Solicitud persistida junto a su contacto.
+
+        Returns:
+            str: Referencia con integridad verificable. La firma no cifra los datos,
+            por lo que el enlace debe mantenerse fuera de los registros públicos.
+        """
         return crear_referencia_seguimiento(
             solicitud
         )
@@ -443,7 +451,15 @@ class SolicitudServicioPublicaSerializer(
         self,
         solicitud,
     ):
-        """Presenta la reserva vigente o pendiente con su bloque horario."""
+        """Distingue una franja pendiente de pago de una reserva confirmada.
+
+        Args:
+            solicitud (SolicitudServicio): Expediente al que se asocian las reservas.
+
+        Returns:
+            dict | None: Estado y horario de la reserva activa o pendiente más reciente.
+            Solo ACTIVA marca confirmada. Si ambas clases de reserva faltan, devuelve None.
+        """
         reserva = (
             ReservaDisponibilidad.objects
             .select_related(
@@ -551,7 +567,15 @@ class SeguimientoSolicitudServicioSerializer(
         self,
         solicitud,
     ):
-        """Presenta la reserva activa o pendiente en el seguimiento privado."""
+        """Selecciona el horario que debe aparecer en el seguimiento privado.
+
+        Args:
+            solicitud (SolicitudServicio): Expediente recuperado para la consulta.
+
+        Returns:
+            dict | None: Identificadores y horario del registro ACTIVA o PENDIENTE_PAGO
+            más reciente, o None cuando solo hay antecedentes sin vigencia o no hay reserva.
+        """
         reserva = (
             ReservaDisponibilidad.objects
             .select_related(

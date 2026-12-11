@@ -4,6 +4,12 @@ import { datosRealizacion } from '../src/realizacionReunion.mjs'
 
 const control = { id_reunion: 3, id_reserva: 8, impedimento: null }
 const reunion = { id_reunion: 3, estado: 'AGENDADA', fecha_hora: '2026-12-14T09:00:00-03:00' }
+/**
+ * Prueba la acreditación con un folio que necesita normalización y una confirmación explícita.
+ * @param {Object} c Control de realización devuelto por el servidor.
+ * @param {Object} r Versión de la reunión visible en la interfaz.
+ * @returns {Object|null} Datos que se enviarían o null si la reunión no es acreditable.
+ */
 const preparar = (c, r) => datosRealizacion(c, r, 'ACTA', ' ES4-10 ', true)
 
 test('La confirmación identifica la versión reservada y omite la identidad del cliente', () => {

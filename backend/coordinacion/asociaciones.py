@@ -46,7 +46,20 @@ class ConfirmarAsociacionSolicitudProfesionalView(
         id_solicitud,
         id_profesional,
     ):
-        """Confirma una propuesta histórica del titular bajo control del responsable."""
+        """Confirma una propuesta histórica sin suplantar la decisión directa del profesional.
+
+        Args:
+            request (Request): Sesión del responsable administrativo.
+            id_solicitud (int): Solicitud cuyo vínculo se contrasta bajo bloqueo.
+            id_profesional (int): Profesional asociado a la solicitud.
+
+        Returns:
+            Response: Asociación confirmada o previa, 404 si falta la asociación y 409 ante un
+                flujo o estado incompatible.
+
+        Raises:
+            Http404: La solicitud ya no existe.
+        """
         solicitud = get_object_or_404(
             SolicitudServicio,
             id_solicitud=id_solicitud,

@@ -17,11 +17,29 @@ from seguimiento.liquidacion_cancelacion_e3 import LiquidacionCancelacionE3
 
 
 def escenarios(admin, prof, org, perfil, servicio):
+    """Contrasta titularidad, registro de evidencia y efectos de resolver una controversia sobre el
+    pago.
+
+    Args:
+        admin (Client): Sesión administrativa de prueba.
+        prof (Client): Sesión del profesional sintético.
+        org (Client): Cliente de la organización que usa la referencia privada.
+        perfil (Profesional): Perfil validado.
+        servicio (Servicio): Oferta publicada en el banco aislado.
+    """
     assert settings.DATABASES["default"]["NAME"] == "skilly_flujos_aislados"
     op = v.operacion
     dia = v.timezone.localdate() + timedelta(days=3)
 
     def bloque(hora):
+        """Reserva una franja de media hora en los datos de ensayo del profesional.
+
+        Args:
+            hora (int): Hora local de inicio.
+
+        Returns:
+            int: Identificador de la disponibilidad creada.
+        """
         return v.disponibilidad(prof, dia, f"{hora}:00", f"{hora}:30")["disponibilidad"][
             "id_disponibilidad"
         ]
@@ -39,6 +57,11 @@ def escenarios(admin, prof, org, perfil, servicio):
     }
 
     def solicitar():
+        """Envía la solicitud pública preparada para el servicio y conserva su referencia.
+
+        Returns:
+            dict: Solicitud devuelta por la API.
+        """
         return op(org, "Organización", "enviar_solicitud_servicio_publica", 201, datos)["solicitud"]
 
     s = solicitar()
@@ -457,7 +480,16 @@ def escenarios(admin, prof, org, perfil, servicio):
 
 
 def carreras(admin, prof, org, perfil, servicio):
-    """Dos clientes con sesiones/CSRF válidos compiten usando conexiones reales."""
+    """Hace competir clientes independientes por la misma disponibilidad y por la decisión de la
+    solicitud.
+
+    Args:
+        admin (Client): Sesión administrativa de prueba.
+        prof (Client): Sesión del profesional sintético.
+        org (Client): Cliente de la organización que usa la referencia privada.
+        perfil (Profesional): Perfil validado.
+        servicio (Servicio): Oferta publicada en el banco aislado.
+    """
     from concurrent.futures import ThreadPoolExecutor
     from threading import Barrier
 
@@ -480,9 +512,25 @@ def carreras(admin, prof, org, perfil, servicio):
     }
 
     def competir(cliente, ruta, entradas, esperados):
+        """Sincroniza las escrituras con una barrera y contrasta sus respuestas y conexiones.
+
+        Args:
+            cliente (Client): Sesión cuyas cookies heredan los participantes.
+            ruta (str): Endpoint local que recibe los intentos.
+            entradas (Iterable): Cuerpos enviados por los trabajadores.
+            esperados (list): Códigos HTTP esperados tras ordenar el resultado.
+        """
         barrera = Barrier(2)
 
         def ejecutar(payload):
+            """Ejecuta un intento concurrente con conexión y credencial CSRF propias.
+
+            Args:
+                payload (dict): Cuerpo que se envía tras liberar la barrera.
+
+            Returns:
+                tuple: Identificador del proceso PostgreSQL y estado HTTP.
+            """
             c = v.cliente()
             c.cookies.update(cliente.cookies)
             try:
@@ -526,6 +574,7 @@ def carreras(admin, prof, org, perfil, servicio):
 
 
 def main():
+    """Selecciona la prueba de controversias o concurrencia y prepara el entorno de ensayo."""
     import argparse
     import logging
     from contextlib import nullcontext

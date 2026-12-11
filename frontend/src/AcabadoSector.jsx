@@ -1,5 +1,13 @@
 import './ValidacionProfesionalGrafico.css'
 
+/**
+ * Define los degradados que dan relieve a un sector y los aísla de otros gráficos.
+ * @param {Object} props Propiedades de AcabadoSector.
+ * @param {string} props.id Prefijo único de las referencias SVG.
+ * @param {string} props.color Pigmento base.
+ * @param {number} props.r Radio horizontal en unidades SVG.
+ * @returns {import('react').ReactElement} Grupo de definiciones de iluminación.
+ */
 export default function AcabadoSector({ id, color, r }) {
   return <g style={{ '--pigmento': color }}>
     <linearGradient id={id + '-superior'} x1="0" y1="0" x2=".8" y2="1">

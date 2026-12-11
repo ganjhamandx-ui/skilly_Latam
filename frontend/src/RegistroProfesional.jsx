@@ -59,6 +59,10 @@ export default function RegistroProfesional({ onRegistrado }) {
     evento.preventDefault()
     const form = evento.currentTarget
 
+    /**
+     * Asocia los errores del registro y dirige el foco al primer control afectado.
+     * @param {Object} campos Mensajes asociados a los campos de alta.
+     */
     function mostrarErrores(campos) {
       setErrores(campos)
       enfocarPrimerError(form)
@@ -155,9 +159,19 @@ export default function RegistroProfesional({ onRegistrado }) {
     }
   }
 
+  /**
+   * Relaciona cada campo inválido con su aviso accesible.
+   * @param {string} campo Nombre del campo del registro.
+   * @returns {Object} Atributos de accesibilidad para el control.
+   */
   const atributosError = (campo) => errores[campo]
     ? { 'aria-invalid': true, 'aria-describedby': `rp-error-${campo}` }
     : {}
+  /**
+   * Renderiza el aviso de validación con el identificador que referencia el campo.
+   * @param {string} campo Clave que tiene el mensaje en el formulario.
+   * @returns {React.ReactNode} Mensaje si el campo tiene un error.
+   */
   const mostrarCampo = (campo) => errores[campo] && (
     <p className="rp-error-campo" id={`rp-error-${campo}`}>{errores[campo]}</p>
   )

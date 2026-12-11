@@ -41,6 +41,15 @@ op = v.operacion
 
 
 def programada(*args, **kwargs):
+    """Sustituye la hora solo al resolver la entrevista sintética de preparación.
+
+    Args:
+        *args (tuple): Cliente, actor, operación y resultado esperado.
+        **kwargs (dict): Opciones de la petición de prueba.
+
+    Returns:
+        object: Resultado del cliente de integración.
+    """
     if args[2] == "resolver-entrevista-validacion-admin" and args[3] == 200:
         fin = datetime.combine(v.DIA, time(10, 5), tzinfo=v.ZONA)
         with patch("profesionales.views_resultado_entrevista_admin.ahora_funcional", return_value=fin):
@@ -49,6 +58,14 @@ def programada(*args, **kwargs):
 
 
 def preparar(nombre):
+    """Inicializa datos mínimos en una base sin usuarios y habilita un servicio contratable.
+
+    Args:
+        nombre (str): Escenario que determina la comisión de prueba.
+
+    Returns:
+        tuple: Tres clientes, perfil profesional y servicio publicado.
+    """
     assert not v.Usuario.objects.exists()
     for clave, valor in (
         ("comision_porcentaje", "8.50" if nombre == "controversia" else "8.00"),
@@ -90,10 +107,26 @@ def preparar(nombre):
 
 
 def slot(h):
+    """Abre un bloque de treinta minutos en la fecha común del ensayo.
+
+    Args:
+        h (int): Hora local de inicio.
+
+    Returns:
+        int: Identificador del bloque.
+    """
     return v.disponibilidad(p, dia, f"{h:02}:00", f"{h:02}:30")["disponibilidad"]["id_disponibilidad"]
 
 
 def nueva(b):
+    """Crea una solicitud directa de la organización de ensayo.
+
+    Args:
+        b (int): Clave del bloque de disponibilidad del profesional.
+
+    Returns:
+        dict: Datos de la nueva solicitud y referencia privada.
+    """
     return op(
         o,
         "Organización",
@@ -113,11 +146,24 @@ def nueva(b):
 
 
 def post(c, r, d):
+    """Envía el cuerpo JSON con el token CSRF del cliente para medir también respuestas negativas.
+
+    Args:
+        c (Client): Sesión que ejecuta la prueba.
+        r (str): Ruta resuelta en Django.
+        d (dict): Cuerpo de la operación.
+
+    Returns:
+        int: Estado HTTP observado.
+    """
     t = c.get(reverse("csrf_token")).json()["csrfToken"]
     return c.post(r, d, content_type="application/json", HTTP_X_CSRFTOKEN=t).status_code
 
 
 def contrastar():
+    """Contrasta límites de inicio, visibilidad de reservas, retiro y respuesta a un bloque
+    vencido.
+    """
     from marketplace.serializers import ServicioMarketplaceSerializer
 
     results = {}
@@ -151,11 +197,29 @@ def contrastar():
 
 
 def check(label, expected, actual):
+    """Registra el valor persistido y detiene el recorrido ante la primera discrepancia.
+
+    Args:
+        label (str): Invariante comprobada.
+        expected (object): Valor de referencia.
+        actual (object): Lectura obtenida.
+
+    Raises:
+        AssertionError: La lectura no coincide con la referencia.
+    """
     v.tarjeta("PostgreSQL", label, expected, actual)
     assert actual == expected, (label, expected, actual)
 
 
 def contrato(h):
+    """Contrata en el horario indicado y comprueba agenda, moneda y reparto del pago.
+
+    Args:
+        h (int): Hora de inicio del bloque sintético.
+
+    Returns:
+        tuple: Prestación, pago, referencia y solicitud del ensayo.
+    """
     caso = v.contratar(a, p, o, perfil, service, slot(h), f"caso{h}")
     reunion = ReunionSolicitud.objects.get(id_solicitud_id=caso[3])
     check(
@@ -179,6 +243,18 @@ def contrato(h):
 
 
 def reserva(sid):
+    """Busca la única reserva activa que debe respaldar la cita de ensayo.
+
+    Args:
+        sid (int): Identificador de solicitud.
+
+    Returns:
+        ReservaDisponibilidad: Reserva activa de la solicitud.
+
+    Raises:
+        ReservaDisponibilidad.DoesNotExist: No queda ninguna reserva activa.
+        ReservaDisponibilidad.MultipleObjectsReturned: Hay más de una reserva activa.
+    """
     return ReservaDisponibilidad.objects.get(id_solicitud_id=sid, estado="ACTIVA")
 
 
@@ -186,6 +262,14 @@ AGENDA = "gestion_agenda_prestacion_administracion"
 
 
 def declaracion(caso):
+    """Captura la versión actual de la cita y añade una referencia de acta ficticia.
+
+    Args:
+        caso (tuple): Identificadores de prestación y pago, referencia firmada y solicitud.
+
+    Returns:
+        dict: Cuerpo de la declaración para probar vigencia y duplicados.
+    """
     reunion = ReunionSolicitud.objects.get(id_solicitud_id=caso[3], estado="AGENDADA")
     return {
         "accion": ACCION,
@@ -199,12 +283,29 @@ def declaracion(caso):
 
 
 def termino(caso):
+    """Aísla la lectura temporal del validador en el instante exacto de término del bloque.
+
+    Args:
+        caso (tuple): Identificadores de prestación y pago, referencia firmada y solicitud.
+
+    Returns:
+        context manager: Sustitución limitada al validador de realización.
+    """
     bloque = reserva(caso[3]).id_disponibilidad
     fin = datetime.combine(bloque.fecha, bloque.hora_fin, tzinfo=v.ZONA)
     return patch("coordinacion.realizacion.ahora_funcional", return_value=fin)
 
 
 def comprobar_acta(caso, datos):
+    """Exige un evento y un movimiento con la misma fecha y el responsable autenticado.
+
+    Args:
+        caso (tuple): Identificadores de prestación y pago, referencia firmada y solicitud.
+        datos (dict): Declaración enviada al servicio.
+
+    Returns:
+        int: Clave del único evento de acreditación.
+    """
     reunion = ReunionSolicitud.objects.get(pk=datos["id_reunion"])
     evento = EventoTrazabilidad.objects.get(
         entidad_tipo="reunion_solicitud", entidad_id=reunion.pk, accion=ACCION
@@ -226,6 +327,15 @@ def comprobar_acta(caso, datos):
 
 
 def acreditar(caso):
+    """Prueba fecha futura, perfiles sin permiso, CSRF, datos ajenos, confirmación válida y
+    reintentos.
+
+    Args:
+        caso (tuple): Identificadores de prestación y pago, referencia firmada y solicitud.
+
+    Returns:
+        dict: Declaración usada para verificar el historial después del cierre.
+    """
     datos = declaracion(caso)
     args = (caso[0],)
     ruta = reverse(AGENDA, args=args)
@@ -285,6 +395,7 @@ def acreditar(caso):
 
 
 def reagendas():
+    """Ensaya las dos rutas de reagendamiento y distingue la versión vigente de la reemplazada."""
     for h, inicia in [(8, False), (10, True)]:
         caso = contrato(h)
         anterior = declaracion(caso)
@@ -434,6 +545,9 @@ def reagendas():
 
 
 def fin():
+    """Compara cierres con y sin declaración y comprueba la comisión histórica y la liberación
+    única.
+    """
     # Control negativo independiente, con el mismo recorrido de entrega y cierre.
     with transaction.atomic():
         control = contrato(8)
@@ -460,6 +574,11 @@ def fin():
     ParametroSistema.objects.filter(clave="comision_porcentaje").update(valor_actual="9.00")
 
     def detalle():
+        """Consulta la vista del pago del contrato actual con la sesión administrativa.
+
+        Returns:
+            dict: Detalle económico observado en ese punto de la prueba.
+        """
         return op(
             a, "Administración", "detalle_pago_administracion", 200, args=(caso[1],), metodo="get"
         )
@@ -492,6 +611,15 @@ def fin():
     op(o, "Organización", "reagenda_administracion", 403, metodo="get")
 
     def observar(*args, **kwargs):
+        """Comprueba la aceptación de la entrega inmediatamente antes de solicitar la liberación.
+
+        Args:
+            *args (tuple): Argumentos posicionales de la operación.
+            **kwargs (dict): Opciones de envío y resolución de ruta.
+
+        Returns:
+            object: Respuesta original de la prueba.
+        """
         if args[2] == "liberar_pago_administracion" and args[3] == 200:
             check(
                 "Última entrega aceptada antes de liberar", True, detalle()["ultima_entrega_aceptada"]
@@ -541,11 +669,25 @@ def fin():
 
 
 def cancelar():
+    """Contrasta cancelaciones de ambas partes y la conservación de una cita ya acreditada."""
     for h, inicia in [(8, False), (11, True)]:
         caso = contrato(h)
         datos = declaracion(caso)
 
         def observar_cancelacion(*args, caso=caso, datos=datos, **kwargs):
+            """Intenta acreditar en los estados intermedios de una cancelación para verificar el
+            bloqueo.
+
+            Args:
+                *args (tuple): Argumentos que identifican la operación.
+                caso (tuple): Identificadores de prestación y pago, referencia firmada y
+                    solicitud.
+                datos (dict): Declaración preparada antes de cancelar.
+                **kwargs (dict): Opciones del cliente de integración.
+
+            Returns:
+                object: Resultado de la operación original.
+            """
             resultado = op(*args, **kwargs)
             if args[2] in ("cancelacion_profesional_e3", "cancelacion_empresa_e3") and args[3] == 201:
                 with termino(caso):
@@ -614,12 +756,30 @@ def cancelar():
 
 
 def carreras():
+    """Enfrenta escrituras simultáneas sobre bloques, reagendamiento y confirmación de la reunión."""
     extra.carreras(a, p, o, perfil, service)
 
     def competir(url, datos, esperados, sesion=None):
+        """Libera dos peticiones en paralelo y compara el par de estados HTTP sin depender del
+        orden.
+
+        Args:
+            url (str): Ruta bajo prueba.
+            datos (dict): Cuerpo común de las peticiones.
+            esperados (list): Códigos ordenados esperados.
+            sesion (Client o None): Sesión explícita cuando la acción es administrativa.
+        """
         barrera = Barrier(2)
 
         def ejecutar(i):
+            """Ejecuta una escritura tras la barrera y cierra las conexiones de su trabajador.
+
+            Args:
+                i (int): Índice del participante en la ejecución paralela.
+
+            Returns:
+                int: Código HTTP observado.
+            """
             client = v.cliente()
             client.cookies.update((sesion or (p if datos.get("hora_fin") else o)).cookies)
             try:

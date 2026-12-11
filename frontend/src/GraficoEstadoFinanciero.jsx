@@ -9,6 +9,12 @@ const radio = 103, interior = 64, escala = .87, grosor = 11
 const formatoPorcentaje = new Intl.NumberFormat('es-CL', { maximumFractionDigits: 2 })
 const pista = corona(radio, interior, -180, 0, escala)
 
+/**
+ * Conserva la distinción entre importes pequeños, cero y el total tras redondear.
+ * @param {number} valor Monto de la categoría.
+ * @param {number} total Suma positiva de los montos comparados.
+ * @returns {string} Porcentaje o límite de redondeo.
+ */
 function porcentaje(valor, total) {
   const n = valor / total * 100
   if (valor > 0 && n < .005) return '<0,01 %'
@@ -16,16 +22,33 @@ function porcentaje(valor, total) {
   return formatoPorcentaje.format(n) + ' %'
 }
 
+/**
+ * Proyecta el punto del semicírculo financiero en el plano del SVG.
+ * @param {number} r Radio horizontal en unidades SVG.
+ * @param {number} angulo Ángulo en grados.
+ * @returns {number[]} Par de coordenadas proyectadas.
+ */
 function punto(r, angulo) {
   const rad = angulo * Math.PI / 180
   return [r * Math.cos(rad), r * escala * Math.sin(rad)]
 }
 
+/**
+ * Traza el borde de cierre entre los radios de la cara y su base.
+ * @param {number} angulo Ángulo en grados.
+ * @returns {string} Trayectoria del extremo del sector.
+ */
 function extremo(angulo) {
   const [x, y] = punto(radio, angulo)
   return `M ${x},${y} L ${punto(interior, angulo)} v ${grosor} L ${x},${y + grosor} Z`
 }
 
+/**
+ * Compara fondos retenidos y liberados en CLP y permite seleccionar cada importe.
+ * @param {Object} props Propiedades de GraficoEstadoFinanciero.
+ * @param {Object[]} props.filas Filas financieras preparadas desde el resumen administrativo.
+ * @returns {import('react').ReactElement} Semianillo con detalle de selección y valores financieros.
+ */
 export default function GraficoEstadoFinanciero({ filas }) {
   const uid = useId()
   const caja = useRef(null)
@@ -46,6 +69,12 @@ export default function GraficoEstadoFinanciero({ filas }) {
       cortes: extremo(inicio) + ' ' + extremo(fin),
     }
   })
+  /**
+   * Vincula una cara al material de su propio sector.
+   * @param {Object} p Sector con su geometría y su estado.
+   * @param {string} parte Acabado de la superficie.
+   * @returns {string} Referencia SVG del degradado.
+   */
   const pintura = (p, parte) => `url(#${p.idMaterial}-${parte})`
 
   return <div ref={caja} className="fg-finanzas">

@@ -2,6 +2,12 @@ import { useEffect, useState } from 'react'
 import { accionContrato } from './accionContrato.mjs'
 import { formatoMonetario } from './precios.mjs'
 
+/**
+ * Carga los expedientes del servicio del titular y actualiza el detalle al registrar un descargo.
+ * @param {Object} props Propiedades de ControversiasPrestacion.
+ * @param {number} props.id Prestación consultada por la sesión profesional.
+ * @returns {import('react').ReactElement} Controversias, cancelaciones y acciones de respuesta disponibles.
+ */
 export default function ControversiasPrestacion({ id }) {
   const [casos, setCasos] = useState([])
   const [error, setError] = useState('')
@@ -17,6 +23,12 @@ export default function ControversiasPrestacion({ id }) {
     }).catch(e => { if (!control.signal.aborted) setError(e.message) })
     return () => control.abort()
   }, [url, revision])
+  /**
+   * Envía el descargo y adjunta evidencia únicamente si el profesional seleccionó un archivo.
+   * @param {React.FormEvent} e Envío del formulario de respuesta.
+   * @param {number} expediente Expediente al que pertenece la posición.
+   * @returns {Promise<void>} Actualización del listado o aviso de error.
+   */
   async function responder(e, expediente) {
     e.preventDefault()
     const datos = new FormData(e.currentTarget)

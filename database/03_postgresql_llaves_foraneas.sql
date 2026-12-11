@@ -23,6 +23,7 @@ ALTER TABLE servicio_competencia ADD CONSTRAINT fk_servicio_competencia_id_compe
 ALTER TABLE revision_servicio ADD CONSTRAINT fk_revision_servicio_id_servicio FOREIGN KEY (id_servicio) REFERENCES servicio(id_servicio);
 ALTER TABLE revision_servicio ADD CONSTRAINT fk_revision_servicio_id_usuario_skilly FOREIGN KEY (id_usuario_skilly) REFERENCES usuario(id_usuario);
 ALTER TABLE disponibilidad ADD CONSTRAINT fk_disponibilidad_id_profesional FOREIGN KEY (id_profesional) REFERENCES profesional(id_profesional);
+-- Las dos referencias exigen que existan la franja y la solicitud. La aplicación valida su compatibilidad al reservar.
 ALTER TABLE reserva_disponibilidad ADD CONSTRAINT fk_reserva_disponibilidad_id_disponibilidad FOREIGN KEY (id_disponibilidad) REFERENCES disponibilidad(id_disponibilidad);
 ALTER TABLE reserva_disponibilidad ADD CONSTRAINT fk_reserva_disponibilidad_id_solicitud FOREIGN KEY (id_solicitud) REFERENCES solicitud_servicio(id_solicitud);
 ALTER TABLE contacto_empresa ADD CONSTRAINT fk_contacto_empresa_id_empresa FOREIGN KEY (id_empresa) REFERENCES empresa_solicitante(id_empresa);

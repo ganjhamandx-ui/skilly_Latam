@@ -67,13 +67,22 @@ class SolicitudesEmpresarialesAdministracionView(APIView):
     ]
 
     def get(self, request):
-        """Separa la intermediación histórica y las derivaciones directas persistidas."""
+        """Separa las solicitudes directas de la bandeja de intermediación en la consulta SQL.
+
+        Args:
+            request (Request): Sesión de administración y canal solicitado en la URL.
+
+        Returns:
+            Response: Colección de solicitudes con su estado operativo o 400 por canal
+                desconocido.
+        """
         canal = request.query_params.get("canal", "intermediacion")
         if canal not in ("marketplace", "intermediacion"):
             return Response({"mensaje": "Canal de solicitudes desconocido."}, status=400)
         directa = SolicitudProfesional.objects.filter(id_solicitud_id=OuterRef("pk"), tipo_asociacion="DIRECTA")
         solicitudes = (
             SolicitudServicio.objects
+            # La relación directa sigue identificando el canal incluso después de contratar o cerrar.
             .alias(es_directa=Exists(directa))
             .filter(es_directa=canal == "marketplace")
             .annotate(ultima_coordinacion=Subquery(CoordinacionSolicitud.objects.filter(id_solicitud_id=OuterRef("pk"))

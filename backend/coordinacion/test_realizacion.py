@@ -1,3 +1,5 @@
+"""Pruebas de la declaración, la versión de la reserva y el instante límite de la reunión."""
+
 from datetime import date, datetime, time
 from types import SimpleNamespace
 from unittest.mock import patch
@@ -8,7 +10,11 @@ from .realizacion import ACCION, ZONA, AcreditacionSerializer, impedimento
 
 
 class RealizacionTest(SimpleTestCase):
+    """Aísla los invariantes de acreditación anteriores a la escritura en PostgreSQL."""
     def setUp(self):
+        """Construye una reserva, una cita y una declaración coherentes para variar un dato por
+        prueba.
+        """
         self.datos = {
             "accion": ACCION,
             "id_reunion": 1,

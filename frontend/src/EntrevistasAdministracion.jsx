@@ -6,6 +6,10 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 const RUTA_AGENDA = '/api/profesionales/administracion/entrevistas/'
 const RUTA_BLOQUES = `${RUTA_AGENDA}bloques/`
 
+/**
+ * Desplaza el panel de entrevistas hasta el elemento sin mover la administración de fondo.
+ * @param {?HTMLElement} elemento Destino dentro del diálogo de agenda.
+ */
 function mostrarEnAgenda(elemento) {
   const panel = elemento?.closest('.sk-dialogo')
   if (!panel) return
@@ -179,6 +183,7 @@ export default function EntrevistasAdministracion({ onProcesandoChange }) {
 
   /**
    * Abre un borrador vacío cuando no hay una escritura en curso.
+   * @param {React.MouseEvent} evento Identifica el botón al que debe regresar el foco.
    * @returns {void}
    */
   function iniciarCreacion(evento) {

@@ -51,6 +51,12 @@ export default function ExpedientesCancelacionAdministracionE3() {
   const [resultadoLiquidacion, setResultadoLiquidacion] = useState(null)
 
   const consulta = useRef(0)
+  /**
+   * Reinicia los campos de decisión e identifica la consulta para ignorar respuestas de selecciones
+   * anteriores.
+   * @param {number} id Clave del expediente seleccionado.
+   * @returns {Promise<void>} Finalización de la consulta y actualización del estado visible.
+   */
   async function consultarExpediente(id) {
     const peticion = ++consulta.current
     setError('')

@@ -148,6 +148,11 @@ function useBandejaReagendamientos(url) {
   const [lectura, setLectura] = useState(null)
   const [estado, setEstado] = useState('cargando')
   const [error, setError] = useState('')
+  /**
+   * Carga el expediente de la ruta activa del actor.
+   * @param {AbortSignal} signal Cancela la lectura cuando cambia el contexto.
+   * @returns {Promise<Object>} Lectura de agenda y expedientes de esa ruta.
+   */
   const consultar = useCallback((signal) => {
     if (!url) return Promise.reject(new Error('No se ha seleccionado una prestación.'))
     return solicitudHttp(url, { signal })
@@ -155,6 +160,10 @@ function useBandejaReagendamientos(url) {
   const completar = useCallback((respuesta) => {
     setLectura({ url, datos: respuesta }); setEstado('lista'); setError('')
   }, [url])
+  /**
+   * Conserva la lectura anterior solo si pertenece al mismo expediente y actor.
+   * @param {Error} fallo Error de la última consulta.
+   */
   const fallar = useCallback((fallo) => {
     setLectura((actual) => ({ url, datos: actual?.url === url ? actual.datos : null }))
     setError(mensajeExcepcion(fallo, 'No se pudieron consultar los reagendamientos.'))
@@ -176,6 +185,9 @@ function useBandejaReagendamientos(url) {
 function useActualizacionInterna(cargar, pausada) {
   useEffect(() => {
     // Realiza el sondeo solo con la pestaña visible y mientras no haya una acción en curso.
+    /**
+     * Actualiza la bandeja al volver a verla si la lectura automática no está en pausa.
+     */
     const actualizar = () => {
       if (!pausada && document.visibilityState === 'visible') void cargar()
     }
@@ -255,6 +267,13 @@ function TarjetaReagendamiento({ caso, actor, children }) {
   </details>
 }
 
+/**
+ * Pagina los expedientes de seis en seis y limita la página a los registros disponibles.
+ * @param {Object} props Propiedades de BandejaExpedientes.
+ * @param {Object[]} props.items Expedientes devueltos por la consulta del actor.
+ * @param {Function} props.children Renderiza cada expediente en su contexto.
+ * @returns {import('react').ReactElement} Expedientes de la página actual y controles de navegación.
+ */
 function BandejaExpedientes({ items, children }) {
   const [pagina, setPagina] = useState(0)
   const porPagina = 6
@@ -523,6 +542,9 @@ export function ReagendamientosAdministracion() {
 /**
  * Permite responder propuestas o iniciar un cambio por impedimento con evidencia.
  * Conserva borradores por expediente y pausa las consultas periódicas durante escrituras.
+ * @param {Object} props Enlace con el estado de la ventana profesional.
+ * @param {boolean} props.cargando Indica una operación en curso.
+ * @param {Function} props.setCargando Actualiza el bloqueo compartido durante la petición.
  * @returns {import('react').ReactElement} Bandeja profesional y formulario de solicitud.
  */
 export function ReagendamientosProfesional({ cargando, setCargando }) {

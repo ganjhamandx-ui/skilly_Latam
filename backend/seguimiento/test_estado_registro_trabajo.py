@@ -10,12 +10,20 @@ from .views import EntregasPrestacionProfesionalView, SeguimientoPrestacionProfe
 
 
 class EstadoRegistroTrabajoTests(SimpleTestCase):
+    """Contrasta el estado leído por la vista y el estado obtenido al escribir bajo bloqueo."""
     vistas = (
         (SeguimientoPrestacionProfesionalView, {"estado": "EN_PROGRESO"}),
         (EntregasPrestacionProfesionalView, {"descripcion": "Informe de prueba"}),
     )
 
     def verificar_rechazo(self, estado_inicial, estado_bloqueado=None):
+        """Comprueba que las vistas de trabajo rechacen estados contractuales incompatibles.
+
+        Args:
+            estado_inicial (str): Estado al consultar la prestación.
+            estado_bloqueado (str o None): Estado que simula un cambio concurrente antes de
+                escribir.
+        """
         for vista, datos in self.vistas:
             with self.subTest(vista=vista.__name__, estado_inicial=estado_inicial):
                 solicitud = SimpleNamespace(user=SimpleNamespace(pk=8), data=datos)

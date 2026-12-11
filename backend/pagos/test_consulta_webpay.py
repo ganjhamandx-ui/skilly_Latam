@@ -7,7 +7,11 @@ from . import webpay_empresa_e3 as webpay
 
 
 class ConsultaWebpayTests(SimpleTestCase):
+    """Comprueba que un intento inicializado solo pueda descartarse con datos concluyentes."""
     def setUp(self):
+        """Aísla la identidad de orden y sesión para ensayar las respuestas del proveedor sin
+        tráfico externo.
+        """
         identidad = patch.object(webpay, "datos_intento", return_value=("SKWE331", "SKSE331", ""))
         identidad.start()
         self.addCleanup(identidad.stop)

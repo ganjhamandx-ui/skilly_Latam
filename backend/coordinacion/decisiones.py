@@ -23,21 +23,46 @@ from .models import PrestacionServicio, SolicitudProfesional
 
 
 class EntradaDecision(serializers.Serializer):
+    """Valida la respuesta del titular y exige justificación solo al rechazar."""
     accion = serializers.ChoiceField(choices=["ACEPTAR", "RECHAZAR"])
     motivo = serializers.CharField(max_length=120, required=False)
     observacion = serializers.CharField(max_length=2000, required=False)
 
     def validate(self, attrs):
+        """Comprueba que haya motivo y observación para una decisión negativa.
+
+        Args:
+            attrs (dict): Campos ya convertidos por el serializer.
+
+        Returns:
+            dict: Decisión validada, sin modificar los textos.
+
+        Raises:
+            serializers.ValidationError: El rechazo carece de uno de sus dos fundamentos.
+        """
         if attrs["accion"] == "RECHAZAR" and not (attrs.get("motivo") and attrs.get("observacion")):
             raise serializers.ValidationError("Indica el motivo y la observación del rechazo.")
         return attrs
 
 
 class Comunicacion(serializers.Serializer):
+    """Recibe el texto administrativo que comunica el rechazo a la organización."""
     texto = serializers.CharField(max_length=2000)
 
 
 def transicion(solicitud, asociacion, estado, estado_asociacion, evento, usuario=None, **datos):
+    """Sincroniza la asociación, la solicitud y su auditoría en la transacción llamante.
+
+    Args:
+        solicitud (SolicitudServicio): Expediente bloqueado.
+        asociacion (SolicitudProfesional): Vínculo directo del titular.
+        estado (str): Nuevo estado de la solicitud.
+        estado_asociacion (str): Decisión que debe reflejar el vínculo.
+        evento (str): Clave de la decisión y acción de auditoría.
+        usuario (Usuario o None): Autor autenticado cuando interviene personal de SKILLY o el
+            titular.
+        **datos (dict): Motivo, comunicación o identificador del contacto según la transición.
+    """
     ahora = ahora_funcional()
     asociacion.estado = estado_asociacion
     asociacion.decision_directa = {**(asociacion.decision_directa or {}), evento: {
@@ -53,6 +78,11 @@ def transicion(solicitud, asociacion, estado, estado_asociacion, evento, usuario
 
 
 def liberar(reserva):
+    """Cancela la reserva provisional y conserva la fecha y el motivo del cambio.
+
+    Args:
+        reserva (ReservaDisponibilidad): Reserva pendiente de pago bloqueada por el llamante.
+    """
     reserva.estado = "CANCELADA"
     reserva.fecha_cambio = ahora_funcional()
     reserva.motivo_cambio = "Liberación de reserva provisional antes de contratar."
@@ -60,14 +90,30 @@ def liberar(reserva):
 
 
 class DecisionProfesional(APIView):
+    """Restringe la decisión directa al profesional titular del servicio solicitado."""
     authentication_classes = [SesionSkillyAuthentication]
     permission_classes = [EsProfesional]
 
     @transaction.atomic
     def post(self, request, id_solicitud):
+        """Acepta la oportunidad vigente o libera su reserva y deja el rechazo por comunicar.
+
+        Args:
+            request (Request): Sesión del profesional, acción y fundamento si rechaza.
+            id_solicitud (int): Identificador de la solicitud directa.
+
+        Returns:
+            Response: Estado actualizado o 409 ante decisión previa, reserva caducada o
+                conflicto horario.
+
+        Raises:
+            Http404: No hay solicitud y asociación directa del titular autenticado.
+            serializers.ValidationError: La decisión no satisface los campos exigidos.
+        """
         entrada = EntradaDecision(data=request.data)
         entrada.is_valid(raise_exception=True)
         datos = entrada.validated_data
+        # La decisión y el retiro compiten por la misma solicitud. Se vuelve a validar bajo bloqueo.
         solicitud = get_object_or_404(SolicitudServicio.objects.select_for_update(of=("self",)),
             pk=id_solicitud, id_servicio__id_profesional__id_usuario=request.user)
         asociacion = get_object_or_404(SolicitudProfesional.objects.select_for_update(of=("self",)),
@@ -98,11 +144,25 @@ class DecisionProfesional(APIView):
 
 
 class ComunicarRechazo(APIView):
+    """Reserva la comunicación del rechazo al administrador asignado al expediente."""
     authentication_classes = [SesionSkillyAuthentication]
     permission_classes = [EsAdministracionSkilly]
 
     @requiere_responsable_solicitud
     def post(self, request, id_solicitud):
+        """Publica la comunicación una sola vez en el historial de la decisión directa.
+
+        Args:
+            request (Request): Sesión administrativa y texto dirigido a la organización.
+            id_solicitud (int): Solicitud gestionada por el responsable.
+
+        Returns:
+            Response: Estado RECHAZO_COMUNICADO o 409 si falta un rechazo por comunicar.
+
+        Raises:
+            Http404: No existe el vínculo directo.
+            serializers.ValidationError: El texto no supera la validación.
+        """
         entrada = Comunicacion(data=request.data)
         entrada.is_valid(raise_exception=True)
         solicitud = SolicitudServicio.objects.get(pk=id_solicitud)
@@ -116,11 +176,25 @@ class ComunicarRechazo(APIView):
 
 @method_decorator(csrf_protect, name="dispatch")
 class RetirarSolicitud(APIView):
+    """Autoriza el retiro previo al contrato mediante la referencia privada y CSRF."""
     authentication_classes = []
     permission_classes = [AllowAny]
 
     @transaction.atomic
     def post(self, request, referencia):
+        """Retira la solicitud, su preparación y sus reservas provisionales sin generar cargos.
+
+        Args:
+            request (Request): Petición de la organización protegida por CSRF.
+            referencia (str): Referencia firmada del contacto y de la solicitud.
+
+        Returns:
+            Response: Retiro confirmado, 404 por referencia inválida o 409 si ya hubo
+                consentimiento, pago u otra transición incompatible.
+
+        Raises:
+            Http404: Falta el expediente del contacto o su asociación directa.
+        """
         from seguimiento.aceptacion_politica_e3 import AceptacionPoliticaCancelacion
         ref = leer_referencia_seguimiento(referencia)
         if not ref:

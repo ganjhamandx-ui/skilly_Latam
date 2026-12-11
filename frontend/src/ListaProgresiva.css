@@ -1,3 +1,4 @@
+/* La lista conserva las fichas montadas al ampliar el tramo visible. */
 .ux-lista {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr));
@@ -100,6 +101,7 @@
 .ux-observacion { display: grid; gap: .4rem; margin-top: .75rem; }
 .ux-entrega > small { display: block; margin-top: .6rem; }
 .ux-observacion strong { color: var(--sk-primario-hover); }
+/* El resumen del expediente sigue siendo el control nativo de apertura por teclado. */
 .ux-ficha > summary {
   display: flex;
   align-items: center;
@@ -158,6 +160,7 @@
   outline-offset: 3px;
   border-radius: var(--sk-radio-control);
 }
+/* La respuesta al puntero se reserva a dispositivos que admiten hover. */
 @media (hover: hover) {
   .ux-lista > button:hover, .ux-lista > article:focus-within, .ux-lista > details:hover {
     border-color: var(--sk-primario);

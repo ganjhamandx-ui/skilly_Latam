@@ -11,7 +11,18 @@ from .serializers import GuardarDisponibilidadProfesionalSerializer
 
 @override_settings(SKILLY_DEMO_MODE=False, TIME_ZONE="America/Santiago")
 class HorarioRealTests(SimpleTestCase):
+    """Verifica los límites horarios locales en invierno, verano y edición parcial."""
     def validar(self, instante, inicio, fecha=None):
+        """Valida una disponibilidad frente a un instante controlado.
+
+        Args:
+            instante (str): Instante ISO con zona de referencia.
+            inicio (str): Inicio que se intenta registrar.
+            fecha (str o None): Fecha ISO alternativa para el bloque.
+
+        Returns:
+            dict: Errores del serializer de disponibilidad.
+        """
         fecha = fecha or instante[:10]
         datos = {"fecha": fecha, "hora_inicio": inicio, "hora_fin": "23:59"}
         with patch("config.reloj_demo.ahora_funcional", return_value=datetime.fromisoformat(instante)):

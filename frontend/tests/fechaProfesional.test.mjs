@@ -1,3 +1,5 @@
+/** @file Contrasta los límites de la agenda en Santiago con fechas UTC de verano e invierno. */
+
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { inicioFuturoChile } from '../src/fechaProfesional.mjs'
