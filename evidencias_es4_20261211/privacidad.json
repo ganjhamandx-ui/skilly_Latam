@@ -1,0 +1,7 @@
+{
+  "muestra": "Servidor Django aislado, después de reiniciar con el filtro",
+  "marcadores_ocultacion": 45,
+  "referencias_conocidas_comprobadas": 3,
+  "coincidencias_literales": 0,
+  "tests_filtro": "config.test_registros"
+}

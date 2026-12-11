@@ -1,0 +1,4 @@
+*.json text eol=lf
+*.txt text eol=lf
+*.png binary
+SHA256SUMS text eol=lf

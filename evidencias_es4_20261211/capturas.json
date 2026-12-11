@@ -1,0 +1,224 @@
+[
+  {
+    "archivo": "01_envio_al_titular.png",
+    "fecha_santiago": "2026-12-11T06:27:36-03:00",
+    "ancho": 235,
+    "alto": 22
+  },
+  {
+    "archivo": "01_servicio_y_horario.png",
+    "fecha_santiago": "2026-12-11T06:26:34-03:00",
+    "ancho": 286,
+    "alto": 456
+  },
+  {
+    "archivo": "02_oportunidades_1440.png",
+    "fecha_santiago": "2026-12-11T06:28:56-03:00",
+    "ancho": 1440,
+    "alto": 930
+  },
+  {
+    "archivo": "02_oportunidades_390.png",
+    "fecha_santiago": "2026-12-11T06:28:56-03:00",
+    "ancho": 390,
+    "alto": 930
+  },
+  {
+    "archivo": "02_oportunidades_820.png",
+    "fecha_santiago": "2026-12-11T06:28:56-03:00",
+    "ancho": 820,
+    "alto": 930
+  },
+  {
+    "archivo": "03_detalle_aceptar.png",
+    "fecha_santiago": "2026-12-11T06:28:57-03:00",
+    "ancho": 1000,
+    "alto": 556
+  },
+  {
+    "archivo": "03_detalle_rechazar.png",
+    "fecha_santiago": "2026-12-11T06:28:57-03:00",
+    "ancho": 1000,
+    "alto": 556
+  },
+  {
+    "archivo": "04_respuesta_aceptar.png",
+    "fecha_santiago": "2026-12-11T06:28:57-03:00",
+    "ancho": 1000,
+    "alto": 467
+  },
+  {
+    "archivo": "04_respuesta_rechazar.png",
+    "fecha_santiago": "2026-12-11T06:28:58-03:00",
+    "ancho": 1000,
+    "alto": 467
+  },
+  {
+    "archivo": "05_supervision_inicial.png",
+    "fecha_santiago": "2026-12-11T06:28:08-03:00",
+    "ancho": 492,
+    "alto": 150
+  },
+  {
+    "archivo": "06_rechazo_comunicado.png",
+    "fecha_santiago": "2026-12-11T06:29:03-03:00",
+    "ancho": 492,
+    "alto": 235
+  },
+  {
+    "archivo": "07_condiciones.png",
+    "fecha_santiago": "2026-12-11T06:29:10-03:00",
+    "ancho": 446,
+    "alto": 204
+  },
+  {
+    "archivo": "08_politica_antes_del_pago.png",
+    "fecha_santiago": "2026-12-11T06:29:13-03:00",
+    "ancho": 801,
+    "alto": 836
+  },
+  {
+    "archivo": "09_retiro_sin_cargos.png",
+    "fecha_santiago": "2026-12-11T06:28:51-03:00",
+    "ancho": 1124,
+    "alto": 82
+  },
+  {
+    "archivo": "10_comunicacion_publica.png",
+    "fecha_santiago": "2026-12-11T06:35:16-03:00",
+    "ancho": 1124,
+    "alto": 241
+  },
+  {
+    "archivo": "11_red_interrumpida.png",
+    "fecha_santiago": "2026-12-11T06:35:20-03:00",
+    "ancho": 1081,
+    "alto": 695
+  },
+  {
+    "archivo": "12_bandeja_recuperada.png",
+    "fecha_santiago": "2026-12-11T06:35:20-03:00",
+    "ancho": 1081,
+    "alto": 621
+  },
+  {
+    "archivo": "13_pago_pendiente.png",
+    "fecha_santiago": "2026-12-11T06:36:14-03:00",
+    "ancho": 1187,
+    "alto": 634
+  },
+  {
+    "archivo": "14_verificacion_y_retencion.png",
+    "fecha_santiago": "2026-12-11T06:38:00-03:00",
+    "ancho": 1000,
+    "alto": 1536
+  },
+  {
+    "archivo": "15_reserva_original.png",
+    "fecha_santiago": "2026-12-11T06:38:04-03:00",
+    "ancho": 492,
+    "alto": 293
+  },
+  {
+    "archivo": "16_reunion_agendada.png",
+    "fecha_santiago": "2026-12-11T06:38:05-03:00",
+    "ancho": 492,
+    "alto": 252
+  },
+  {
+    "archivo": "17_retencion_antes_de_entrega.png",
+    "fecha_santiago": "2026-12-11T06:41:07-03:00",
+    "ancho": 1000,
+    "alto": 61
+  },
+  {
+    "archivo": "18_reunion_organizacion.png",
+    "fecha_santiago": "2026-12-11T06:42:18-03:00",
+    "ancho": 1124,
+    "alto": 176
+  },
+  {
+    "archivo": "19_solicitud_organizacion.png",
+    "fecha_santiago": "2026-12-11T06:42:19-03:00",
+    "ancho": 1082,
+    "alto": 352
+  },
+  {
+    "archivo": "20_propuesta.png",
+    "fecha_santiago": "2026-12-11T06:42:23-03:00",
+    "ancho": 1034,
+    "alto": 495
+  },
+  {
+    "archivo": "21_respuesta_profesional.png",
+    "fecha_santiago": "2026-12-11T06:42:28-03:00",
+    "ancho": 958,
+    "alto": 1205
+  },
+  {
+    "archivo": "22_confirmacion_organizacion.png",
+    "fecha_santiago": "2026-12-11T06:44:54-03:00",
+    "ancho": 511,
+    "alto": 670
+  },
+  {
+    "archivo": "23_primera_reserva_actualizada.png",
+    "fecha_santiago": "2026-12-11T06:42:53-03:00",
+    "ancho": 1124,
+    "alto": 176
+  },
+  {
+    "archivo": "24_solicitud_profesional.png",
+    "fecha_santiago": "2026-12-11T06:43:20-03:00",
+    "ancho": 473,
+    "alto": 522
+  },
+  {
+    "archivo": "25_seleccion_organizacion.png",
+    "fecha_santiago": "2026-12-11T06:43:26-03:00",
+    "ancho": 1082,
+    "alto": 597
+  },
+  {
+    "archivo": "26_confirmacion_profesional.png",
+    "fecha_santiago": "2026-12-11T06:44:55-03:00",
+    "ancho": 511,
+    "alto": 739
+  },
+  {
+    "archivo": "27_segunda_reserva.png",
+    "fecha_santiago": "2026-12-11T06:43:33-03:00",
+    "ancho": 1124,
+    "alto": 176
+  },
+  {
+    "archivo": "28_error_red_agenda.png",
+    "fecha_santiago": "2026-12-11T06:51:07-03:00",
+    "ancho": 1124,
+    "alto": 320
+  },
+  {
+    "archivo": "29_reintento_agenda.png",
+    "fecha_santiago": "2026-12-11T06:51:07-03:00",
+    "ancho": 1124,
+    "alto": 334
+  },
+  {
+    "archivo": "30_inicio_pasado.png",
+    "fecha_santiago": "2026-12-11T06:51:45-03:00",
+    "ancho": 1440,
+    "alto": 950
+  },
+  {
+    "archivo": "31_bloque_futuro.png",
+    "fecha_santiago": "2026-12-11T06:51:46-03:00",
+    "ancho": 1440,
+    "alto": 950
+  },
+  {
+    "archivo": "32_bloque_persistido.png",
+    "fecha_santiago": "2026-12-11T06:52:09-03:00",
+    "ancho": 308,
+    "alto": 190
+  }
+]

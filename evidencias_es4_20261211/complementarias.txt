@@ -1,0 +1,33 @@
+test_api_admin_protegida (test_privacidad_vista_bancaria.PruebaPrivacidad.test_api_admin_protegida)
+Verifica el escenario: API admin protegida. ... ok
+test_sin_endpoint_publico_prematuro (test_privacidad_vista_bancaria.PruebaPrivacidad.test_sin_endpoint_publico_prematuro)
+Verifica el escenario: sin endpoint publico prematuro. ... ok
+test_tarjeta_no_presenta_historial (test_privacidad_vista_bancaria.PruebaPrivacidad.test_tarjeta_no_presenta_historial)
+Verifica el escenario: tarjeta no presenta historial. ... ok
+test_tarjeta_recibe_cuenta_fijada (test_privacidad_vista_bancaria.PruebaPrivacidad.test_tarjeta_recibe_cuenta_fijada)
+Verifica el escenario: tarjeta recibe cuenta fijada. ... ok
+test_correo (test_validacion_bancaria.Pruebas.test_correo)
+Verifica el escenario: correo. ... ok
+test_numero (test_validacion_bancaria.Pruebas.test_numero)
+Verifica el escenario: numero. ... ok
+test_obligatorios (test_validacion_bancaria.Pruebas.test_obligatorios)
+Verifica el escenario: obligatorios. ... ok
+test_rut (test_validacion_bancaria.Pruebas.test_rut)
+Verifica el escenario: RUT. ... ok
+test_tipo (test_validacion_bancaria.Pruebas.test_tipo)
+Verifica el escenario: tipo. ... ok
+test_valida (test_validacion_bancaria.Pruebas.test_valida)
+Verifica el escenario: válida. ... ok
+test_conserva_deteccion_de_mojibake_y_reemplazo_unicode (test_verificar_codificacion.VerificarCodificacionTests.test_conserva_deteccion_de_mojibake_y_reemplazo_unicode)
+Verifica el escenario: conserva detección de mojibake y reemplazo unicode. ... ok
+test_lectura_acepta_acentos_utf8_bom_y_sintaxis_valida (test_verificar_codificacion.VerificarCodificacionTests.test_lectura_acepta_acentos_utf8_bom_y_sintaxis_valida)
+Verifica el escenario: lectura acepta acentos utf8 bom y sintaxis válida. ... ok
+test_lectura_rechaza_bytes_utf8_invalidos (test_verificar_codificacion.VerificarCodificacionTests.test_lectura_rechaza_bytes_utf8_invalidos)
+Verifica el escenario: lectura rechaza bytes utf8 invalidos. ... ok
+test_sintaxis_ascii_valida_no_es_corrupcion (test_verificar_codificacion.VerificarCodificacionTests.test_sintaxis_ascii_valida_no_es_corrupcion)
+Verifica el escenario: sintaxis ascii válida no es corrupción. ... ok
+
+----------------------------------------------------------------------
+Ran 14 tests in 0.036s
+
+OK

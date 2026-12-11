@@ -1,0 +1,23 @@
+{
+  "antes": {
+    "inicio_hoy_pasado": 201,
+    "reserva_pendiente_ofrecida": true,
+    "retiro_pendiente": 409,
+    "aceptar_bloque_vencido": 200,
+    "catalogo_iniciado": true
+  },
+  "despues": {
+    "inicio_hoy_pasado": 400,
+    "reserva_pendiente_ofrecida": false,
+    "retiro_pendiente": 200,
+    "aceptar_bloque_vencido": 409,
+    "catalogo_iniciado": false
+  },
+  "regresion": {
+    "inicio_hoy_pasado": 400,
+    "reserva_pendiente_ofrecida": false,
+    "retiro_pendiente": 200,
+    "aceptar_bloque_vencido": 409,
+    "catalogo_iniciado": false
+  }
+}

@@ -1,0 +1,279 @@
+[
+  {
+    "paso": "web_market",
+    "fin": "2026-12-11T06:27:36-03:00",
+    "salida": [
+      "POST /solicitudes/ 201",
+      "PNG 01_envio_al_titular",
+      "enviada rechazar 8",
+      "POST /solicitudes/ 201",
+      "PNG 01_envio_al_titular",
+      "enviada retirar 9",
+      "VERIFICADO market "
+    ]
+  },
+  {
+    "paso": "web_ver_aceptar",
+    "fin": "2026-12-11T06:28:08-03:00",
+    "salida": [
+      "acceso admin",
+      "PNG 05_supervision_inicial",
+      "VERIFICADO ver aceptar"
+    ]
+  },
+  {
+    "paso": "web_retirar",
+    "fin": "2026-12-11T06:28:51-03:00",
+    "salida": [
+      "POST /retiro/ 200",
+      "PNG 09_retiro_sin_cargos",
+      "VERIFICADO retirar "
+    ]
+  },
+  {
+    "paso": "web_prof",
+    "fin": "2026-12-11T06:28:59-03:00",
+    "salida": [
+      "acceso prof",
+      "ancho 1440 desbordamiento 0",
+      "PNG 02_oportunidades_1440",
+      "ancho 820 desbordamiento 0",
+      "PNG 02_oportunidades_820",
+      "ancho 390 desbordamiento 0",
+      "PNG 02_oportunidades_390",
+      "PNG 03_detalle_aceptar",
+      "POST /decision/ 200",
+      "PNG 04_respuesta_aceptar",
+      "PNG 03_detalle_rechazar",
+      "POST /decision/ 200",
+      "PNG 04_respuesta_rechazar",
+      "VERIFICADO prof "
+    ]
+  },
+  {
+    "paso": "web_admin_rechazar",
+    "fin": "2026-12-11T06:29:03-03:00",
+    "salida": [
+      "acceso admin",
+      "POST /asignacion/ 201",
+      "POST /comunicar-rechazo/ 200",
+      "PNG 06_rechazo_comunicado",
+      "VERIFICADO admin rechazar"
+    ]
+  },
+  {
+    "paso": "web_admin_aceptar",
+    "fin": "2026-12-11T06:29:10-03:00",
+    "salida": [
+      "acceso admin",
+      "POST /asignacion/ 201",
+      "POST prestacion 201",
+      "POST /coordinacion/ 200",
+      "PNG 07_condiciones",
+      "VERIFICADO admin aceptar"
+    ]
+  },
+  {
+    "paso": "web_politica",
+    "fin": "2026-12-11T06:29:14-03:00",
+    "salida": [
+      "PNG 08_politica_antes_del_pago",
+      "POST politica 201",
+      "Cerrar 0 aceptaciones. Consentimiento explícito 1.",
+      "VERIFICADO politica "
+    ]
+  },
+  {
+    "paso": "web_rechazo",
+    "fin": "2026-12-11T06:35:16-03:00",
+    "salida": [
+      "PNG 10_comunicacion_publica",
+      "VERIFICADO rechazo "
+    ]
+  },
+  {
+    "paso": "web_red",
+    "fin": "2026-12-11T06:35:20-03:00",
+    "salida": [
+      "acceso prof",
+      "PNG 11_red_interrumpida",
+      "Recuperación GET 200. Tarjetas sin duplicaciones 3",
+      "PNG 12_bandeja_recuperada",
+      "VERIFICADO red "
+    ]
+  },
+  {
+    "paso": "web_comprobante",
+    "fin": "2026-12-11T06:36:15-03:00",
+    "salida": [
+      "POST /transferencia/ 201",
+      "PNG 13_pago_pendiente",
+      "VERIFICADO comprobante "
+    ]
+  },
+  {
+    "paso": "web_verificacion",
+    "fin": "2026-12-11T06:38:00-03:00",
+    "salida": [
+      "acceso admin",
+      "POST /pagos/administracion/ 200",
+      "PNG 14_verificacion_y_retencion",
+      "VERIFICADO verificacion "
+    ]
+  },
+  {
+    "paso": "web_agenda",
+    "fin": "2026-12-11T06:38:05-03:00",
+    "salida": [
+      "acceso admin",
+      "PNG 15_reserva_original",
+      "POST /agenda/ 201",
+      "PNG 16_reunion_agendada",
+      "VERIFICADO agenda "
+    ]
+  },
+  {
+    "paso": "web_retencion",
+    "fin": "2026-12-11T06:41:07-03:00",
+    "salida": [
+      "acceso admin",
+      "PNG 17_retencion_antes_de_entrega",
+      "VERIFICADO retencion "
+    ]
+  },
+  {
+    "paso": "web_solicitar",
+    "fin": "2026-12-11T06:42:19-03:00",
+    "salida": [
+      "PNG 18_reunion_organizacion",
+      "POST /reagendamientos/organizacion/ 201",
+      "PNG 19_solicitud_organizacion",
+      "VERIFICADO solicitar "
+    ]
+  },
+  {
+    "paso": "web_proponer",
+    "fin": "2026-12-11T06:42:23-03:00",
+    "salida": [
+      "acceso admin",
+      "POST /reagendamientos/administracion/ 200",
+      "PNG 20_propuesta",
+      "VERIFICADO proponer "
+    ]
+  },
+  {
+    "paso": "web_responder",
+    "fin": "2026-12-11T06:42:28-03:00",
+    "salida": [
+      "acceso prof",
+      "PNG 21_respuesta_profesional",
+      "POST /reagendamientos/profesional/ 200",
+      "VERIFICADO responder "
+    ]
+  },
+  {
+    "paso": "web_aplicar",
+    "fin": "2026-12-11T06:42:50-03:00",
+    "salida": [
+      "acceso admin",
+      "POST /reagendamientos/administracion/ 200",
+      "PNG 22_confirmacion_organizacion",
+      "VERIFICADO aplicar "
+    ]
+  },
+  {
+    "paso": "web_comprobar",
+    "fin": "2026-12-11T06:42:53-03:00",
+    "salida": [
+      "PNG 23_primera_reserva_actualizada",
+      "VERIFICADO comprobar "
+    ]
+  },
+  {
+    "paso": "web_impedimento",
+    "fin": "2026-12-11T06:43:20-03:00",
+    "salida": [
+      "acceso prof",
+      "POST /reagendamientos/profesional/ 201",
+      "PNG 24_solicitud_profesional",
+      "VERIFICADO impedimento "
+    ]
+  },
+  {
+    "paso": "web_validar",
+    "fin": "2026-12-11T06:43:23-03:00",
+    "salida": [
+      "acceso admin",
+      "POST /reagendamientos/administracion/ 200",
+      "VERIFICADO validar "
+    ]
+  },
+  {
+    "paso": "web_elegir",
+    "fin": "2026-12-11T06:43:27-03:00",
+    "salida": [
+      "PNG 25_seleccion_organizacion",
+      "POST /reagendamientos/organizacion/ 200",
+      "VERIFICADO elegir "
+    ]
+  },
+  {
+    "paso": "web_aplicar_segunda",
+    "fin": "2026-12-11T06:43:31-03:00",
+    "salida": [
+      "acceso admin",
+      "POST /reagendamientos/administracion/ 200",
+      "PNG 26_confirmacion_profesional",
+      "VERIFICADO aplicar segunda"
+    ]
+  },
+  {
+    "paso": "web_comprobar_segunda",
+    "fin": "2026-12-11T06:43:33-03:00",
+    "salida": [
+      "PNG 27_segunda_reserva",
+      "VERIFICADO comprobar segunda"
+    ]
+  },
+  {
+    "paso": "web_historial",
+    "fin": "2026-12-11T06:44:55-03:00",
+    "salida": [
+      "acceso admin",
+      "PNG 22_confirmacion_organizacion",
+      "PNG 26_confirmacion_profesional",
+      "VERIFICADO historial "
+    ]
+  },
+  {
+    "paso": "web_redagenda",
+    "fin": "2026-12-11T06:51:08-03:00",
+    "salida": [
+      "PNG 28_error_red_agenda",
+      "Consulta interrumpida, reintento 200, sin POST ni cambio de reserva",
+      "PNG 29_reintento_agenda",
+      "VERIFICADO redagenda "
+    ]
+  },
+  {
+    "paso": "web_horario",
+    "fin": "2026-12-11T06:51:54-03:00",
+    "salida": [
+      "acceso prof",
+      "PNG 30_inicio_pasado",
+      "POST /mi-disponibilidad/ 201",
+      "PNG 31_bloque_futuro",
+      "Tiempo de espera agotado al buscar un elemento de la segunda página. Consulta posterior en web_persistencia."
+    ]
+  },
+  {
+    "paso": "web_persistencia",
+    "fin": "2026-12-11T06:52:09-03:00",
+    "salida": [
+      "acceso prof",
+      "PNG 32_bloque_persistido",
+      "Tras recargar y ampliar la lista aparece un bloque de 16:00 a 16:30.",
+      "VERIFICADO persistencia "
+    ]
+  }
+]

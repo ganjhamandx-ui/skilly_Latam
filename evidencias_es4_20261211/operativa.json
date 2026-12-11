@@ -1,0 +1,147 @@
+{
+  "motor": "18.6",
+  "zona": "America/Santiago",
+  "fecha": "2026-12-11 06:45:35.924725-03:00",
+  "tablas": 53,
+  "indices": 156,
+  "restricciones": [
+    [
+      "c",
+      31,
+      0
+    ],
+    [
+      "f",
+      87,
+      0
+    ],
+    [
+      "n",
+      326,
+      0
+    ],
+    [
+      "p",
+      53,
+      0
+    ],
+    [
+      "u",
+      21,
+      0
+    ]
+  ],
+  "sin_pk": [],
+  "indices_invalidos": 0,
+  "parametros": [
+    [
+      "cancelacion_injustificada_porcentaje",
+      "5.0000"
+    ],
+    [
+      "comision_porcentaje",
+      "8.0000"
+    ]
+  ],
+  "tablas_negocio": [
+    [
+      "abono_pago_profesional"
+    ],
+    [
+      "avance_servicio"
+    ],
+    [
+      "categoria_servicio"
+    ],
+    [
+      "cuenta_pago_profesional"
+    ],
+    [
+      "documento_profesional"
+    ],
+    [
+      "historial_estado_pago"
+    ],
+    [
+      "pago"
+    ],
+    [
+      "prestacion_servicio"
+    ],
+    [
+      "profesional"
+    ],
+    [
+      "profesional_competencia"
+    ],
+    [
+      "reserva_disponibilidad"
+    ],
+    [
+      "reunion_solicitud"
+    ],
+    [
+      "reversa_pago"
+    ],
+    [
+      "revision_servicio"
+    ],
+    [
+      "servicio"
+    ],
+    [
+      "servicio_competencia"
+    ],
+    [
+      "solicitud_profesional"
+    ],
+    [
+      "solicitud_servicio"
+    ]
+  ],
+  "fks": 87,
+  "huerfanas": [],
+  "reservas_duplicadas": 0,
+  "pagos_duplicados": 0,
+  "titular_distinto": 0,
+  "publicados_sin_aprobacion": 0,
+  "reunion_sin_reserva_coincidente": 0,
+  "pagos_sin_prestacion": 0,
+  "directas": 2,
+  "reserva_sin_titular": 0,
+  "57743/api/demo/estado/": [
+    200,
+    false
+  ],
+  "57743/api/marketplace/servicios/": [
+    200,
+    null
+  ],
+  "57744/api/demo/estado/": [
+    200,
+    false
+  ],
+  "57744/api/marketplace/servicios/": [
+    200,
+    null
+  ],
+  "57744/": [
+    200,
+    null
+  ],
+  "check": [
+    0,
+    "System check identified no issues (0 silenced)."
+  ],
+  "showmigrations": [
+    0,
+    {
+      "aplicadas": 16,
+      "pendientes": []
+    }
+  ],
+  "reloj_demo": [
+    0,
+    "Modo ES4 desactivado."
+  ]
+}

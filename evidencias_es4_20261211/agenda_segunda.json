@@ -1,0 +1,33 @@
+{
+  "fase": "segunda",
+  "solicitud": 7,
+  "prestacion": 3,
+  "estado": "CONTRATADA",
+  "pago": 3,
+  "fondos": "RETENIDO",
+  "comprobante": "VERIFICADO",
+  "CLP": [
+    10000,
+    800,
+    9200
+  ],
+  "reserva": 11,
+  "disponibilidad": 14,
+  "reunion": 3,
+  "estado_reunion": "AGENDADA",
+  "hora_santiago": "2026-12-14T13:00:00-03:00",
+  "reagendas": [
+    {
+      "id": 1,
+      "actor": "ORGANIZACION",
+      "estado": "CONFIRMADO",
+      "eventos": 4
+    },
+    {
+      "id": 2,
+      "actor": "PROFESIONAL",
+      "estado": "CONFIRMADO",
+      "eventos": 4
+    }
+  ]
+}

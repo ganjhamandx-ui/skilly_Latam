@@ -1,0 +1,20 @@
+{
+  "fase": "original",
+  "solicitud": 7,
+  "prestacion": 3,
+  "estado": "CONTRATADA",
+  "pago": 3,
+  "fondos": "RETENIDO",
+  "comprobante": "VERIFICADO",
+  "CLP": [
+    10000,
+    800,
+    9200
+  ],
+  "reserva": 7,
+  "disponibilidad": 10,
+  "reunion": 3,
+  "estado_reunion": "AGENDADA",
+  "hora_santiago": "2026-12-14T09:00:00-03:00",
+  "reagendas": []
+}

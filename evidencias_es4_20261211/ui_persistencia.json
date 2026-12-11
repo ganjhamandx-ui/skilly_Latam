@@ -1,0 +1,49 @@
+[
+  {
+    "solicitud": 7,
+    "estado": "ACEPTADA_PROFESIONAL",
+    "decision": [
+      "ACEPTADO"
+    ],
+    "prestaciones": [
+      [
+        3,
+        "PENDIENTE_CONTRATACION"
+      ]
+    ],
+    "politicas": 1,
+    "pagos": 0,
+    "reservas": [
+      "PENDIENTE_PAGO"
+    ],
+    "movimientos": 2
+  },
+  {
+    "solicitud": 8,
+    "estado": "RECHAZO_COMUNICADO",
+    "decision": [
+      "RECHAZADO"
+    ],
+    "prestaciones": [],
+    "politicas": 0,
+    "pagos": 0,
+    "reservas": [
+      "CANCELADA"
+    ],
+    "movimientos": 0
+  },
+  {
+    "solicitud": 9,
+    "estado": "RETIRADA",
+    "decision": [
+      "RETIRADA"
+    ],
+    "prestaciones": [],
+    "politicas": 0,
+    "pagos": 0,
+    "reservas": [
+      "CANCELADA"
+    ],
+    "movimientos": 0
+  }
+]
