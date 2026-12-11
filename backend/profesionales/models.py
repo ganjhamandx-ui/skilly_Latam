@@ -6,7 +6,20 @@ from acceso.models import Usuario
 
 
 class Profesional(models.Model):
-    """Perfil único por usuario con datos de presentación y estado de validación final."""
+    """Perfil único por usuario con datos de presentación y estado de validación final.
+
+    Attributes:
+        id_profesional: Clave primaria que identifica al titular de servicios, documentos
+            y prestaciones.
+        id_usuario: Cuenta vinculada uno a uno con el perfil. La autenticación y el rol
+            pertenecen a esa cuenta.
+        titulo_profesional: Formación declarada en el perfil. Su presencia no acredita la
+            revisión de los antecedentes.
+        estado_validacion: Resultado global del perfil. La aprobación documental habilita
+            la etapa de entrevista y por sí sola no deja al profesional en APROBADO.
+        fecha_registro: Instante de creación del perfil, independiente del alta de la
+            cuenta y de la resolución de su validación.
+    """
     id_profesional = models.BigAutoField(primary_key=True)
 
     id_usuario = models.OneToOneField(
@@ -117,7 +130,21 @@ class ProfesionalCompetencia(models.Model):
 
 
 class DocumentoProfesional(models.Model):
-    """Conserva metadatos y referencia interna del archivo sin almacenar sus bytes."""
+    """Conserva metadatos y referencia interna del archivo sin almacenar sus bytes.
+
+    Attributes:
+        id_documento: Clave primaria de esta carga. Al corregir un antecedente se crea
+            otro documento para conservar la revisión anterior.
+        id_profesional: Titular del antecedente y de las versiones que se presenten en su
+            lugar.
+        referencia_archivo: Localizador interno del archivo almacenado. El nombre original
+            por sí solo no identifica el contenido que debe descargarse.
+        visibilidad: Clasificación de acceso al archivo, independiente de la decisión de
+            revisión.
+        estado: Situación de esta carga. Cuando se sustituye queda REEMPLAZADO y la nueva
+            carga empieza en PENDIENTE.
+        fecha_carga: Instante en que se incorporó esta versión al perfil.
+    """
     id_documento = models.BigAutoField(
         primary_key=True
     )
@@ -162,7 +189,25 @@ class DocumentoProfesional(models.Model):
 
 
 class SolicitudValidacion(models.Model):
-    """Conserva la revisión documental del perfil y sus fechas de asignación y resolución."""
+    """Conserva la revisión documental del perfil y sus fechas de asignación y resolución.
+
+    Attributes:
+        id_validacion: Clave primaria del expediente al que se vinculan las revisiones de
+            documentos y la entrevista.
+        id_profesional: Perfil cuya habilitación se evalúa en el expediente.
+        id_revisor_skilly: Usuario responsable de la revisión, opcional hasta que se
+            asigne el expediente.
+        estado: Etapa de validación documental. APROBADA permite continuar hacia la
+            entrevista sin conceder por sí sola la aprobación final del perfil.
+        fecha_solicitud: Instante en que el profesional presentó los antecedentes a
+            revisión.
+        fecha_asignacion: Momento en que se registró la asignación al revisor, si ya se
+            produjo.
+        fecha_revision: Momento de la resolución documental. Se deja sin valor al volver a
+            EN_REVISION.
+        observacion_resultado: Comunicación global del resultado, distinta del motivo
+            asociado a cada documento rechazado.
+    """
     id_validacion = models.BigAutoField(
         primary_key=True
     )
@@ -210,7 +255,19 @@ class SolicitudValidacion(models.Model):
 
 
 class ValidacionDocumento(models.Model):
-    """Registra la revisión individual de un documento dentro de una solicitud."""
+    """Registra la revisión individual de un documento dentro de una solicitud.
+
+    Attributes:
+        pk: Clave compuesta por el expediente y el documento que impide duplicar la
+            revisión del mismo archivo dentro de una solicitud.
+        id_validacion: Expediente al que corresponde la decisión individual.
+        id_documento: Versión concreta que se revisó. La corrección se vincula mediante
+            otro registro.
+        estado_revision: Decisión sobre el vínculo. Una corrección deja la revisión
+            anterior en REEMPLAZADA y abre otra en PENDIENTE.
+        observacion: Motivo registrado al rechazar la versión. La aprobación no exige
+            comentario.
+    """
     pk = models.CompositePrimaryKey(
         "id_validacion",
         "id_documento",

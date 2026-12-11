@@ -1,4 +1,4 @@
-"""Limites temporales de acceso, independientes de la existencia de una cuenta."""
+"""Límites temporales de acceso, independientes de la existencia de una cuenta."""
 import ipaddress
 import math
 import time

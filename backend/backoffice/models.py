@@ -6,7 +6,24 @@ from acceso.models import Usuario
 
 
 class EventoTrazabilidad(models.Model):
-    """Registra quién ejecutó una acción relevante sobre una entidad operativa."""
+    """Registra quién ejecutó una acción relevante sobre una entidad operativa.
+
+    Attributes:
+        id_evento: Clave primaria que permite citar una actuación concreta al reconstruir
+            el historial.
+        id_usuario: Autor asociado a la acción. Puede faltar en actuaciones sin sesión
+            autenticada.
+        entidad_tipo: Clase de objeto afectado que da contexto al identificador del
+            registro.
+        entidad_id: Identificador opcional dentro del tipo indicado. El par permite
+            agrupar actuaciones sin una clave foránea a una sola tabla.
+        accion: Código de la operación registrada, utilizado para distinguir actuaciones
+            sobre la misma entidad.
+        detalle_resumido: Síntesis opcional de hasta 255 caracteres. El llamador debe
+            acotar el texto y excluir datos sensibles antes de registrarlo.
+        fecha_evento: Momento real del registro que el servicio de trazabilidad toma de
+            Django, separado de las fechas funcionales del proceso.
+    """
 
     id_evento = models.BigAutoField(
         primary_key=True

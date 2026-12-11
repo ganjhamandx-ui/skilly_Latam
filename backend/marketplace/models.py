@@ -46,6 +46,20 @@ class Servicio(models.Model):
 
     Las versiones comerciales se guardan en RevisionServicio; el visto bueno
     profesional aplica sus datos antes de permitir la publicación.
+
+    Attributes:
+        id_servicio: Clave primaria de la oferta a la que se asocian las revisiones
+            comerciales y las solicitudes del catálogo.
+        id_profesional: Titular de la oferta y destinatario de las solicitudes directas
+            realizadas sobre ella.
+        id_categoria: Clasificación de la oferta dentro del catálogo de servicios.
+        referencia_precio: Texto comercial del precio que se copia en las solicitudes
+            directas al enviarlas. El desglose financiero se conserva en el pago.
+        estado_publicacion: Etapa de revisión o publicación de la oferta vigente. Las
+            decisiones sobre versiones concretas se conservan en RevisionServicio.
+        fecha_publicacion: Fecha registrada al publicar, opcional mientras la oferta no
+            llegue al catálogo.
+        fecha_actualizacion: Momento de la última modificación registrada en la oferta.
     """
     id_servicio = models.BigAutoField(
         primary_key=True

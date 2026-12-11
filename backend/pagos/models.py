@@ -16,6 +16,34 @@ class Pago(models.Model):
     Total, comisión aplicada y neto se fijan al iniciar el pago; los estados de
     pago y verificación se controlan por separado. La ruta del comprobante y la
     referencia del proveedor requieren representaciones con permisos adecuados.
+
+    Attributes:
+        id_pago: Clave primaria a la que se vinculan los cambios de estado, las reversas y
+            el abono al profesional.
+        id_prestacion: Relación uno a uno que identifica la prestación a la que se imputa
+            la operación.
+        monto_total: Importe bruto de la operación sobre el que se determina la comisión.
+        moneda: Unidad monetaria común a los importes del desglose registrado.
+        porcentaje_comision_aplicado: Tasa conservada con el pago para que un cambio de
+            configuración no altere el cálculo histórico.
+        monto_comision: Importe de la comisión calculada al iniciar la operación.
+        monto_neto_profesional: Parte del total que corresponde al profesional tras
+            descontar la comisión, antes de considerar una eventual reversa.
+        estado_pago: Situación de los fondos. RETENIDO mantiene el importe bajo custodia
+            hasta que corresponda liberarlo o resolver su devolución.
+        estado_verificacion: Resultado del control del pago. El valor VERIFICADO es
+            compatible con un pago aún retenido.
+        metodo_pago: Canal de la operación, del que depende el procedimiento de
+            verificación.
+        comprobante_transferencia: Referencia privada opcional al respaldo que se revisa
+            en las transferencias.
+        referencia_transaccion: Identificador o referencia de la operación externa cuando
+            existe. Su presencia por sí sola no acredita autorización.
+        fecha_pago: Instante registrado al confirmar el pago, pendiente mientras no se
+            haya comprobado.
+        fecha_retencion: Instante en que se registró la retención de los fondos.
+        fecha_liberacion: Instante de liberación, sin valor mientras el pago permanezca
+            retenido.
     """
     id_pago = models.BigAutoField(
         primary_key=True

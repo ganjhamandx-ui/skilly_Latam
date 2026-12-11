@@ -15,7 +15,39 @@ ESTADOS_ABIERTOS = (
 
 
 class SolicitudReagendamiento(models.Model):
-    """Conserva el expediente, autorizaciones, política y evidencia del cambio."""
+    """Conserva el expediente, autorizaciones, política y evidencia del cambio.
+
+    Attributes:
+        id: Clave primaria del expediente que agrupa alternativas y eventos de ambas
+            partes.
+        prestacion_id: Identificador de la prestación. La restricción condicional permite
+            un solo expediente abierto por prestación.
+        solicitud_id: Identificador de la solicitud cuya reserva se examina al aplicar el
+            cambio.
+        profesional_id: Identificador del titular autorizado para intervenir en el
+            expediente.
+        bloque_original_id: Franja de partida que se contrasta con la reserva vigente
+            antes de efectuar el cambio.
+        bloque_propuesto_id: Alternativa seleccionada, si la hay. Proponerla no desplaza
+            por sí solo la reserva original.
+        iniciador: Actor que planteó el cambio y determina qué parte debe responder.
+        estado: Fase del trámite. Los estados incluidos en ESTADOS_ABIERTOS mantienen la
+            exclusión de solicitudes simultáneas.
+        organizacion_autorizo_cambio: Registra el consentimiento de la organización para
+            el cambio planteado.
+        profesional_confirmo_bloque: Indica si el titular confirmó el bloque propuesto,
+            independientemente de la autorización empresarial.
+        politica_version: Versión de la política asociada al trámite. LEGACY_NO_REGISTRADA
+            distingue antecedentes sin versión registrada.
+        politica_aceptada_en: Instante de aceptación de la política, si consta en el
+            expediente.
+        evidencia_sha256: Huella del respaldo aportado que permite contrastar la
+            integridad del contenido privado.
+        fecha_creacion: Instante de apertura del expediente, independiente del horario de
+            la reunión.
+        fecha_actualizacion: Marca de la última modificación del expediente. Los eventos
+            conservan por separado el momento de cada actuación.
+    """
 
     # Se declara explícitamente para conservar el estado de la migración 0001.
     id = models.BigAutoField(primary_key=True)

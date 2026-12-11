@@ -12,6 +12,22 @@ class SolicitudProfesional(models.Model):
 
     Conserva tipo, estado y fecha de la propuesta. La aceptación de esta relación
     no crea por sí misma una prestación ni confirma el pago.
+
+    Attributes:
+        pk: Clave compuesta por los identificadores de la solicitud y del profesional. El
+            mismo par identifica una única asociación.
+        id_solicitud: Expediente cuya decisión se tramita a través del vínculo.
+        id_profesional: Perfil asociado. En una solicitud directa corresponde al titular
+            de la oferta.
+        tipo_asociacion: La marca DIRECTA identifica al titular del servicio. El índice
+            parcial permite como máximo un vínculo directo por solicitud y conserva las
+            asociaciones históricas.
+        estado: Decisión del profesional sobre el vínculo. RECHAZADO se conserva tanto
+            antes como después de comunicar el rechazo a la organización.
+        decision_directa: Registro JSON opcional por acción. Cada entrada guarda sus
+            datos, el autor cuando existe, la fecha funcional y la fecha real de registro.
+        fecha_asociacion: Momento en que se estableció el vínculo, independiente de la
+            fecha en que respondió el profesional.
     """
     pk = models.CompositePrimaryKey(
         "id_solicitud",
@@ -146,6 +162,20 @@ class ReunionSolicitud(models.Model):
 
     Las operaciones de agenda mantienen coherencia con el bloque reservado y
     preservan la fecha histórica cuando cancelan o postergan sin nuevo horario.
+
+    Attributes:
+        id_reunion: Clave primaria de la cita que se contrasta con la reserva y el horario
+            al confirmar su realización.
+        id_solicitud: Expediente a través del cual se localizan la prestación y la reserva
+            vigente.
+        id_profesional: Participante que debe coincidir con el titular de la prestación y
+            del bloque reservado.
+        id_usuario_skilly: Responsable opcional del agendamiento. La acreditación conserva
+            a su propio autor en el evento y el movimiento de coordinación.
+        fecha_hora: Inicio programado de la cita. Se vuelve a comparar al acreditar para
+            detectar cambios posteriores a la consulta.
+        estado: AGENDADA identifica una cita prevista. El fin del bloque por sí solo no la
+            convierte en REALIZADA.
     """
     id_reunion = models.BigAutoField(
         primary_key=True
@@ -202,6 +232,28 @@ class PrestacionServicio(models.Model):
     Guarda condiciones comunicadas, estado y fechas del ciclo de contratación.
     Pagos, reservas y reuniones tienen persistencia separada; las vistas comprueban
     sus estados antes de formalizar o modificar la contratación.
+
+    Attributes:
+        id_prestacion: Clave primaria que enlaza la ejecución del servicio con sus
+            entregas y su pago.
+        id_solicitud: Relación uno a uno que impide preparar dos prestaciones para la
+            misma solicitud.
+        id_profesional: Titular encargado de ejecutar el servicio y presentar sus avances
+            y entregas.
+        condiciones_comunicadas: Texto contractual publicado para la organización. Su
+            publicación deja pendiente la aceptación correspondiente.
+        hitos_contrato: Lista JSON opcional de hitos con entregable, criterio de
+            aceptación y porcentaje. La publicación valida el reparto completo cuando se
+            indican hitos.
+        estado: Fase contractual. PENDIENTE_CONTRATACION identifica la prestación
+            preparada, CONTRATADA la formalizada y FINALIZADA la que completó su ciclo.
+        fecha_confirmacion: Instante de confirmación del contrato, inicialmente sin valor
+            al preparar la prestación.
+        fecha_inicio: Día de inicio consignado para el servicio, si se ha definido.
+        fecha_fin: Día de término consignado para el servicio, independiente del instante
+            de cierre.
+        fecha_cierre: Momento del cierre registrado. Puede quedar sin valor al reactivar
+            una prestación.
     """
     id_prestacion = models.BigAutoField(
         primary_key=True

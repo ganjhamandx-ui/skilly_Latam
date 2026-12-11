@@ -28,7 +28,38 @@ from .aceptacion_politica_e3 import AceptacionPoliticaCancelacion, obtener_prest
 
 
 class ExpedienteCancelacion(models.Model):
-    """Conserva antecedentes, evidencia y resolución de una cancelación."""
+    """Conserva antecedentes, evidencia y resolución de una cancelación.
+
+    Attributes:
+        id_expediente: Clave primaria que enlaza los antecedentes de la cancelación con su
+            eventual liquidación.
+        id_prestacion: Contrato cuyo trabajo, fondos y condiciones se evalúan al resolver
+            el caso.
+        id_reclamo: Reclamo que se abre cuando la organización solicita la cancelación
+            o plantea una controversia.
+        id_avance: Incidencia de la prestación que respalda una solicitud de cancelación
+            iniciada por el profesional.
+        origen: Identifica a la parte que inició el expediente y contextualiza el motivo
+            de cancelación.
+        controversia: Datos estructurados de la disputa, cuando corresponde examinar
+            posiciones enfrentadas.
+        evidencia_descargo: Respaldo privado del descargo, separado del archivo presentado
+            al abrir el expediente.
+        estado: Fase de tramitación del caso, independiente de la ejecución posterior de
+            una reversa.
+        id_administrador: Identificador del responsable de la decisión cuando consta la
+            resolución.
+        fecha_registro: Momento de apertura del expediente.
+        fecha_resolucion: Instante en que se registró la decisión administrativa, si ya se
+            resolvió.
+        monto_trabajo: Parte del importe reconocida por el trabajo evaluado en la
+            resolución.
+        cargo_teorico: Cargo calculado como referencia para evaluar la cancelación.
+        cargo_ejecutado: Importe aplicado en el expediente. La proyección inicial lo
+            mantiene en cero aunque exista un cargo teórico.
+        devolucion_propuesta: Importe estimado a devolver. La ejecución y conciliación de
+            la reversa se registran por separado.
+    """
 
     id_expediente = models.BigAutoField(primary_key=True)
     id_prestacion = models.ForeignKey(PrestacionServicio, models.DO_NOTHING, db_column='id_prestacion')

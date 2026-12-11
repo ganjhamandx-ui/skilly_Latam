@@ -2,6 +2,35 @@
 
 **Evaluación 4 · 11 de diciembre de 2026 · Santiago de Chile**
 
+## Ajuste académico de atributos de dominio · 11 de diciembre de 2026
+
+Esta revisión parte de [eb99e31](https://github.com/ganjhamandx-ui/skilly_Latam/commit/eb99e31bba9ca76ac5bbc3dbe4364b5e5e6cebe6). Se revisaron 50 modelos Django y se añadieron secciones `Attributes:` de estilo Google a **13 clases**, con **115 atributos comprobados**. Se conservaron los resúmenes y las explicaciones previas. Los siete modelos prioritarios reúnen 59 atributos. En otros seis se precisaron diferencias entre versiones, decisiones, titularidad y efectos económicos que el resumen original dejaba implícitas.
+
+| Archivo | Clases y número de atributos | Aspecto documentado |
+|---|---|---|
+| [Profesionales](backend/profesionales/models.py) | Profesional (5), DocumentoProfesional (6), SolicitudValidacion (8), ValidacionDocumento (5) | Cuenta y perfil, titularidad del documento, revisor, fechas y separación entre la decisión por versión, la resolución documental y la validación final. |
+| [Solicitudes](backend/solicitudes/models.py) | SolicitudServicio (9) | Organización, contacto, oferta, copia del precio publicado y estado de la comunicación del rechazo. |
+| [Coordinación](backend/coordinacion/models.py) | SolicitudProfesional (7), ReunionSolicitud (6), PrestacionServicio (10) | Clave compuesta y decisión directa, autor del agendamiento frente al de la acreditación, unicidad de la prestación, condiciones, hitos y fechas. |
+| [Pagos](backend/pagos/models.py) | Pago (15) | Desglose histórico, comisión, neto, estado de verificación, retención, liberación y referencias privadas. |
+| [Administración](backend/backoffice/models.py) | EventoTrazabilidad (7) | Autor opcional, entidad afectada, código de acción, límites del resumen y hora real de registro. |
+| [Marketplace](backend/marketplace/models.py) | Servicio (7) | Titular de la oferta, referencia comercial y publicación de la versión vigente. |
+| [Reagendamientos](backend/reagendamientos/models.py) | SolicitudReagendamiento (15) | Un único expediente abierto por prestación, franja original y propuesta, autorizaciones, política y huella de evidencia. |
+| [Expedientes de cancelación](backend/seguimiento/expedientes_cancelacion_e3.py) | ExpedienteCancelacion (15) | Reclamo empresarial o incidencia profesional, descargo, resolución, cargo teórico, cargo ejecutado y devolución propuesta. |
+
+En [intentos de acceso](backend/acceso/intentos.py) se corrigió únicamente la tilde de «Límites» en el docstring del módulo. La revisión dejó intactos los otros 37 modelos. Las condiciones, los tipos de campo, las relaciones, las restricciones y las migraciones permanecen iguales a los de la base.
+
+### Verificación de esta revisión
+
+- **Precisión documental.** Django reconoció los 115 nombres mediante `_meta.get_field()`. Se contrastaron las claves compuestas de los dos vínculos y las relaciones uno a uno entre cuenta y perfil, solicitud y prestación, prestación y pago.
+- **Equivalencia.** Los nueve archivos Python conservaron el mismo AST al excluir docstrings. Una segunda comparación retiró exclusivamente los 13 docstrings de clase intervenidos y el del módulo de acceso. El texto restante coincidió con la versión de partida.
+- **Regresión.** `manage.py check` terminó sin incidencias. Pasaron 275 pruebas Django, 95 de frontend, 14 complementarias y 2 de navegación. El control de codificación, lint y la compilación finalizaron correctamente.
+- **Ejecución aislada.** Se repitieron y verificaron los 28 escenarios de la matriz con dos bases sintéticas independientes del entorno operativo. Coincidieron los 984 resultados esperados en seis recorridos de integración. Las pruebas de Chrome y Edge y las lecturas de persistencia completaron 26 pasos. En E2E-10 se comprobó el rechazo anticipado, la acreditación posterior y su conservación tras el cierre. Solo se simuló el fin del bloque en el validador del proceso de ensayo.
+- **Integridad.** Los controles operativos de solo lectura coincidieron antes y después, salvo la hora de la consulta. Se mantuvieron la zona `America/Santiago`, el modo de demostración desactivado y las 16 migraciones aplicadas, sin pendientes.
+
+La revisión queda identificada por el cambio que incorpora esta sección. El paquete local `SKILLY_ES4_ATRIBUTOS_MODELOS_20261211.zip` contiene el índice de escenarios, las comprobaciones de AST y metadatos, los resultados y la lectura remota de las ramas. El inventario y los identificadores que siguen corresponden al corte inicial y se conservan para poder comparar ambas intervenciones.
+
+## Corte inicial de documentación
+
 La revisión abarcó **359 archivos de código propio activo** de los 507 archivos versionados al inicio. Se incorporó, precisó o depuró documentación en **130** y se conservaron **229** sin cambios. La repetición de los **28 escenarios E2E** mantuvo los 28 resultados aprobados de la matriz inicial.
 
 [Inventario por módulo](#inventario-por-módulo) · [Ejemplos de revisión](#ejemplos-de-revisión) · [Regresión](#regresión) · [Evidencia por escenario](#evidencia-por-escenario) · [Publicación](#publicación) · [Detalle por archivo](#detalle-por-archivo)

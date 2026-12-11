@@ -136,7 +136,28 @@ class ContactoEmpresa(models.Model):
 
 
 class SolicitudServicio(models.Model):
-    """Registra la necesidad empresarial enviada a un servicio publicado."""
+    """Registra la necesidad empresarial enviada a un servicio publicado.
+
+    Attributes:
+        id_solicitud: Clave primaria compartida como referencia por las asociaciones,
+            reservas y actuaciones del expediente.
+        id_empresa: Organización que formula la necesidad y a la que pertenece la
+            solicitud.
+        id_contacto: Interlocutor de la organización. Su identificador forma parte de la
+            referencia firmada para el seguimiento privado.
+        id_servicio: Oferta elegida en el catálogo, opcional en el esquema. En el flujo
+            directo determina a qué titular se envía la solicitud.
+        fecha_preferida: Fecha del bloque elegido al solicitar el servicio. La reserva
+            mantiene el horario vigente tras un cambio.
+        referencia_presupuesto: En el flujo directo conserva una copia del precio
+            publicado al enviar la solicitud, independiente de cambios posteriores en la
+            oferta.
+        estado: Etapa del expediente. Un rechazo del titular deja la solicitud en
+            RECHAZO_POR_COMUNICAR hasta la comunicación administrativa.
+        fecha_solicitud: Instante de recepción de la necesidad empresarial.
+        fecha_actualizacion: Momento de la última actualización registrada, incluidas las
+            transiciones de la decisión profesional.
+    """
 
     id_solicitud = models.BigAutoField(
         primary_key=True
